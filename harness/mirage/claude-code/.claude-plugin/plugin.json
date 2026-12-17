@@ -1,5 +1,4 @@
 {
-  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "mirage",
   "version": "1.0.0",
   "description": "Plan, delegate and verify software changes with host-specific skills and review workflows.",
@@ -17,5 +16,6 @@
     "agent-style",
     "subagents",
     "unslop"
-  ]
+  ],
+  "icon": "./assets/logo.png"
 }

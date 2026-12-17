@@ -173,10 +173,12 @@ function applySharedWorkflows(files) {
 }
 
 function render(tree) {
+  const logo = "./assets/logo.png";
   const copies = [
     ...walk(SKILLS),
     ...(tree === ANTIGRAVITY ? [] : walk(join(MIRAGE, "agents"))),
     ...walk(join(MIRAGE, GUIDE)),
+    join(MIRAGE, logo),
     join(MIRAGE, "LICENSE"),
   ];
   const files = new Map(copies.map((path) => [relative(MIRAGE, path), file(path)]));
@@ -190,7 +192,11 @@ function render(tree) {
     const review = file(join(CLAUDE_OVERRIDES, "design-review.md"));
     files.set(ADAPTER, { ...adapter, bytes: Buffer.concat([adapter.bytes, Buffer.from("\n"), review.bytes]) });
     files.set("plugin.json", manifest);
-    files.set(".claude-plugin/plugin.json", manifest);
+    const { $schema, ...metadata } = JSON.parse(manifest.bytes);
+    files.set(".claude-plugin/plugin.json", {
+      bytes: Buffer.from(JSON.stringify({ ...metadata, icon: logo }, null, 2) + "\n"),
+      executable: false,
+    });
     const line =
       `In Claude Code, read [the Claude Code adapter](../../${ADAPTER}) once per session before you follow this skill. ` +
       "It maps the Cursor names in mirage skills to Claude Code.";
@@ -204,7 +210,10 @@ function render(tree) {
     files.set(CODEX_ADAPTER, file(CODEX_ADAPTER_SOURCE));
     const { name, version, description, keywords } = JSON.parse(manifest.bytes);
     files.set(".codex-plugin/plugin.json", {
-      bytes: Buffer.from(JSON.stringify({ name, version, description, keywords, skills: "./skills/" }, null, 2) + "\n"),
+      bytes: Buffer.from(JSON.stringify({
+        name, version, description, keywords, skills: "./skills/",
+        interface: { logo, composerIcon: logo },
+      }, null, 2) + "\n"),
       executable: false,
     });
     const line =
@@ -235,7 +244,7 @@ function render(tree) {
     files.set("plugin.json", {
       bytes: Buffer.from(JSON.stringify({
         $schema: "https://antigravity.google/schemas/v1/plugin.json",
-        name, displayName: "Mirage", version, description, author, homepage, repository, license, keywords, skills: "./skills/",
+        name, displayName: "Mirage", logo, version, description, author, homepage, repository, license, keywords, skills: "./skills/",
       }, null, 2) + "\n"),
       executable: false,
     });

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
@@ -20,6 +20,9 @@ for (const [file, schema] of [
 
 const license = read("LICENSE");
 const source = json("mirage/plugin.json");
+const logo = "./assets/logo.png";
+assert.equal(source.icon, undefined);
+assert.equal(source.logo, undefined);
 const aliases = { "mirage-mode": "mode", "mirage-help": "help", "setup-mirage": "setup" };
 const folders = path => readdirSync(join(root, path), { withFileTypes: true })
   .filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
@@ -45,11 +48,22 @@ for (const [host, dir, file, catalog, components] of [
 
   assert.equal(read(`${dir}/LICENSE`), license, dir);
   const manifest = json(`${dir}/${file}`);
-  if (host === "claude-code") assert.deepEqual(manifest, json(`${dir}/plugin.json`));
+  if (host === "claude-code") {
+    assert.deepEqual(json(`${dir}/plugin.json`), source);
+    const { $schema, ...metadata } = source;
+    assert.deepEqual(manifest, { ...metadata, icon: logo }, dir);
+  } else if (host === "codex") {
+    assert.equal(manifest.interface?.logo, logo, dir);
+    assert.equal(manifest.interface?.composerIcon, logo, dir);
+  } else {
+    assert.equal(manifest.logo, logo, dir);
+  }
+  const asset = join(root, dir, logo);
+  assert.equal(realpathSync(asset), asset, dir);
+  assert.deepEqual(readFileSync(asset), readFileSync(join(root, "mirage", logo)), dir);
   for (const data of host === "cursor" ? [manifest, source] : [manifest]) {
     assert.equal(data.name, "mirage", dir);
     assert.equal(data.version, "1.0.0", dir);
-    assert.equal(data.logo, undefined, dir);
     for (const kind of ["skills", "agents"]) {
       if ((data === manifest && components.includes(kind)) || kind in data) {
         assert.equal(data[kind], `./${kind}/`, `${dir}: ${kind}`);
