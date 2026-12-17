@@ -1,7 +1,7 @@
 {
-  "name": "mirage-local",
+  "name": "mirage",
   "interface": {
-    "displayName": "Mirage (local)"
+    "displayName": "Mirage"
   },
   "plugins": [
     {

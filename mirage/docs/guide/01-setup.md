@@ -1,10 +1,8 @@
 # Set up mirage
 
-In this page you install the plugin, pick which models mirage uses, and run your first task. Setup is one command plus a short conversation.
-
 ## Install the plugin
 
-Copy the contents of the repository’s `mirage/` directory, including `.cursor-plugin/`, into a new `~/.cursor/plugins/local/mirage/` directory. Do not overwrite an existing installation. Reload Cursor and check **Customize**. Local plugin imports must be allowed.
+Follow the [Cursor installation instructions](../../README.md). In a new chat, try `/mirage-mode Explain this project without editing files.` Model selection is optional.
 
 ## Pick your models
 

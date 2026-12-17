@@ -2,13 +2,13 @@
 
 The Codex package ships the mirage skills and playbooks with a host adapter. It does not install Cursor tools, hooks, or MCP servers. The project-local agent roles are opt-in. The shared guide includes Cursor examples. When answering Codex setup or usage questions, use this page instead of their Cursor commands.
 
-## Install from a local checkout
+## Install from GitHub
 
-From the repository root, add its local marketplace and install the plugin:
+If Mirage or a marketplace named `mirage` already exists, [check the source and recovery options](https://github.com/Acrazie/mirage#existing-installations) before switching.
 
 ```sh
-codex plugin marketplace add .
-codex plugin add mirage@mirage-local
+codex plugin marketplace add Acrazie/mirage
+codex plugin add mirage@mirage
 ```
 
 Open a new Codex session and enter `$mirage:mode` followed by your task. Use `$mirage:<skill>` for another bundled skill. Skills that require explicit invocation in Cursor also require it in Codex. Use `$mirage:setup` to check your installation or configure project-local agent roles. Use `$mirage:help` for help with Codex. For a read-only smoke test in the CLI:
