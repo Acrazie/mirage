@@ -1,0 +1,13 @@
+{
+  "name": "mirage-local",
+  "owner": {
+    "name": "Acrazie"
+  },
+  "plugins": [
+    {
+      "name": "mirage",
+      "source": "mirage",
+      "description": "Plan, delegate and verify software changes with host-specific skills and review workflows."
+    }
+  ]
+}

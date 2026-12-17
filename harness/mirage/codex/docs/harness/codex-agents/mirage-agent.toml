@@ -1,0 +1,9 @@
+name = "mirage-agent"
+description = "Carry out one scoped Mirage task under the parent agent's playbook."
+developer_instructions = """
+Before doing work, read the absolute worker.md path from the parent brief.
+Read the supplied mode skill path and the Codex adapter it links to.
+Apply the Mirage agent brief from the supplied agents/mirage-agent.md path, using the Codex adapter for host differences.
+If any required path is missing, ask the parent for it. Do not search other projects or private chat records.
+Stay within the assigned scope and permissions. Return changes, direct verification evidence, and unresolved checks.
+"""

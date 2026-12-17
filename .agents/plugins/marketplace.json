@@ -1,0 +1,19 @@
+{
+  "name": "mirage-local",
+  "interface": {
+    "displayName": "Mirage (local)"
+  },
+  "plugins": [
+    {
+      "name": "mirage",
+      "source": {
+        "source": "local",
+        "path": "./harness/mirage/codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "mirage",
+  "displayName": "Mirage",
+  "version": "1.0.0",
+  "description": "Plan, delegate and verify software changes with host-specific skills and review workflows.",
+  "author": {
+    "name": "Acrazie"
+  },
+  "homepage": "https://github.com/Acrazie/mirage",
+  "repository": "https://github.com/Acrazie/mirage",
+  "license": "MIT",
+  "keywords": [
+    "mirage",
+    "mirage-mode",
+    "workflow",
+    "principles",
+    "agent-style",
+    "subagents",
+    "unslop"
+  ],
+  "category": "developer-tools",
+  "tags": [
+    "workflow",
+    "principles",
+    "review",
+    "planning"
+  ],
+  "skills": "./skills/",
+  "agents": "./agents/"
+}
