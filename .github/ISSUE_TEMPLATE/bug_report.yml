@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a defect in Mirage skills, playbooks, generated packages, or scripts.
+labels:
+  - bug
+body:
+  - type: dropdown
+    id: host
+    attributes:
+      label: Host or component
+      options:
+        - Codex
+        - Claude Code
+        - Cursor
+        - Antigravity
+        - Repository / scripts
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened
+      description: Describe the observed behavior and include any relevant error output.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: List the commands, prompts, or files needed to reproduce the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Describe what you expected to happen instead.
+    validations:
+      required: true
