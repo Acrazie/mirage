@@ -28,22 +28,15 @@ Check the state that changes the answer, and mention it only when it does:
 - No `verify-*` skill or other app harness in the project means agents have no scripted way to drive the app. Mention `/create-verification-skill` when the question is about proving a change works.
 - No formal verification skill in the project means no property is checked past what tests reach. Mention `/create-formal-verification-skill` when the question is about a race, an invariant, or another case tests rarely hit. When one exists and the code it covers changed after the commit it records as last in sync, mention `/maintain-formal-verification-skill` if the question touches that code.
 
-When the model rule is missing and it matters, ask whether the user wants to pick a model for each role and a reasoning budget now. It matters when the user is new, the question is about setup or cost, or the answer depends on which models run. Ask at most once per chat. If the need is also unclear, ask both questions together. Offer two choices:
-
-- Now: give them `/setup-mirage` to type, and answer their question too.
-- Later: answer their question, and add one line saying every role keeps its default model until they run `/setup-mirage`.
-
 ## Get set up
 
-1. Copy the contents of the repository’s `mirage/` directory, including `.cursor-plugin/`, into a new `~/.cursor/plugins/local/mirage/` directory. Do not overwrite an existing installation. Reload Cursor and check **Customize**. Local plugin imports must be allowed.
-2. Run [`/setup-mirage`](../setup-mirage/SKILL.md). It asks for a reasoning budget, maps a model to each role, and writes a rule. The rule applies to new chats. Then it offers once each to generate a verification skill and a formal verification skill for the project, unless the project already has one.
-3. Start a real task with `/mirage-mode`, a goal, and a check that can pass or fail.
+For installation, use the [Cursor instructions](../../README.md). For a first task, give a prompt such as `/mirage-mode Explain this project without editing files.` Do not ask a new user to choose models or a budget. Do not start setup.
 
-Installing changes nothing until the user invokes a skill. Only `/setup-mirage` loads from the user's words. The [README](../../README.md) and [guide page 1](../../docs/guide/01-setup.md) have the details. Offer to word their first prompt with them, per [`references/prompting.md`](references/prompting.md).
+If the user asks to customize models, point to [`/setup-mirage`](../setup-mirage/SKILL.md). Otherwise each role uses its default.
 
 If cost is the worry, say where the tokens go and how to spend fewer. mirage spends extra tokens on subagents and review panels. Rerun `/setup-mirage` and pick a smaller budget or cheaper models. A role set to `auto` or `inherit-parent` runs on the chat's model, which saves tokens when the chat runs on Auto or a cheaper model. A shorter panel list runs fewer subagents, one for each entry. Save `/mirage-mode` for work that needs rigor.
 
-mirage is built for Cursor, and it also installs in Claude Code with `/plugin marketplace add .`, then `/plugin install mirage@mirage-local`. There, each command takes a `mirage:` prefix, such as `/mirage:mode`. The [Claude Code adapter](../../docs/harness/claude-code.md) maps the Cursor names, and a step that needs a Cursor-only feature, such as Bugbot or Automations, is skipped with a one-line note.
+For Claude Code installation and commands, use the [Claude Code adapter](../../docs/harness/claude-code.md).
 
 Other tools can read the skills, because they use the Agent Skills format. But most workflow skills, including `/mirage-mode`, `/how`, and `/teach`, spawn Cursor subagents, some with per-role models, and Custom Modes and `/loop` are Cursor features, so those parts may not work there.
 

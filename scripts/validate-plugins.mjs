@@ -34,7 +34,7 @@ for (const [host, dir, file, catalog, components] of [
 ]) {
   if (catalog) {
     const market = json(`${catalog}/marketplace.json`);
-    assert.equal(market.name, "mirage-local", catalog);
+    assert.equal(market.name, "mirage", catalog);
     assert.equal(market.plugins.length, 1, catalog);
     const [entry] = market.plugins;
     assert.equal(entry.name, "mirage", catalog);

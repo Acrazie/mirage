@@ -4,15 +4,11 @@ This package adapts the shared mirage skills and playbooks to Antigravity. It in
 
 ## Install and invoke
 
-From the checkout root, validate and install the local plugin with the Antigravity CLI:
+Check for an existing workspace or user copy first. Do not enable two copies. Install the Antigravity package from GitHub:
 
 ```sh
-agy plugin validate --strict "$PWD/harness/mirage/antigravity"
-agy plugin install "$PWD/harness/mirage/antigravity"
-agy plugin list
+agy plugin install https://github.com/Acrazie/mirage/tree/main/harness/mirage/antigravity
 ```
-
-In the Antigravity app, the [workspace installation path](https://antigravity.google/docs/plugins/#manual-plugin-installation) is `.agents/plugins/mirage/` at the workspace root. Put the generated package directory there if you want to limit the installation to that workspace. Do not overwrite an existing plugin directory without reviewing it.
 
 Start a new chat. Type `/mirage-mode` followed by the task, `/mirage-help` for usage, or `/setup-mirage` to check the installation. Use `/<skill-name>` without a namespace. If another skill uses the same name, resolve that collision before relying on the slash command. Skills with `disable-model-invocation: true` remain explicit-only.
 

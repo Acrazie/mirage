@@ -1,5 +1,5 @@
 {
-  "name": "mirage-local",
+  "name": "mirage",
   "owner": {
     "name": "Acrazie"
   },
@@ -11,6 +11,6 @@
     }
   ],
   "metadata": {
-    "description": "Local distribution of Mirage for Claude Code."
+    "description": "Mirage for Claude Code."
   }
 }

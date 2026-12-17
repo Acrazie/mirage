@@ -2,16 +2,14 @@
 
 The package includes native plugin skills and agents. Most shared workflows still use Cursor names. Read this adapter once per session and apply it to the skills, playbooks, and worker briefs. User authorization, permissions, and repository rules still apply. Invoking a skill does not approve publishing, deletion, or changes outside the selected project.
 
-## Install from a local checkout
+## Install from GitHub
 
-From the root of the checkout that contains `.claude-plugin/marketplace.json`, add the local marketplace and install the plugin:
+If Mirage or a marketplace named `mirage` already exists, [check the source and recovery options](https://github.com/Acrazie/mirage#existing-installations) before switching. Run these commands inside Claude Code:
 
-```sh
-claude plugin marketplace add "$PWD"
-claude plugin install mirage@mirage-local
+```text
+/plugin marketplace add Acrazie/mirage
+/plugin install mirage@mirage
 ```
-
-If an existing marketplace already uses `mirage-local`, do not replace it to test this checkout. Use the session-only command below.
 
 Start a new session. Run `/mirage:mode` followed by your task. Use `/mirage:help` for help and `/mirage:setup` to check installation or configure this project's model choices. Those skills require explicit invocation. The shared guide includes Cursor examples. Use this adapter for Claude Code commands and limits.
 

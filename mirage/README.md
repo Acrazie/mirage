@@ -2,14 +2,11 @@
 
 Plan, delegate and verify software changes with host-specific skills and review workflows.
 
-Copy the contents of the repository’s `mirage/` directory, including `.cursor-plugin/`, into a new `~/.cursor/plugins/local/mirage/` directory. Do not overwrite an existing installation. Reload Cursor and check **Customize**. Local plugin imports must be allowed.
+If Mirage is already installed, [check the active copy](https://github.com/Acrazie/mirage#existing-installations) first. In a Cursor CLI version that supports Git URLs, open plugin search. Paste `https://github.com/Acrazie/mirage` and select **mirage**. If the plugin does not appear, stop rather than installing a different result.
 
-## get started
+## Get started
 
-two steps:
-
-1. run [`/setup-mirage`](./skills/setup-mirage/SKILL.md), pick a reasoning budget, and choose which models you want.
-2. use [`/mirage-mode`](./skills/mirage-mode/SKILL.md) whenever you're doing anything that requires rigor.
+In a new chat, try `/mirage-mode Explain this project without editing files.` Use [`/setup-mirage`](./skills/setup-mirage/SKILL.md) only if you want to customize models.
 
 new here? the [mirage guide](./docs/guide/README.md) walks you through a first real task, from setup and prompting through verification and overnight runs. stuck, or unsure which skill fits? ask [`/mirage-help`](./skills/mirage-help/SKILL.md).
 

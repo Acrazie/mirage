@@ -267,7 +267,7 @@ function render(tree) {
     executable: false,
   });
   files.set(`${GUIDE}/01-setup.md`, {
-    bytes: Buffer.from(`# Set up Mirage\n\nRead the [host guide](../../${adapter}) for installation and [setup](../../skills/setup-mirage/SKILL.md) for model selection. Other guide pages use Cursor examples. Follow your host guide for commands and permissions.\n\n## Run your first task\n\nTry \`${command} Explain the code without editing files.\`\n`),
+    bytes: Buffer.from(`# Set up Mirage\n\nFollow the [host guide](../../${adapter}) for installation, commands and permissions. Other guide pages use Cursor examples.\n\n## Run your first task\n\nTry \`${command} Explain the code without editing files.\`\n\n[Setup](../../skills/setup-mirage/SKILL.md) is optional.\n`),
     executable: false,
   });
   const commands = new RegExp(`(?<![\\w./-])/(${skills.join("|")})(?![\\w/-])`, "g");
