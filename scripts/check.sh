@@ -6,12 +6,8 @@ node scripts/validate-plugins.mjs
 node scripts/check-mirage-docs.mjs
 node scripts/generate-mirage-harness-trees.mjs --check
 
-run_suite() {
-  "$@" | awk '{ print } /^# pass [1-9]/ { passed = 1 } END { if (!passed) { print "No passing tests" > "/dev/stderr"; exit 1 } }'
-}
-
-run_suite node --test --test-reporter=tap scripts/*.test.mjs
-run_suite node --disable-warning=ExperimentalWarning --test --test-reporter=tap mirage/skills/*/scripts/test/*.test.ts
+bash scripts/check-node-tests.sh scripts/*.test.mjs
+bash scripts/check-node-tests.sh mirage/skills/*/scripts/test/*.test.ts
 python3 -B - <<'PY'
 import unittest
 
