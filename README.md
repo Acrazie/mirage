@@ -1,4 +1,4 @@
-<img src="docs/mirage.svg" alt="Mirage delta-wing logo" width="64" height="64">
+<img src="docs/mirage.svg" alt="Mirage logo" width="64" height="64">
 
 # Mirage
 

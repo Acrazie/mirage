@@ -11,5 +11,9 @@
     "subagents",
     "unslop"
   ],
-  "skills": "./skills/"
+  "skills": "./skills/",
+  "interface": {
+    "logo": "./assets/logo.png",
+    "composerIcon": "./assets/logo.png"
+  }
 }

@@ -1,6 +1,7 @@
 {
   "name": "mirage",
   "displayName": "Mirage",
+  "logo": "./assets/logo.png",
   "version": "1.0.0",
   "description": "Plan, delegate and verify software changes with host-specific skills and review workflows.",
   "author": {
