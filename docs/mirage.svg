@@ -1,5 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img">
   <title>Mirage logo</title>
-  <rect width="128" height="128" rx="24" fill="#FFFFFF"/>
-  <path fill="#0B0D10" fill-rule="evenodd" d="M 109.4,18.6 L 92.5,44.2 L 81.8,101.4 L 77.5,105.6 L 59.9,83.7 L 49.6,87.6 L 40.4,78.4 L 44.3,68.1 L 22.4,50.5 L 26.6,46.2 L 83.8,35.5 Z M 88.8,39.2 L 65.9,72.7 L 65.2,62.8 L 55.3,62.1 Z"/>
+  <rect width="128" height="128" rx="24" fill="#FFF" stroke="none"/>
+  <g fill="#0B0D10" stroke="none">
+    <path d="M64 8 76 48V104L72 112H56L52 104V48Z"/>
+    <path d="M44 48V104L12 96V88Z"/>
+    <path d="M84 48V104L116 96V88Z"/>
+  </g>
 </svg>
