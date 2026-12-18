@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -285,4 +285,155 @@ test("validatePlugins enforces strict SemVer 2.0.0 and version parity across sou
   }
   const summary = validatePlugins(dynamicVersion);
   assert.equal(summary.length, 4);
+});
+
+test("commit-msg hook validates arguments, tools, config, stripspace pipeline, and exit codes in an isolated PATH", (t) => {
+  const hookPath = join(REPO_ROOT, ".githooks/commit-msg");
+  assert.notEqual(statSync(hookPath).mode & 0o111, 0);
+
+  const installNodeStub = (binDir, name, jsBody) => {
+    const scriptFile = join(binDir, name + ".stub.mjs");
+    const wrapperFile = join(binDir, name);
+    writeFileSync(scriptFile, jsBody, "utf8");
+    writeFileSync(wrapperFile, `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(scriptFile)} "$@"\n`, "utf8");
+    chmodSync(wrapperFile, 0o755);
+  };
+
+  const makeGitStub = (binDir, { exitCode = 0, logPath = "" } = {}) => {
+    installNodeStub(
+      binDir,
+      "git",
+      `import { readFileSync, writeFileSync } from "node:fs";
+const args = process.argv.slice(2);
+if (${JSON.stringify(logPath)}) {
+  writeFileSync(${JSON.stringify(logPath)}, JSON.stringify({ args }), "utf8");
+}
+if (args[0] === "stripspace" && args[1] === "--strip-comments") {
+  const raw = readFileSync(0, "utf8");
+  const stripped = raw
+    .split("\\n")
+    .filter((line) => !line.startsWith("#"))
+    .join("\\n")
+    .replace(/^\\n+/, "");
+  process.stdout.write(stripped);
+}
+process.exit(${exitCode});
+`,
+    );
+  };
+
+  const makeClintStub = (binDir, { exitCode = 0, logPath = "" } = {}) => {
+    installNodeStub(
+      binDir,
+      "fluidise-clint",
+      `import { readFileSync, writeFileSync } from "node:fs";
+const args = process.argv.slice(2);
+const stdin = readFileSync(0, "utf8");
+if (${JSON.stringify(logPath)}) {
+  writeFileSync(${JSON.stringify(logPath)}, JSON.stringify({ args, stdin }), "utf8");
+}
+process.exit(${exitCode});
+`,
+    );
+  };
+
+  const runHook = (targetHook, args, { binDir, cwd = REPO_ROOT }) =>
+    spawnSync("/bin/bash", [targetHook, ...args], {
+      cwd,
+      encoding: "utf8",
+      env: { PATH: binDir },
+    });
+
+  const emptyBin = makeTempDir(t, "mirage-cm-empty-bin-");
+  const workDir = makeTempDir(t, "mirage-cm-work-");
+
+  const missingArg = runHook(hookPath, [], { binDir: emptyBin });
+  assert.equal(missingArg.status, 2);
+  assert.notEqual(missingArg.stderr.trim(), "");
+
+  const missingFile = runHook(hookPath, [join(workDir, "does-not-exist")], { binDir: emptyBin });
+  assert.equal(missingFile.status, 2);
+  assert.notEqual(missingFile.stderr.trim(), "");
+
+  const dirArg = runHook(hookPath, [workDir], { binDir: emptyBin });
+  assert.equal(dirArg.status, 2);
+  assert.notEqual(dirArg.stderr.trim(), "");
+
+  if (process.getuid?.() !== 0) {
+    const unreadable = join(workDir, "unreadable.msg");
+    writeFileSync(unreadable, "feat: secret\n", "utf8");
+    chmodSync(unreadable, 0o000);
+    try {
+      const unreadableRes = runHook(hookPath, [unreadable], { binDir: emptyBin });
+      assert.equal(unreadableRes.status, 2);
+      assert.notEqual(unreadableRes.stderr.trim(), "");
+    } finally {
+      chmodSync(unreadable, 0o644);
+    }
+  }
+
+  const msgFile = join(workDir, "COMMIT_EDITMSG");
+  writeFileSync(msgFile, "feat(hooks): add lint\n", "utf8");
+
+  const gitOnlyBin = makeTempDir(t, "mirage-cm-git-only-");
+  makeGitStub(gitOnlyBin);
+  const noClint = runHook(hookPath, [msgFile], { binDir: gitOnlyBin });
+  assert.equal(noClint.status, 1);
+  assert.match(noClint.stderr, /brew install Fluidise\/homebrew-tap\/fluidise-clint/);
+  assert.match(noClint.stderr, /cargo install fluidise-clint/);
+
+  const clintOnlyBin = makeTempDir(t, "mirage-cm-clint-only-");
+  makeClintStub(clintOnlyBin);
+  const noGit = runHook(hookPath, [msgFile], { binDir: clintOnlyBin });
+  assert.equal(noGit.status, 2);
+  assert.notEqual(noGit.stderr.trim(), "");
+
+  const failingGitBin = makeTempDir(t, "mirage-cm-bad-git-");
+  makeGitStub(failingGitBin, { exitCode: 128 });
+  makeClintStub(failingGitBin, { exitCode: 0 });
+  const badGit = runHook(hookPath, [msgFile], { binDir: failingGitBin });
+  assert.equal(badGit.status, 2);
+  assert.match(badGit.stderr, /git stripspace/);
+
+  const noConfigRoot = makeTempDir(t, "mirage-cm-noconfig-");
+  const copiedHook = join(noConfigRoot, ".githooks/commit-msg");
+  mkdirSync(join(noConfigRoot, ".githooks"), { recursive: true });
+  cpSync(hookPath, copiedHook);
+  const okBin = makeTempDir(t, "mirage-cm-ok-bin-");
+  makeGitStub(okBin);
+  makeClintStub(okBin);
+  const noConfig = runHook(copiedHook, [msgFile], { binDir: okBin });
+  assert.equal(noConfig.status, 2);
+  assert.match(noConfig.stderr, /fluidise\.toml/);
+
+  const subDir = join(workDir, "nested/subdir");
+  mkdirSync(subDir, { recursive: true });
+  const relMsgName = "relative.msg";
+  const absRelMsg = join(subDir, relMsgName);
+  const rawContent = Buffer.from("# leading comment\n\nfeat(hooks): validate commit\n# trailing comment\n", "utf8");
+  writeFileSync(absRelMsg, rawContent);
+
+  for (const code of [0, 1, 2]) {
+    const binDir = makeTempDir(t, `mirage-cm-code-${code}-`);
+    const gitLog = join(binDir, "git.json");
+    const clintLog = join(binDir, "clint.json");
+    makeGitStub(binDir, { exitCode: 0, logPath: gitLog });
+    makeClintStub(binDir, { exitCode: code, logPath: clintLog });
+
+    const res = runHook(hookPath, [relMsgName], { binDir, cwd: subDir });
+    assert.equal(res.status, code);
+    assert.deepEqual(JSON.parse(readFileSync(gitLog, "utf8")).args, ["stripspace", "--strip-comments"]);
+    const clintCall = JSON.parse(readFileSync(clintLog, "utf8"));
+    assert.deepEqual(clintCall.args, ["--stdin", "--config", join(REPO_ROOT, "fluidise.toml")]);
+    assert.equal(clintCall.stdin, "feat(hooks): validate commit\n");
+    assert.deepEqual(readFileSync(absRelMsg), rawContent);
+  }
+
+  for (const code of [0, 1]) {
+    const sigpipeBin = makeTempDir(t, `mirage-cm-sigpipe-${code}-`);
+    makeGitStub(sigpipeBin, { exitCode: 141 });
+    makeClintStub(sigpipeBin, { exitCode: code });
+    const res = runHook(hookPath, [msgFile], { binDir: sigpipeBin });
+    assert.equal(res.status, code);
+  }
 });
