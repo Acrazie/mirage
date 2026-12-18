@@ -1,4 +1,4 @@
-<img src="docs/mirage.svg" alt="Mirage logo" width="64" height="64">
+![Mirage emblem rising above the clouds](docs/mirage-banner.png)
 
 # Mirage
 
