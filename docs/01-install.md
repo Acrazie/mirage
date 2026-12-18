@@ -48,7 +48,7 @@ Start a new chat or run a read-only CLI check after sign-in.
 agy --sandbox --mode plan -p '/mirage-mode Explain how to count unique strings in a list. Allow the reads needed by the skill; no shell, edits, delegation, or external actions.'
 ```
 
-Use `/setup-mirage` to check the installation. Antigravity inherits the session model and writes no settings. See [Mirage in Google Antigravity](../harness/mirage/antigravity/docs/harness/antigravity.md) for host limits.
+Use `/setup-mirage` to check the installation or configure per-role model tiers in `<project>/.agents/rules/mirage-models.md`. Without a rule, packaged roles inherit the session model. See [Mirage in Google Antigravity](../harness/mirage/antigravity/docs/harness/antigravity.md) for host limits.
 
 ## Cursor
 
