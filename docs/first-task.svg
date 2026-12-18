@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="first-task-title first-task-desc">
+  <title id="first-task-title">Your first task in Codex, Claude Code or Antigravity</title>
+  <desc id="first-task-desc">Mirage answers read-only questions without edits, while a fix requires your approval of the spec and permission to implement before the agent changes and tests the code.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 8 4 0 8Z"/>
+    </marker>
+    <style>
+      text { font: 600 20px Geist, Arial, sans-serif; text-anchor: middle }
+      .detail { font: 17px Geist, Arial, sans-serif }
+      .label { font: bold 14px 'Geist Mono', monospace; letter-spacing: 1px }
+    </style>
+  </defs>
+  <rect width="960" height="600" fill="#fff"/>
+  <g fill="none" stroke="#000" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M480 72V104"/>
+    <path d="M320 168H224Q216 168 216 176V260"/>
+    <path d="M640 168H736Q744 168 744 176V260"/>
+    <path d="M216 340V504"/>
+    <path d="M744 340V380"/>
+    <path d="M744 464V504"/>
+  </g>
+  <g fill="#fff" stroke="#000" stroke-width="2">
+    <rect x="320" y="24" width="320" height="48" rx="20"/>
+    <path d="M480 104 640 168 480 232 320 168Z"/>
+    <rect x="32" y="260" width="368" height="80" rx="6"/>
+    <rect x="560" y="260" width="368" height="80" rx="6"/>
+    <rect x="560" y="380" width="368" height="84" rx="6" fill="#000"/>
+    <rect x="32" y="504" width="368" height="64" rx="20"/>
+    <rect x="560" y="504" width="368" height="64" rx="20"/>
+  </g>
+  <text x="480" y="55">Describe your task</text>
+  <text x="480" y="163">Does it</text>
+  <text x="480" y="187">require edits?</text>
+  <rect x="244" y="136" width="48" height="24" fill="#fff"/>
+  <rect x="668" y="136" width="48" height="24" fill="#fff"/>
+  <text class="label" x="268" y="154">NO</text>
+  <text class="label" x="692" y="154">YES</text>
+  <text x="216" y="294">Mirage inspects the code</text>
+  <text class="detail" x="216" y="320">It traces the request through the files.</text>
+  <text x="744" y="294">Mirage drafts a spec</text>
+  <text class="detail" x="744" y="320">It defines the fix and how to test it.</text>
+  <g fill="#fff">
+    <text x="744" y="415">You approve the spec</text>
+    <text x="744" y="441">and authorize implementation</text>
+  </g>
+  <text x="216" y="531">You get an explanation</text>
+  <text class="detail" x="216" y="554">Mirage cites the files it read.</text>
+  <text x="744" y="531">Mirage fixes the crash</text>
+  <text class="detail" x="744" y="554">It checks the parser with empty input.</text>
+</svg>

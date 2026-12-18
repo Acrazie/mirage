@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="424" viewBox="0 0 960 424" role="img" aria-labelledby="agents-title agents-desc">
+  <title id="agents-title">A delegated task with verification</title>
+  <desc id="agents-desc">The lead assigns isolated work, integrates the results and reports after a verifier checks the outcome.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z"/></marker>
+    <style>
+      text { font: 18px Geist, Arial, sans-serif }
+      .name { font: 600 21px Geist, Arial, sans-serif }
+      .key { font: bold 18px 'Geist Mono', monospace }
+      .tag { font: bold 15px 'Geist Mono', monospace; letter-spacing: 1px }
+    </style>
+  </defs>
+  <rect width="960" height="424" fill="#fff"/>
+  <rect x="16" y="24" width="928" height="120" rx="0" fill="#f4f4f4" stroke="#ccc" stroke-width="1.5"/>
+  <text x="96" y="90" class="name" fill="#000" text-anchor="middle">Lead agent</text>
+  <rect x="16" y="152" width="928" height="120" rx="0" fill="#fff" stroke="#ccc" stroke-width="1.5"/>
+  <text x="96" y="218" class="name" fill="#000" text-anchor="middle">Workers</text>
+  <rect x="16" y="280" width="928" height="120" rx="0" fill="#f4f4f4" stroke="#ccc" stroke-width="1.5"/>
+  <text x="96" y="346" class="name" fill="#000" text-anchor="middle">Verifier</text>
+  <path d="M364 84H384Q392 84 392 92V204Q392 212 400 212H420" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M504 176V120" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M588 84H648Q656 84 656 92V304" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M748 340H828Q836 340 836 332V120" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="176" y="48" width="184" height="72" rx="6" fill="#000" stroke="#000" stroke-width="1.5"/>
+  <text x="268" y="80" class="name" fill="#fff" text-anchor="middle">Assign</text>
+  <text x="268" y="104" class="detail" fill="#fff" text-anchor="middle">Scope + checks</text>
+  <rect x="420" y="176" width="168" height="72" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>
+  <text x="504" y="208" class="name" fill="#000" text-anchor="middle">Run tasks</text>
+  <text x="504" y="232" class="detail" fill="#000" text-anchor="middle">Separate targets</text>
+  <rect x="420" y="48" width="168" height="72" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>
+  <text x="504" y="80" class="name" fill="#000" text-anchor="middle">Integrate</text>
+  <text x="504" y="104" class="detail" fill="#000" text-anchor="middle">Review evidence</text>
+  <rect x="564" y="304" width="184" height="72" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>
+  <text x="656" y="336" class="name" fill="#000" text-anchor="middle">Recheck</text>
+  <text x="656" y="360" class="detail" fill="#000" text-anchor="middle">Actual result</text>
+  <rect x="744" y="48" width="184" height="72" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>
+  <text x="836" y="80" class="name" fill="#000" text-anchor="middle">Report</text>
+  <text x="836" y="104" class="detail" fill="#000" text-anchor="middle">State limits</text>
+
+</svg>
