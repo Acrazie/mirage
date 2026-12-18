@@ -2,7 +2,9 @@
 
 Use the entry command for your client and state the goal plus how to check it. Mirage routes your request to the matching playbook and invokes supporting skills as needed.
 
-The examples below use `$mirage:<skill>` syntax. Replace `$mirage:` with `/mirage:` in Claude Code, or with `/` in Antigravity and Cursor.
+The examples below use `$mirage:<skill>` syntax. Use `/mirage:<skill>` in Claude Code. In Antigravity and Cursor, use `/<skill>` for shared names such as `/how`. For mode, help and setup, use the [client command table](02-first-task.md#command-syntax-by-client).
+
+[See how mode routes requests](06-how-mirage-works.md#route-a-request) or [browse all commands, principles and playbooks](07-reference.md).
 
 ## Common tasks
 

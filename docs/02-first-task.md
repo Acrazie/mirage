@@ -47,6 +47,8 @@ Describe the outcome you want and how to verify it. You do not need to name an i
 $mirage:mode Fix the empty-input crash in the CSV parser. Reproduce it with a local test first, then fix and verify.
 ```
 
+[Follow the CSV crash through diagnosis, correction and verification](06-how-mirage-works.md#follow-a-bug-fix).
+
 ### How Codex, Claude Code, and Antigravity gate changes
 
 In Codex, Claude Code, and Antigravity, every code or file change passes through a design checkpoint before any project edit happens.

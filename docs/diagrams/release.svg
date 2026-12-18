@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="504" viewBox="0 0 960 504" role="img" aria-labelledby="release-title release-desc">
+  <title id="release-title">Pull requests and unattended delivery</title>
+  <desc id="release-desc">Pull requests and unattended delivery includes opening-a-pr, babysit, shipping, autopilot-full and autopilot-stack.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z"/></marker>
+    <style>
+      text { font: 18px Geist, Arial, sans-serif }
+      .name { font: 600 21px Geist, Arial, sans-serif }
+      .key { font: bold 18px 'Geist Mono', monospace }
+      .tag { font: bold 15px 'Geist Mono', monospace; letter-spacing: 1px }
+    </style>
+  </defs>
+  <rect width="960" height="504" fill="#fff"/>
+  <path d="M224 252H268" fill="none" stroke="#333" stroke-width="2"/>
+  <path d="M300 60H276Q268 60 268 68V436Q268 444 276 444H300" fill="none" stroke="#333" stroke-width="2"/>
+  <path d="M268 156H300" fill="none" stroke="#333" stroke-width="2"/>
+  <path d="M268 252H300" fill="none" stroke="#333" stroke-width="2"/>
+  <path d="M268 348H300" fill="none" stroke="#333" stroke-width="2"/>
+  <rect x="24" y="200" width="200" height="104" rx="6" fill="#000" stroke="#000" stroke-width="1.5"/>
+  <text x="124" y="240" class="tag" fill="#fff" text-anchor="middle">PLAYBOOKS</text>
+  <text x="124" y="272" class="name" fill="#fff" text-anchor="middle">Deliver changes</text>
+  <rect x="300" y="24" width="636" height="72" rx="6" fill="#f7f7f7" stroke="#999" stroke-width="1.5"/>
+  <text x="320" y="54" class="key" fill="#000" text-anchor="start">opening-a-pr</text>
+  <text x="320" y="80" class="detail" fill="#333" text-anchor="start">Bind each acceptance check to the tested revision.</text>
+  <rect x="300" y="120" width="636" height="72" rx="6" fill="#f7f7f7" stroke="#999" stroke-width="1.5"/>
+  <text x="320" y="150" class="key" fill="#000" text-anchor="start">babysit</text>
+  <text x="320" y="176" class="detail" fill="#333" text-anchor="start">Monitor a PR and assess CI failures and review comments.</text>
+  <rect x="300" y="216" width="636" height="72" rx="6" fill="#f7f7f7" stroke="#999" stroke-width="1.5"/>
+  <text x="320" y="246" class="key" fill="#000" text-anchor="start">shipping</text>
+  <text x="320" y="272" class="detail" fill="#333" text-anchor="start">Check the current revision and merge only with authority.</text>
+  <rect x="300" y="312" width="636" height="72" rx="6" fill="#f7f7f7" stroke="#999" stroke-width="1.5"/>
+  <text x="320" y="342" class="key" fill="#000" text-anchor="start">autopilot-full</text>
+  <text x="320" y="368" class="detail" fill="#333" text-anchor="start">Assign one owner per PR and verify independently before merge.</text>
+  <rect x="300" y="408" width="636" height="72" rx="6" fill="#f7f7f7" stroke="#999" stroke-width="1.5"/>
+  <text x="320" y="438" class="key" fill="#000" text-anchor="start">autopilot-stack</text>
+  <text x="320" y="464" class="detail" fill="#333" text-anchor="start">Hand off a verified green stack without merging.</text>
+
+</svg>

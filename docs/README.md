@@ -11,6 +11,8 @@ Task guides for installing, running, and maintaining Mirage across Codex, Claude
 | [03. Workflows](03-workflows.md) | Pick prompts and skills for reading code, designing, building, verifying, and shipping. |
 | [04. Migrate from Pstack](04-migration.md) | Map Pstack commands to Mirage and configure each client separately. |
 | [05. Contribute to Mirage](05-contributing.md) | Edit shared or host sources, regenerate packages, and run repository checks. |
+| [06. How Mirage works](06-how-mirage-works.md) | Follow the decisions, handoffs and checks behind a task. |
+| [07. Visual reference](07-reference.md) | Find every command, principle and playbook by purpose. |
 
 ## Where to start
 
