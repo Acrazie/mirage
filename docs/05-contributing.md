@@ -54,6 +54,16 @@ bun run hooks:install
 
 Commit the regenerated files under `harness/mirage/` together with the source changes that produced them.
 
+## Changelog
+
+Regenerate `CHANGELOG.md` from commit history using `git-cliff`:
+
+```sh
+bun run changelog
+```
+
+`cliff.toml` queries the GitHub API to add contributor handles and pull request links. Set `GITHUB_TOKEN` to avoid the unauthenticated rate limit of 60 requests per hour.
+
 ## Live client verification
 
 Static checks cannot prove how each client loads adapters, enforces the design checkpoint, or handles delegation. Follow the [live client testing scenarios](../harness/mirage-design-testing.md) in a disposable test project when you change workflow rules or host adapters.
