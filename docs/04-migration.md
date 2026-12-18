@@ -28,7 +28,7 @@ Run your client's setup command after installing Mirage. Each client handles con
 | --- | --- | --- |
 | Codex | `$mirage:setup` | Checks the install and plans opt-in project roles in `.codex/agents/`. Writes only after you confirm the plan. |
 | Claude Code | `/mirage:setup` | Checks the install and previews a project rule at `<project>/.claude/rules/mirage-models.md`. Never writes Cursor rules. |
-| Antigravity | `/setup-mirage` | Runs a read-only install check. Packaged roles inherit the session model and write no settings. |
+| Antigravity | `/setup-mirage` | Checks the install and previews a project rule at `<project>/.agents/rules/mirage-models.md` with Antigravity model tiers. Never writes Cursor rules. |
 | Cursor | `/setup-mirage` | Detects available models and writes `~/.cursor/rules/mirage-models.mdc` for role overrides. |
 
 ---

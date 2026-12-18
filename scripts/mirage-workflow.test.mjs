@@ -43,3 +43,34 @@ for (const host of ["codex", "claude-code", "antigravity"]) {
     for (const name of ["shipping", "babysit", "autopilot-full", "autopilot-stack", "autonomous-run"]) assert.match(read(`playbooks/${name}.md`), /opening-a-pr\.md/);
   });
 }
+
+test("antigravity: setup-mirage configures project model tiers with safe preview and fallback", () => {
+  const root = new URL("../harness/mirage/antigravity/", import.meta.url);
+  const setup = readFileSync(new URL("skills/setup-mirage/SKILL.md", root), "utf8");
+  const adapter = readFileSync(new URL("docs/harness/antigravity.md", root), "utf8");
+  for (const text of [setup, adapter]) {
+    assert.match(text, /\.agents\/rules\/mirage-models\.md/);
+    assert.match(text, /~\/\.gemini\/config\/rules\/mirage-models\.md/);
+    assert.match(text, /trigger: always_on/);
+    for (const tier of ["inherit", "pro", "flash", "flash_lite"]) assert.ok(text.includes(tier), tier);
+    assert.match(text, /symlink/i);
+    assert.match(text, /cross-vendor/i);
+  }
+  for (const budget of ["large", "medium", "small"]) assert.match(setup, new RegExp(`\`${budget}\``));
+  for (const role of [
+    "feature, refactoring",
+    "bug-fix",
+    "perf-issue",
+    "hillclimb",
+    "judgment and prose",
+    "arena runners",
+    "arena cross-judge pool",
+    "swarm workers",
+    "interrogate reviewers",
+  ]) {
+    assert.ok(setup.includes(role), role);
+  }
+  assert.match(setup, /explicit approval/i);
+  assert.match(setup, /hard-linked/i);
+  assert.match(adapter, /^## Models$/m);
+});
