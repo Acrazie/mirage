@@ -12,25 +12,39 @@ Do not edit generated files under `harness/mirage/` directly. The generator over
 | `harness/` | Host-specific adapters, scripts, and templates for Codex, Claude Code, and Antigravity. | Yes |
 | `harness/mirage/` | Generated packages for Codex, Claude Code, and Antigravity. | No |
 | `scripts/` | Package generator, plugin validator, doc checker, and test runners. | Yes |
+| `.dagger/` | Dagger TypeScript CI module executed by `dagger check`. | Yes |
 
 ## Prerequisites
 
-Install these runtimes before generating packages or running checks.
+For full CI parity in containers (recommended), install:
 
-- Node.js 22.18 or newer
-- Python 3.11 or newer
+- Dagger `v0.21.11` or newer
+- Docker (or OrbStack / Colima)
+
+For direct local execution without Docker, install:
+
+- Node.js 26 or newer
+- Bun 1.4.4 or newer
+- Python 3.14 or newer
 
 ## Generate packages and run checks
 
-Run these commands from the repository root after editing sources under `mirage/` or `harness/`.
+Run the full containerized CI suite locally from the repository root:
 
 ```sh
-npm install --no-save ajv@8 ajv-formats@3 fast-check@4.5.3
-node scripts/generate-mirage-harness-trees.mjs
-bash scripts/check.sh
+dagger check
 ```
 
-`bash scripts/check.sh` validates the plugin manifests, checks links and skill tables in `mirage/`, confirms the generated trees match their sources, and runs the Node.js and Python test suites.
+`dagger check` runs ShellCheck, Actionlint, plugin and doc validation, generated tree checks, Node.js tests, `watch-pr` Bun tests and typecheck, and Python tests in pinned containers matching GitHub Actions.
+
+To regenerate client packages or run checks directly on the host without Docker:
+
+```sh
+bun install --frozen-lockfile
+bun install --frozen-lockfile --cwd mirage/skills/mirage-mode/scripts
+bun run generate
+bash scripts/check.sh
+```
 
 Commit the regenerated files under `harness/mirage/` together with the source changes that produced them.
 

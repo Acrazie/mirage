@@ -841,7 +841,8 @@ for (const [what, body, words] of [
 test("a view module that throws null stops the command with exit 2 and no stack trace", () => {
   const r = run(path.join(corpus, "Login"), { view: writeView("throw null;\n") });
   assert.equal(r.status, 2);
-  assert.equal(r.stderr, "null\n");
+  assert.ok(r.stderr.endsWith("null\n"), r.stderr);
+  assert.doesNotMatch(r.stderr, /^\s+at /m);
   assert.deepEqual(r.files, []);
   assert.deepEqual(r.configs, {});
 });

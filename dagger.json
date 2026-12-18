@@ -1,0 +1,8 @@
+{
+  "name": "mirage",
+  "engineVersion": "v0.21.11",
+  "sdk": {
+    "source": "typescript"
+  },
+  "source": ".dagger"
+}
