@@ -16,12 +16,14 @@
     "check:repo": "node scripts/validate-plugins.mjs && node scripts/check-mirage-docs.mjs && node scripts/check-github-yaml.mjs && node scripts/generate-mirage-harness-trees.mjs --check && bash scripts/check-node-tests.sh scripts/*.test.mjs",
     "test:statechart": "bash scripts/check-node-tests.sh mirage/skills/*/scripts/test/*.test.ts",
     "test:watch-pr": "bash scripts/check-bun-tests.sh mirage/skills/mirage-mode/scripts/watch-pr && bun run --cwd mirage/skills/mirage-mode/scripts typecheck",
-    "test:python": "python3 -B scripts/check-python-tests.py"
+    "test:python": "python3 -B scripts/check-python-tests.py",
+    "changelog": "git-cliff -o CHANGELOG.md"
   },
   "devDependencies": {
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
     "fast-check": "4.5.3",
+    "git-cliff": "2.14.2",
     "yaml": "^2.7.1"
   }
 }
