@@ -13,6 +13,14 @@ Each client uses its own prefix for Mirage commands. Start a new session after i
 | Antigravity | `/mirage-mode` | `/mirage-help` | `/setup-mirage` |
 | Cursor | `/mirage-mode` | `/mirage-help` | `/setup-mirage` |
 
+## How Mirage handles your request
+
+In Codex, Claude Code, and Antigravity, compare asking how a request travels through your project with asking Mirage to fix a CSV parser crash.
+
+![Mirage answers a read-only question with file references. For a fix, it waits for you to approve the spec and authorize implementation before editing and testing the code.](first-task.svg)
+
+[Cursor follows its own workflow](#how-cursor-differs).
+
 ## Run a read-only request
 
 Open a project and send a question that explicitly forbids edits. Replace the command prefix for your client.
