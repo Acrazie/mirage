@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify Queue Completion"
+  short_description: "Check Mirage queued PR completion across bounded histories"
+  default_prompt: "Use $verify-queue-completion to check the watch-pr queue changes."
