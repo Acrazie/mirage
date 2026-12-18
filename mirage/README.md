@@ -2,7 +2,7 @@
 
 Plan, delegate and verify software changes with host-specific skills and review workflows.
 
-If Mirage is already installed, [check the active copy](https://github.com/Acrazie/mirage/blob/main/docs/01-install.md#existing-installations) first. In a Cursor CLI version that supports Git URLs, open plugin search. Paste `https://github.com/Acrazie/mirage` and select **mirage**. If the plugin does not appear, stop rather than installing a different result.
+If Mirage is already installed, [check the active copy](https://github.com/Acrazie/mirage/blob/main/docs/01-install.md#update-and-troubleshooting) first. In a Cursor CLI version that supports Git URLs, open plugin search. Paste `https://github.com/Acrazie/mirage` and select **mirage**. If the plugin does not appear, stop rather than installing a different result.
 
 ## Get started
 
@@ -109,7 +109,6 @@ to keep [`/mirage-mode`](./skills/mirage-mode/SKILL.md) on across turns, pick it
 | [`/swarm`](./skills/swarm/SKILL.md) | you want N parallel workers across different slices or races, then one aggregated report. |
 | [`/interrogate`](./skills/interrogate/SKILL.md) | you have a diff and want different models to try to break it, keeping only findings a run proves. |
 | [`/automate-me`](./skills/automate-me/SKILL.md) | you want your own `-mode` skill, drafted from how you've actually worked. |
-| [`/make-bot-ui`](./skills/make-bot-ui/SKILL.md) | you want a page or dashboard whose buttons wake a Grok Bot over a webhook, including the sender-key handoff and Tailscale. |
 | [`/setup-mirage`](./skills/setup-mirage/SKILL.md) | you want to pick which models mirage uses per role. detects your models and writes a config rule. |
 | [`/reflect`](./skills/reflect/SKILL.md) | a long task landed and you want the recipe captured as a skill edit. |
 | [`/correct`](./skills/correct/SKILL.md) | you keep correcting agents for the same mistakes. mines history for mistake classes, fixes each at the highest level that works (architecture, then types, lint, and ci, then tests, with docs last), and keeps a table pairing each rule with what enforces it. |
@@ -245,12 +244,6 @@ type [`/automate-me`](./skills/automate-me/SKILL.md). it mines your recent trans
 models are configurable too. type [`/setup-mirage`](./skills/setup-mirage/SKILL.md). it detects the models you have access to and writes a small always-applied rule mapping each role (code, judgment, the review panels) to a model. every skill reads it and falls back to sensible defaults when the rule is absent, so you override only what you want.
 
 when a default changes, a rule written before the change still pins the old default until you run `/setup-mirage` again. that run replaces the old defaults it recognizes and keeps any other role whose model differs from the default. to drop a pin it does not recognize, delete that role's line or the file first.
-
-## Automations
-
-mirage also ships a dormant [benny automation pack](./automations/benny/). benny triages slack issue reports, then reproduces and fixes confirmed bugs with real ui evidence. its files are not registered as slash skills.
-
-to set it up, point cursor at [`FOR_AGENTS.md`](./automations/benny/FOR_AGENTS.md). setup copies the pack into the target repository at `.cursor/automations/benny/`, enables mirage there for shared skills, and keeps user configuration outside the copied pack. benny runs on cursor automations, so it is cursor-only.
 
 ## License
 

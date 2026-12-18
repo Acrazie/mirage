@@ -2,7 +2,7 @@
 
 Install Mirage directly from GitHub through your client's plugin catalog, then start a new session.
 
-Keep any existing Pstack installation and settings separate. If you already installed Mirage from a local checkout (`mirage-local`), check [Existing installations](#existing-installations) before switching.
+Keep any existing Pstack installation and settings separate. Before updating or resolving duplicate copies, check [Update and troubleshooting](#update-and-troubleshooting).
 
 ## Codex
 
@@ -60,14 +60,26 @@ In a Cursor CLI version that supports Git URLs, open plugin search.
 
 See [Set up mirage](../mirage/docs/guide/01-setup.md) and [The mirage guide](../mirage/docs/guide/README.md) for Cursor setup and usage.
 
-## Existing installations
+## Update and troubleshooting
 
-The marketplace name changed from `mirage-local` to `mirage`. The plugin name and task commands did not change, and settings do not transfer automatically.
+Check your active copy before updating or switching sources. Settings do not transfer automatically between copies.
 
-1. Check the source, scope, and enabled copies in your plugin manager, including local Cursor imports, Claude Code `--plugin-dir` sessions, and Antigravity workspace copies. Skip installation if `Acrazie/mirage` is already active, and stop if another repository owns `mirage`.
-2. Record your current settings and confirm you can restore the old package at its original revision before switching.
-3. Disable the old copy or close the temporary session, confirm it is inactive, then install the new copy while keeping the old source for rollback.
-4. Verify in a fresh session that only the new copy supplies help and mode. If the switch fails, disable the new copy before reactivating the original.
+### Update by host
+
+- **Codex:** Refresh or reinstall `mirage@mirage` from `Acrazie/mirage`, then check `codex plugin marketplace list` and `codex plugin list --marketplace mirage`.
+- **Claude Code:** Update or reinstall `mirage@mirage` from `Acrazie/mirage` in `/plugin`, close any `--plugin-dir` session, and check `claude plugin list` and `/mirage:help`.
+- **Antigravity:** Reinstall with `agy plugin install https://github.com/Acrazie/mirage/tree/main/harness/mirage/antigravity`, then check `agy plugin list --json` and `/setup-mirage`.
+- **Cursor:** Refresh or reinstall **mirage** from `https://github.com/Acrazie/mirage` in plugin search, then check `/mirage-help`.
+
+Always start a fresh session after updating to verify the active copy.
+
+### Duplicate copies, ownership, and rollback
+
+1. Check the source, scope, and enabled copies in your plugin manager, including local Cursor imports, Claude Code `--plugin-dir` sessions, and Antigravity workspace copies. Resolve any skill-name collisions before relying on slash commands.
+2. Skip installation if `Acrazie/mirage` is already active and up to date. Stop without writing if another repository owns `mirage`.
+3. Record your current settings and confirm you can restore the previous package at its original revision before switching.
+4. Disable the duplicate or old copy (or close the temporary `--plugin-dir` session) and confirm it is inactive before enabling the target copy, while keeping the previous source for rollback.
+5. Verify in a fresh session that only the target copy supplies help and mode. If the switch fails, disable the new copy before reactivating the original.
 
 ---
 

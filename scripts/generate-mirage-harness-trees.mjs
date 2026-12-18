@@ -29,7 +29,7 @@ const README = `# Mirage packages
 
 This folder is generated from \`mirage/skills\`, \`mirage/agents\`, \`mirage/${GUIDE}\`, \`mirage/${ADAPTER}\`, \`mirage/LICENSE\`, and \`mirage/plugin.json\`. Do not edit it by hand.
 
-Cursor uses \`mirage/\` directly, and Claude Code installs \`${CLAUDE}/\` with host-specific sources from \`harness/mirage-claude-code/\`. Cursor automations are not bundled with these packages.
+Cursor uses \`mirage/\` directly, and Claude Code installs \`${CLAUDE}/\` with host-specific sources from \`harness/mirage-claude-code/\`.
 
 Codex installs \`${CODEX}/\`, generated from the same shared workflows and the [Codex adapter](../mirage-codex.md), with Codex-specific skills from \`harness/mirage-codex/\`. Its marketplace is \`.agents/plugins/marketplace.json\`.
 
@@ -246,9 +246,7 @@ function render(tree, skills, classes) {
     const target = tree === ANTIGRAVITY ? path : shortNames(path);
     if (result.has(target)) throw new Error(`Duplicate package path: ${target}`);
     if (path.endsWith(".md") || path.endsWith(".toml")) {
-      let text = entry.bytes.toString("utf8")
-        .replace("[automation pack](../../automations/benny/README.md)", "automation pack in `mirage/automations/benny/` in the Cursor source")
-        .replace("[`FOR_AGENTS.md`](../../automations/benny/FOR_AGENTS.md)", "`mirage/automations/benny/FOR_AGENTS.md` in the Cursor source");
+      let text = entry.bytes.toString("utf8");
       if (tree === ANTIGRAVITY) {
         text = text.replaceAll("agents/comment-sicko.md", "agents/mirage-comment-sicko.md");
       } else {

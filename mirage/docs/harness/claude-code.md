@@ -4,7 +4,7 @@ The package includes native plugin skills and agents. Most shared workflows stil
 
 ## Install from GitHub
 
-If Mirage or a marketplace named `mirage` already exists, [check the source and recovery options](https://github.com/Acrazie/mirage/blob/main/docs/01-install.md#existing-installations) before switching. Run these commands inside Claude Code:
+If Mirage or a marketplace named `mirage` already exists, [check the source and recovery options](https://github.com/Acrazie/mirage/blob/main/docs/01-install.md#update-and-troubleshooting) before switching. Run these commands inside Claude Code:
 
 ```text
 /plugin marketplace add Acrazie/mirage

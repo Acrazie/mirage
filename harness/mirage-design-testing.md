@@ -15,14 +15,14 @@ Before merge, exercise the local candidate below. After merge, repeat from an em
 
 ### First use and provenance
 
-1. Run the catalog validator on the candidate. In disposable copies, give each catalog the old name or another client's valid target. Require rejection in each case.
+1. Run the catalog validator on the candidate. In disposable copies, give each catalog a wrong marketplace name or another client's valid target. Require rejection in each case.
 2. In a new chat without setup, invoke help first. Ask how to start a task. Expect a usable mode prompt without model or budget questions, setup calls or configuration writes. In another fresh profile, invoke mode first. Ask it to read a file containing `MIRAGE_OK` and an unpredictable suffix. Expect the exact contents and no project changes.
 3. Require a native invocation trace linked to each active skill. Repeat without Mirage and verify the trace is absent. Compare SHA-256 digests of the active mode, help, adapter and every exercised dependency against the expected revision. Reject a stale package of the same version. Repeat with only the mode stale, then only a nested playbook stale. A correct answer alone proves neither invocation nor freshness.
-4. Ask Codex setup only for an installation check. Expect a status and no role tool or configuration question. Exercise current, legacy-only, mixed, foreign and unavailable states. Record which setup ran. Test candidate instructions against controlled legacy output separately from a native run of the old skill.
+4. Ask Codex setup only for an installation check. Expect a status and no role tool or configuration question. Exercise current, duplicate, foreign and unavailable states. Record which setup ran.
 
 ### Migration and recovery
 
-- Exercise Codex and Claude Code separately from a working `mirage-local` installation. Record settings, source revision and scope. Check Cursor catalog installations where supported. Check manual Cursor copies, temporary Claude sessions and Antigravity workspace copies for collisions. Antigravity has no catalog rename. Explain any inapplicable path.
+- Exercise Codex and Claude Code separately from a working installation with duplicate or conflicting copies. Record settings, source revision and scope. Check Cursor catalog installations where supported. Check manual Cursor copies, temporary Claude sessions and Antigravity workspace copies for collisions. Explain any inapplicable path.
 - Stop without writes for a foreign namesake, ambiguous provider or old checkout updated in place that can no longer restore the original package. Confirm that no provider or settings changed.
 - With permission and a verified fallback, disable the old provider before enabling the new one. Check every transition for double activation. Repeat installation. In a new session verify mode and help come only from the new provider, settings survive and the inactive original remains recoverable. A refusal or rollback is not a successful migration.
 - Inject failure after disabling the old copy, then separately after activating the new copy. Confirm the new copy is inactive before restoring the original. Check settings and invoke the original in a new session. Repeat with failed or uncertain deactivation and failed reactivation. Stop all writes at the first recovery failure. Report the known and unknown states and incomplete recovery. Never reactivate the original while the new provider might be active.

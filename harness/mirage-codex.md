@@ -4,7 +4,7 @@ The Codex package ships the mirage skills and playbooks with a host adapter. It 
 
 ## Install from GitHub
 
-If Mirage or a marketplace named `mirage` already exists, [check the source and recovery options](https://github.com/Acrazie/mirage/blob/main/docs/01-install.md#existing-installations) before switching.
+If Mirage or a marketplace named `mirage` already exists, [check the source and recovery options](https://github.com/Acrazie/mirage/blob/main/docs/01-install.md#update-and-troubleshooting) before switching.
 
 ```sh
 codex plugin marketplace add Acrazie/mirage
@@ -34,7 +34,7 @@ Apply this mapping to the skill, its playbooks, and any worker brief. Use only t
 | Cursor Automations, `update_state`, `SendToUser`, webhooks, `/loop`, custom modes and cloud workers | No equivalent is configured by this package. Do not create a replacement automation, install another integration, or silently change execution scope. |
 | Cursor transcripts, cloud URLs, trace formats, and cleanup | Use the [Codex history procedure](#read-codex-chat-history). Use the packaged Codex Session pickup and Worktree cleanup routes. Worktree cleanup is an inventory only. Do not run `scripts/worktree-audit.sh` in Codex. It reads Cursor state and cannot verify Codex worktree usage. |
 
-For a missing Cursor-only capability, say `Skipped in Codex: <step>. <reason>.` Continue only when later steps do not depend on it. If a capability is essential (for example a Cursor routine in `make-bot-ui`, a cloud fleet in `autopilot-full`, or compatible transcripts in a forensic workflow), stop that workflow and report what is missing. Do not claim parity for those workflows or silently substitute a different test, model panel, or unattended run.
+For a missing Cursor-only capability, say `Skipped in Codex: <step>. <reason>.` Continue only when later steps do not depend on it. If a capability is essential (for example a cloud fleet in `autopilot-full`, or compatible transcripts in a forensic workflow), stop that workflow and report what is missing. Do not claim parity for those workflows or silently substitute a different test, model panel, or unattended run.
 
 ## Independent design review
 
