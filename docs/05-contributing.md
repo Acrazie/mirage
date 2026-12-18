@@ -23,7 +23,7 @@ For full CI parity in containers (recommended), install:
 
 For direct local execution without Docker, install:
 
-- Node.js 26 or newer
+- Node.js 26 or newer (see `.node-version`)
 - Bun 1.4.4 or newer
 - Python 3.14 or newer
 
@@ -35,7 +35,7 @@ Run the full containerized CI suite locally from the repository root:
 dagger check
 ```
 
-`dagger check` runs ShellCheck, Actionlint, plugin and doc validation, generated tree checks, Node.js tests, `watch-pr` Bun tests and typecheck, and Python tests in pinned containers matching GitHub Actions.
+`dagger check` runs ShellCheck, Actionlint, plugin validation, root and package doc link checks, `.github/` YAML validation, generated tree checks, Node.js tests, `watch-pr` Bun tests and typecheck, and Python tests in pinned containers matching GitHub Actions.
 
 To regenerate client packages or run checks directly on the host without Docker:
 
@@ -44,6 +44,12 @@ bun install --frozen-lockfile
 bun install --frozen-lockfile --cwd mirage/skills/mirage-mode/scripts
 bun run generate
 bash scripts/check.sh
+```
+
+To enable the optional `pre-push` Git hook that runs `bash scripts/check.sh` automatically before pushing:
+
+```sh
+bun run hooks:install
 ```
 
 Commit the regenerated files under `harness/mirage/` together with the source changes that produced them.

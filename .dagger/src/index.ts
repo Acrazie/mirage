@@ -9,8 +9,10 @@ import {
 } from "@dagger.io/dagger"
 
 const SHELL_SCRIPTS = [
+  ".githooks/pre-push",
   "scripts/check.sh",
   "scripts/check-node-tests.sh",
+  "scripts/check-bun-tests.sh",
   "mirage/skills/show-me-your-work/scripts/log.sh",
   "mirage/skills/mirage-mode/scripts/worktree-audit.sh",
 ]
@@ -106,7 +108,7 @@ export class Mirage {
       .withMountedDirectory("/src", this.source)
       .withWorkdir("/src/mirage/skills/mirage-mode/scripts")
       .withExec(["bun", "install", "--frozen-lockfile"])
-      .withExec(["bun", "run", "test"])
+      .withExec(["bash", "/src/scripts/check-bun-tests.sh", "watch-pr"])
       .withExec(["bun", "run", "typecheck"])
       .sync()
   }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -67,7 +67,7 @@ const TERMS = [
 const ROUTE_KEY = "Run another mirage skill";
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-function walk(dir) {
+export function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     if (name === ".DS_Store" || name === "node_modules") return [];
     const path = join(dir, name);
@@ -78,45 +78,6 @@ function walk(dir) {
 function file(path) {
   return { bytes: readFileSync(path), executable: (statSync(path).mode & 0o111) !== 0 };
 }
-
-const skills = readdirSync(SKILLS).filter((name) => existsSync(join(SKILLS, name, "SKILL.md")));
-
-function classify(skill) {
-  const dir = join(SKILLS, skill);
-  const others = skills.filter((name) => name !== skill).join("|");
-  const route = new RegExp(`the \\*\\*(?<bold>${others})\\*\\* skill|\`/(?<command>${others})\``, "g");
-  const linksToSkill = (line, name) => line.includes(`(../${name}/`);
-  const namesBareSkill = (line) =>
-    [...line.matchAll(route)].some(({ groups }) => !linksToSkill(line, groups.bold ?? groups.command));
-  const usesCursorNames = new Set();
-  for (const path of walk(dir).filter((path) => path.endsWith(".md"))) {
-    const text = readFileSync(path, "utf8");
-    for (const term of TERMS) if (term.re.test(text)) usesCursorNames.add(term.key);
-    if (text.split("\n").some(namesBareSkill)) usesCursorNames.add(ROUTE_KEY);
-  }
-  const text = readFileSync(join(dir, "SKILL.md"), "utf8");
-  const wrap = usesCursorNames.size > 0 && /^# /m.test(text);
-  return { usesCursorNames, wrap };
-}
-
-const classes = new Map(skills.map((skill) => [skill, classify(skill)]));
-const problems = [];
-const users = new Map();
-for (const [skill, { usesCursorNames, wrap }] of classes) {
-  if (usesCursorNames.size > 0 && !wrap) problems.push(`skills/${skill}/SKILL.md uses Cursor names but has no H1`);
-  for (const key of usesCursorNames) users.set(key, [...(users.get(key) ?? []), skill]);
-  // Cursor runs a skill by its folder name and Claude Code lists it by its frontmatter `name`, so the two must match. The Agent Skills spec limits both to SKILL_NAME.
-  const frontmatter = readFileSync(join(SKILLS, skill, "SKILL.md"), "utf8").match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
-  const name = frontmatter.match(/^name:(.*)$/m)?.[1].trim().replace(/^(["'])(.*)\1$/, "$2");
-  if (name !== skill) problems.push(`skills/${skill}/SKILL.md has name ${JSON.stringify(name ?? "")}, not its folder name ${skill}`);
-  if (!SKILL_NAME.test(skill) || skill.length > 64) problems.push(`skills/${skill} is not lowercase words joined by hyphens, at most 64 characters`);
-}
-const adapter = readFileSync(join(MIRAGE, ADAPTER), "utf8");
-for (const [key, using] of users) {
-  if (!adapter.includes(key)) problems.push(`Claude Code adapter has no row for ${key}, used by ${using.join(", ")}`);
-}
-for (const problem of problems) console.log(`FAIL ${problem}`);
-if (problems.length > 0) process.exit(1);
 
 function applyWorkflowOverrides(files, source) {
   for (const skill of ["mirage-help", "setup-mirage"]) {
@@ -172,7 +133,7 @@ function applySharedWorkflows(files) {
   adapt(`${GUIDE}/08-principles.md`, "proceeds on reversible work", "proceeds on approved reversible work");
 }
 
-function render(tree) {
+function render(tree, skills, classes) {
   const logo = "./assets/logo.png";
   const copies = [
     ...walk(SKILLS),
@@ -305,30 +266,74 @@ function shortNames(value) {
   return value.replace(/\bmirage-mode\b/g, "mode").replace(/\bmirage-help\b/g, "help").replace(/\bsetup-mirage\b/g, "setup");
 }
 
-const rendered = new Map([["README.md", { bytes: Buffer.from(README), executable: false }]]);
-for (const tree of [CLAUDE, CODEX, ANTIGRAVITY]) {
-  for (const [path, entry] of render(tree)) rendered.set(`${tree}/${path}`, entry);
+function main() {
+  const skills = readdirSync(SKILLS).filter((name) => existsSync(join(SKILLS, name, "SKILL.md")));
+
+  function classify(skill, skills) {
+    const dir = join(SKILLS, skill);
+    const others = skills.filter((name) => name !== skill).join("|");
+    const route = new RegExp(`the \\*\\*(?<bold>${others})\\*\\* skill|\`/(?<command>${others})\``, "g");
+    const linksToSkill = (line, name) => line.includes(`(../${name}/`);
+    const namesBareSkill = (line) =>
+      [...line.matchAll(route)].some(({ groups }) => !linksToSkill(line, groups.bold ?? groups.command));
+    const usesCursorNames = new Set();
+    for (const path of walk(dir).filter((path) => path.endsWith(".md"))) {
+      const text = readFileSync(path, "utf8");
+      for (const term of TERMS) if (term.re.test(text)) usesCursorNames.add(term.key);
+      if (text.split("\n").some(namesBareSkill)) usesCursorNames.add(ROUTE_KEY);
+    }
+    const text = readFileSync(join(dir, "SKILL.md"), "utf8");
+    const wrap = usesCursorNames.size > 0 && /^# /m.test(text);
+    return { usesCursorNames, wrap };
+  }
+
+  const classes = new Map(skills.map((skill) => [skill, classify(skill, skills)]));
+  const problems = [];
+  const users = new Map();
+  for (const [skill, { usesCursorNames, wrap }] of classes) {
+    if (usesCursorNames.size > 0 && !wrap) problems.push(`skills/${skill}/SKILL.md uses Cursor names but has no H1`);
+    for (const key of usesCursorNames) users.set(key, [...(users.get(key) ?? []), skill]);
+    const frontmatter = readFileSync(join(SKILLS, skill, "SKILL.md"), "utf8").match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
+    const name = frontmatter.match(/^name:(.*)$/m)?.[1].trim().replace(/^(["'])(.*)\1$/, "$2");
+    if (name !== skill) problems.push(`skills/${skill}/SKILL.md has name ${JSON.stringify(name ?? "")}, not its folder name ${skill}`);
+    if (!SKILL_NAME.test(skill) || skill.length > 64) problems.push(`skills/${skill} is not lowercase words joined by hyphens, at most 64 characters`);
+  }
+  const adapter = readFileSync(join(MIRAGE, ADAPTER), "utf8");
+  for (const [key, using] of users) {
+    if (!adapter.includes(key)) problems.push(`Claude Code adapter has no row for ${key}, used by ${using.join(", ")}`);
+  }
+  for (const problem of problems) console.log(`FAIL ${problem}`);
+  if (problems.length > 0) process.exit(1);
+
+  const rendered = new Map([["README.md", { bytes: Buffer.from(README), executable: false }]]);
+  for (const tree of [CLAUDE, CODEX, ANTIGRAVITY]) {
+    for (const [path, entry] of render(tree, skills, classes)) rendered.set(`${tree}/${path}`, entry);
+  }
+
+  if (process.argv.includes("--check")) {
+    const onDisk = new Map(existsSync(OUT) ? walk(OUT).map((path) => [relative(OUT, path), file(path)]) : []);
+    const drifted = [...new Set([...rendered.keys(), ...onDisk.keys()])].sort().filter((path) => {
+      const [want, have] = [rendered.get(path), onDisk.get(path)];
+      return !want || !have || !want.bytes.equals(have.bytes) || want.executable !== have.executable;
+    });
+    for (const path of drifted.slice(0, 20)) console.log(`harness/mirage/${path}`);
+    if (drifted.length > 0) {
+      console.log(`harness/mirage is out of date. Run \`${COMMAND}\` and commit the result.`);
+      process.exit(1);
+    }
+    console.log("harness/mirage is up to date.");
+  } else {
+    rmSync(OUT, { recursive: true, force: true });
+    for (const [path, { bytes, executable }] of rendered) {
+      mkdirSync(dirname(join(OUT, path)), { recursive: true });
+      writeFileSync(join(OUT, path), bytes);
+      chmodSync(join(OUT, path), executable ? 0o755 : 0o644);
+    }
+    const wrapped = [...classes.values()].filter(({ wrap }) => wrap).length;
+    console.log(`${skills.length} skills, ${wrapped} SKILL.md files with the adapter line`);
+  }
 }
 
-if (process.argv.includes("--check")) {
-  const onDisk = new Map(existsSync(OUT) ? walk(OUT).map((path) => [relative(OUT, path), file(path)]) : []);
-  const drifted = [...new Set([...rendered.keys(), ...onDisk.keys()])].sort().filter((path) => {
-    const [want, have] = [rendered.get(path), onDisk.get(path)];
-    return !want || !have || !want.bytes.equals(have.bytes) || want.executable !== have.executable;
-  });
-  for (const path of drifted.slice(0, 20)) console.log(`harness/mirage/${path}`);
-  if (drifted.length > 0) {
-    console.log(`harness/mirage is out of date. Run \`${COMMAND}\` and commit the result.`);
-    process.exit(1);
-  }
-  console.log("harness/mirage is up to date.");
-} else {
-  rmSync(OUT, { recursive: true, force: true });
-  for (const [path, { bytes, executable }] of rendered) {
-    mkdirSync(dirname(join(OUT, path)), { recursive: true });
-    writeFileSync(join(OUT, path), bytes);
-    chmodSync(join(OUT, path), executable ? 0o755 : 0o644);
-  }
-  const wrapped = [...classes.values()].filter(({ wrap }) => wrap).length;
-  console.log(`${skills.length} skills, ${wrapped} SKILL.md files with the adapter line`);
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
 }
