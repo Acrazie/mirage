@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="476" viewBox="0 0 960 476" role="img" aria-labelledby="routing-title routing-desc">
+  <title id="routing-title">Choosing a workflow</title>
+  <desc id="routing-desc">Help recommends a command, a named skill handles a specific job, and mode chooses a workflow based on the requested outcome.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z"/></marker>
+    <style>
+      text { font: 18px Geist, Arial, sans-serif }
+      .name { font: 600 21px Geist, Arial, sans-serif }
+      .key { font: bold 18px 'Geist Mono', monospace }
+      .tag { font: bold 15px 'Geist Mono', monospace; letter-spacing: 1px }
+    </style>
+  </defs>
+  <rect width="960" height="476" fill="#fff"/>
+  <path d="M440 64H536" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M232 104V140" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M440 180H536" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M232 220V256" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M440 296H536" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M232 336V372" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M440 412H536" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="24" y="24" width="416" height="80" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>
+  <text x="232" y="58" class="name" fill="#000" text-anchor="middle">Choose an entry point</text>
+  <text x="232" y="84" class="detail" fill="#000" text-anchor="middle">Use mode for a goal in your own words.</text>
+  <rect x="536" y="24" width="400" height="80" rx="6" fill="#f3f3f3" stroke="#bbb" stroke-width="1.5"/>
+  <text x="736" y="58" class="name" fill="#000" text-anchor="middle">Already know the skill?</text>
+  <text x="736" y="84" class="detail" fill="#333" text-anchor="middle">Invoke it with the client’s prefix.</text>
+  <rect x="24" y="140" width="416" height="80" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>
+  <text x="232" y="174" class="name" fill="#000" text-anchor="middle">Check the requested outcome</text>
+  <text x="232" y="200" class="detail" fill="#000" text-anchor="middle">Distinguish advice from project edits.</text>
+  <rect x="536" y="140" width="400" height="80" rx="6" fill="#f3f3f3" stroke="#bbb" stroke-width="1.5"/>
+  <text x="736" y="174" class="name" fill="#000" text-anchor="middle">Plan or specification only</text>
+  <text x="736" y="200" class="detail" fill="#333" text-anchor="middle">Return that document and stop.</text>
+  <rect x="24" y="256" width="416" height="80" rx="6" fill="#000" stroke="#000" stroke-width="1.5"/>
+  <text x="232" y="290" class="name" fill="#fff" text-anchor="middle">Match the task</text>
+  <text x="232" y="316" class="detail" fill="#fff" text-anchor="middle">Select a playbook for the goal.</text>
+  <rect x="536" y="256" width="400" height="80" rx="6" fill="#f3f3f3" stroke="#bbb" stroke-width="1.5"/>
+  <text x="736" y="290" class="name" fill="#000" text-anchor="middle">No playbook fits</text>
+  <text x="736" y="316" class="detail" fill="#333" text-anchor="middle">Use figure-it-out to define the steps.</text>
+  <rect x="24" y="372" width="416" height="80" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>
+  <text x="232" y="406" class="name" fill="#000" text-anchor="middle">Select supporting skills</text>
+  <text x="232" y="432" class="detail" fill="#000" text-anchor="middle">Follow each skill’s trigger conditions.</text>
+  <rect x="536" y="372" width="400" height="80" rx="6" fill="#f3f3f3" stroke="#bbb" stroke-width="1.5"/>
+  <text x="736" y="406" class="name" fill="#000" text-anchor="middle">Scope changes</text>
+  <text x="736" y="432" class="detail" fill="#333" text-anchor="middle">Recheck the request and permissions.</text>
+
+</svg>

@@ -4,6 +4,10 @@
 
 Mirage gives coding agents a workflow to plan changes, delegate work, and verify results. In Codex, Claude Code, and Antigravity, every change starts with a written specification and waits for human approval and implementation authorization. Cursor keeps its own workflow.
 
+![Mode checks intent and permissions, selects a playbook and verifies the result. A question can end with an explanation.](docs/diagrams/overview.svg)
+
+[How Mirage works](docs/06-how-mirage-works.md) · [Visual reference](docs/07-reference.md)
+
 ## Try a read-only request
 
 After installing Mirage, start a new session and run a read-only request that does not edit your project.

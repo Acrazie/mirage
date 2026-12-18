@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="360" viewBox="0 0 960 360" role="img" aria-labelledby="clients-title clients-desc">
+  <title id="clients-title">Where each client gets its instructions</title>
+  <desc id="clients-desc">Cursor uses the source directly. The generator combines shared files and host overrides for Codex, Claude Code and Antigravity.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z"/></marker>
+    <style>
+      text { font: 18px Geist, Arial, sans-serif }
+      .name { font: 600 21px Geist, Arial, sans-serif }
+      .key { font: bold 18px 'Geist Mono', monospace }
+      .tag { font: bold 15px 'Geist Mono', monospace; letter-spacing: 1px }
+    </style>
+  </defs>
+  <rect width="960" height="360" fill="#fff"/>
+  <rect x="24" y="128" width="240" height="96" rx="6" fill="#000" stroke="#000" stroke-width="1.5"/>
+  <text x="144" y="168" class="name" fill="#fff" text-anchor="middle">Shared source</text>
+  <text x="144" y="196" class="key" fill="#fff" text-anchor="middle">mirage/</text>
+  <path d="M264 176H352" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M472 112V136" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M592 176H652M652 76V276" fill="none" stroke="#333" stroke-width="2"/>
+  <path d="M652 76H708" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M652 176H708" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M652 276H708" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="352" y="32" width="240" height="80" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>
+  <text x="472" y="66" class="name" fill="#000" text-anchor="middle">Adapter sources</text>
+  <text x="472" y="92" class="detail" fill="#000" text-anchor="middle">Host rules and roles</text>
+  <rect x="352" y="136" width="240" height="80" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>
+  <text x="472" y="170" class="name" fill="#000" text-anchor="middle">Package generator</text>
+  <text x="472" y="196" class="detail" fill="#000" text-anchor="middle">Build client trees</text>
+  <path d="M144 224V256" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="32" y="256" width="224" height="80" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>
+  <text x="144" y="290" class="name" fill="#000" text-anchor="middle">Cursor</text>
+  <text x="144" y="316" class="detail" fill="#000" text-anchor="middle">Uses source directly</text>
+  <rect x="708" y="36" width="224" height="80" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>
+  <text x="820" y="70" class="name" fill="#000" text-anchor="middle">Codex</text>
+  <text x="820" y="96" class="detail" fill="#000" text-anchor="middle">Opt-in roles</text>
+  <rect x="708" y="136" width="224" height="80" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>
+  <text x="820" y="170" class="name" fill="#000" text-anchor="middle">Claude Code</text>
+  <text x="820" y="196" class="detail" fill="#000" text-anchor="middle">Plugin agents</text>
+  <rect x="708" y="236" width="224" height="80" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>
+  <text x="820" y="270" class="name" fill="#000" text-anchor="middle">Antigravity</text>
+  <text x="820" y="296" class="detail" fill="#000" text-anchor="middle">Inherited model</text>
+
+</svg>
