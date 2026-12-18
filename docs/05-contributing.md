@@ -46,10 +46,22 @@ bun run generate
 bash scripts/check.sh
 ```
 
-To enable the optional `pre-push` Git hook that runs `bash scripts/check.sh` automatically before pushing:
+To enable the optional `pre-push` and `commit-msg` Git hooks:
 
 ```sh
 bun run hooks:install
+```
+
+`pre-push` runs `bash scripts/check.sh` before pushing. `commit-msg` validates commit messages against `fluidise.toml` with `fluidise-clint`. Install `fluidise-clint` before committing with the hook enabled:
+
+```sh
+brew install Fluidise/homebrew-tap/fluidise-clint
+```
+
+Alternatively, install it with Cargo:
+
+```sh
+cargo install fluidise-clint
 ```
 
 Commit the regenerated files under `harness/mirage/` together with the source changes that produced them.

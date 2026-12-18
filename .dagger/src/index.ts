@@ -10,6 +10,7 @@ import {
 
 const SHELL_SCRIPTS = [
   ".githooks/pre-push",
+  ".githooks/commit-msg",
   "scripts/check.sh",
   "scripts/check-node-tests.sh",
   "scripts/check-bun-tests.sh",

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+if [ "$#" -lt 1 ] || [ ! -f "$1" ] || [ ! -r "$1" ]; then
+  printf 'commit-msg: missing or unreadable commit message file\n' >&2
+  exit 2
+fi
+
+if ! command -v fluidise-clint >/dev/null 2>&1; then
+  printf 'commit-msg: fluidise-clint is not installed. Install with: brew install Fluidise/homebrew-tap/fluidise-clint or cargo install fluidise-clint\n' >&2
+  exit 1
+fi
+
+if ! command -v git >/dev/null 2>&1; then
+  printf 'commit-msg: git is not available on PATH\n' >&2
+  exit 2
+fi
+
+case "$0" in
+  */*) script_dir="${0%/*}" ;;
+  *) script_dir="." ;;
+esac
+
+repo_root="$(cd "$script_dir/.." && pwd)" || {
+  printf 'commit-msg: failed to resolve repository root\n' >&2
+  exit 2
+}
+
+config_path="$repo_root/fluidise.toml"
+if [ ! -f "$config_path" ] || [ ! -r "$config_path" ]; then
+  printf 'commit-msg: missing or unreadable config file %s\n' "$config_path" >&2
+  exit 2
+fi
+
+git stripspace --strip-comments < "$1" | fluidise-clint --stdin --config "$config_path"
+pipe_status=("${PIPESTATUS[@]}")
+
+if [ "${pipe_status[0]}" -ne 0 ] && [ "${pipe_status[0]}" -ne 141 ]; then
+  printf 'commit-msg: git stripspace failed with exit code %s\n' "${pipe_status[0]}" >&2
+  exit 2
+fi
+
+exit "${pipe_status[1]}"
