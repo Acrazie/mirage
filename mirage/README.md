@@ -2,7 +2,7 @@
 
 Plan, delegate and verify software changes with host-specific skills and review workflows.
 
-If Mirage is already installed, [check the active copy](https://github.com/Acrazie/mirage#existing-installations) first. In a Cursor CLI version that supports Git URLs, open plugin search. Paste `https://github.com/Acrazie/mirage` and select **mirage**. If the plugin does not appear, stop rather than installing a different result.
+If Mirage is already installed, [check the active copy](https://github.com/Acrazie/mirage/blob/main/docs/01-install.md#existing-installations) first. In a Cursor CLI version that supports Git URLs, open plugin search. Paste `https://github.com/Acrazie/mirage` and select **mirage**. If the plugin does not appear, stop rather than installing a different result.
 
 ## Get started
 
@@ -12,13 +12,13 @@ new here? the [mirage guide](./docs/guide/README.md) walks you through a first r
 
 that's it. the other skills are situational, and the mode skill uses them for you as needed. out of the box, code delegates (feature, refactoring, bug fix, perf, hillclimb), prose, and judgment go to opus 5.5 at xhigh, and no role runs above xhigh. outside a review panel, fable 5.2 runs only when you name it or after two opus 5.5 runs of the same brief fail. the default panel is fable 5.2 / opus 5.5 / gemini 4 neon. [`/setup-mirage`](./skills/setup-mirage/SKILL.md) changes any of it.
 
-## usage
+## Usage
 
 use [`/mirage-mode`](./skills/mirage-mode/SKILL.md) at the start of a task. it reads your request, picks from a set of playbooks, and runs the other skills as the steps need them.
 
 pick `/mirage-mode` from the `/` menu before you type your task, so cursor attaches the skill to the message.
 
-### just use [`/mirage-mode`](./skills/mirage-mode/SKILL.md)
+### Just use [`/mirage-mode`](./skills/mirage-mode/SKILL.md)
 
 Choose a playbook for your task:
 
@@ -76,7 +76,7 @@ to keep [`/mirage-mode`](./skills/mirage-mode/SKILL.md) on across turns, pick it
 
 [`/mirage-mode`](./skills/mirage-mode/SKILL.md) works extremely well with cursor's `/loop` command. you can make cursor work for many hours without sacrificing rigor.
 
-## skills
+## Skills
 
 [`/mirage-mode`](./skills/mirage-mode/SKILL.md) runs most of these for you when a step needs them (`why`, `architect`, `arena`, `swarm`, `interrogate`, `unslop`, `no-comments`, `technical-writing`, `tdd`, and the principles). the table below is for when you want one directly:
 
@@ -134,7 +134,7 @@ to keep [`/mirage-mode`](./skills/mirage-mode/SKILL.md) on across turns, pick it
 
 
 
-### examples
+### Examples
 
 mostly i type [`/mirage-mode`](./skills/mirage-mode/SKILL.md) at the start of a task and let it route to a playbook. the other skills fire as the steps need them. a few i reach for directly.
 
@@ -182,7 +182,7 @@ help:              /mirage-help which skill should i use to review this branch?
 
 </details>
 
-## the `mirage-agent` and Comment Sicko subagents
+## The `mirage-agent` and Comment Sicko subagents
 
 [`/mirage-mode`](./skills/mirage-mode/SKILL.md) runs in the chat that receives it. that chat owns the playbook, the todo list, and every subagent spawn.
 
@@ -192,7 +192,7 @@ mirage also ships [`subagent_type: "mirage-agent"`](./agents/mirage-agent.md) as
 
 mirage also ships [Comment Sicko](./agents/comment-sicko.md), a read-only comment reviewer available as `subagent_type: "comment-sicko"`. usually invoke it through [`/no-comments`](./skills/no-comments/SKILL.md), not directly.
 
-## principles
+## Principles
 
 twenty-four short skills, one principle each. `mirage-mode` indexes them inline and reads that index at task start. the standalone files are there so other skills can reference a principle by name, and so the index can point at the full rule for each.
 
@@ -228,7 +228,7 @@ twenty-four short skills, one principle each. `mirage-mode` indexes them inline 
 
 </details>
 
-## not shipped here
+## Not shipped here
 
 a few things `mirage-mode` references but doesn't bundle:
 
@@ -238,7 +238,7 @@ a few things `mirage-mode` references but doesn't bundle:
 
 install `cursor-team-kit` alongside mirage if you want the full set.
 
-## make it yours
+## Make it yours
 
 type [`/automate-me`](./skills/automate-me/SKILL.md). it mines your recent transcripts, drafts a `<your-name>-mode` skill from how you've actually worked, and routes through mirage underneath. you keep mirage as the base and end up with your own routing skill alongside `mirage-mode`.
 
@@ -246,7 +246,7 @@ models are configurable too. type [`/setup-mirage`](./skills/setup-mirage/SKILL.
 
 when a default changes, a rule written before the change still pins the old default until you run `/setup-mirage` again. that run replaces the old defaults it recognizes and keeps any other role whose model differs from the default. to drop a pin it does not recognize, delete that role's line or the file first.
 
-## automations
+## Automations
 
 mirage also ships a dormant [benny automation pack](./automations/benny/). benny triages slack issue reports, then reproduces and fixes confirmed bugs with real ui evidence. its files are not registered as slash skills.
 

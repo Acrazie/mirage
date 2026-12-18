@@ -4,7 +4,7 @@ The Codex package ships the mirage skills and playbooks with a host adapter. It 
 
 ## Install from GitHub
 
-If Mirage or a marketplace named `mirage` already exists, [check the source and recovery options](https://github.com/Acrazie/mirage#existing-installations) before switching.
+If Mirage or a marketplace named `mirage` already exists, [check the source and recovery options](https://github.com/Acrazie/mirage/blob/main/docs/01-install.md#existing-installations) before switching.
 
 ```sh
 codex plugin marketplace add Acrazie/mirage
