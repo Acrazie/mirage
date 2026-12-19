@@ -8,6 +8,8 @@ import {
   object,
 } from "@dagger.io/dagger"
 
+const BUN_IMAGE = "oven/bun:1.5.0-slim"
+
 const SHELL_SCRIPTS = [
   ".githooks/pre-push",
   ".githooks/commit-msg",
@@ -35,7 +37,7 @@ export class Mirage {
   private nodeBunBase(): Container {
     const bunBin = dag
       .container()
-      .from("oven/bun:1.4.4-slim")
+      .from(BUN_IMAGE)
       .file("/usr/local/bin/bun")
 
     return dag
@@ -101,7 +103,7 @@ export class Mirage {
   async watchPr(): Promise<void> {
     await dag
       .container()
-      .from("oven/bun:1.4.4-slim")
+      .from(BUN_IMAGE)
       .withMountedCache(
         "/root/.bun/install/cache",
         dag.cacheVolume("mirage-bun-cache-watch-pr"),

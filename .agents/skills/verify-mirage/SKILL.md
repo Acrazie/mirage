@@ -9,7 +9,7 @@ Read the [feature map](features/README.md) first. This checks local distribution
 
 ## Launch
 
-From the repository root use Node 26+, Bun 1.4.4+ and a Codex CLI with `plugin marketplace` (tested with 0.179.0). Run once per checkout before concurrent drives. Generation rewrites the shared package trees, so inspect pending changes first.
+From the repository root use Node 26+, Bun 1.5.0+ and a Codex CLI with `plugin marketplace` (tested with 0.179.0). Run once per checkout before concurrent drives. Generation rewrites the shared package trees, so inspect pending changes first.
 
 ```bash
 bun install --frozen-lockfile &&
