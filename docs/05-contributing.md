@@ -37,6 +37,8 @@ dagger check
 
 `dagger check` runs ShellCheck, Actionlint, plugin validation, root and package doc link checks, `.github/` YAML validation, generated tree checks, Node.js tests, `watch-pr` Bun tests and typecheck, and Python tests in pinned containers matching GitHub Actions.
 
+The Statechart check in Dagger requires zero skipped tests. It installs a JDK, TLC 1.7.4 and Lean 4.34.1. On the host, tests that use these tools remain optional. To run them locally, put a JDK on your path, set `TLA2TOOLS` to the path of `tla2tools.jar` and set `LEAN_SYSROOT` to the directory containing `bin/lean` and `bin/lake`. Run `REQUIRE_NO_SKIPS=1 bun run test:statechart` to enforce the same rule.
+
 To regenerate client packages or run checks directly on the host without Docker:
 
 ```sh
