@@ -62,4 +62,4 @@ Check your client's guide for exact tool mapping and limits:
 
 ---
 
-[← Previous](02-first-task.md) · [Index](README.md) · **Next →** [04. Migrate from Pstack](04-migration.md)
+[← Previous](02-first-task.md) · [Index](README.md) · **Next →** [04. Configure Mirage](04-migration.md)
