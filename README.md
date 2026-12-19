@@ -29,10 +29,8 @@ Use `/mirage:mode` in Claude Code, or `/mirage-mode` in Antigravity and Cursor.
 
 ## Documentation
 
-Read the [documentation index](docs/README.md) for task guides covering installation, your first task, workflows, and contributing. Moving from Pstack? Read the [migration guide](docs/04-migration.md).
+Read the [documentation index](docs/README.md) for task guides covering installation, your first task, workflows, and contributing.
 
-## Origin and license
-
-Acrazie maintains Mirage independently. It builds on [Pstack by Lauren Tan and contributors](https://github.com/Acrazie/plugins/tree/2d2d527165d01ab8c727312dd3a73df8d7f09622/pstack) at revision `2d2d527165d01ab8c727312dd3a73df8d7f09622`. Mirage is not an official Cursor product.
+## License
 
 Released under the [MIT license](LICENSE).
