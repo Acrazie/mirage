@@ -1,0 +1,195 @@
+name: Auto-merge
+
+on:
+  pull_request_target:
+    types: [opened, reopened, labeled, unlabeled, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  enable-automerge:
+    name: enable-automerge
+    if: >-
+      github.event.action != 'unlabeled' &&
+      github.event.pull_request.draft == false &&
+      (github.event.action != 'labeled' || github.event.label.name == 'automerge') &&
+      contains(github.event.pull_request.labels.*.name, 'automerge') &&
+      github.event.pull_request.user.login == 'Acrazie' &&
+      github.event.pull_request.author_association == 'OWNER' &&
+      github.actor == 'Acrazie'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const query = `
+              query($owner: String!, $repo: String!, $number: Int!) {
+                repository(owner: $owner, name: $repo) {
+                  pullRequest(number: $number) {
+                    id
+                    isDraft
+                    merged
+                    state
+                    mergeStateStatus
+                    headRefOid
+                    autoMergeRequest {
+                      enabledAt
+                    }
+                    labels(first: 100) {
+                      nodes {
+                        name
+                      }
+                    }
+                  }
+                }
+              }
+            `;
+
+            const fetchState = async () => {
+              const res = await github.graphql(query, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                number: context.payload.pull_request.number,
+              });
+              return res.repository.pullRequest;
+            };
+
+            const shouldSkip = (pr) => {
+              const hasLabel = (pr.labels?.nodes ?? []).some((l) => l.name === "automerge");
+              return pr.merged || pr.state !== "OPEN" || pr.isDraft || !hasLabel || Boolean(pr.autoMergeRequest);
+            };
+
+            const mergeClean = async (pr) => {
+              await github.graphql(
+                `
+                  mutation($pullRequestId: ID!, $expectedHeadOid: GitObjectID!) {
+                    mergePullRequest(input: {
+                      pullRequestId: $pullRequestId,
+                      mergeMethod: MERGE,
+                      expectedHeadOid: $expectedHeadOid
+                    }) {
+                      pullRequest {
+                        merged
+                      }
+                    }
+                  }
+                `,
+                {
+                  pullRequestId: pr.id,
+                  expectedHeadOid: pr.headRefOid,
+                },
+              );
+            };
+
+            const pr = await fetchState();
+            if (shouldSkip(pr)) {
+              return;
+            }
+
+            if (pr.mergeStateStatus === "CLEAN") {
+              await mergeClean(pr);
+              return;
+            }
+
+            try {
+              await github.graphql(
+                `
+                  mutation($pullRequestId: ID!) {
+                    enablePullRequestAutoMerge(input: {
+                      pullRequestId: $pullRequestId,
+                      mergeMethod: MERGE
+                    }) {
+                      pullRequest {
+                        autoMergeRequest {
+                          enabledAt
+                        }
+                      }
+                    }
+                  }
+                `,
+                {
+                  pullRequestId: pr.id,
+                },
+              );
+            } catch (error) {
+              const latest = await fetchState();
+              if (shouldSkip(latest)) {
+                return;
+              }
+              if (latest.mergeStateStatus === "CLEAN") {
+                await mergeClean(latest);
+                return;
+              }
+              throw error;
+            }
+
+  disable-automerge:
+    name: disable-automerge
+    if: >-
+      github.event.action == 'unlabeled' &&
+      github.event.label.name == 'automerge' &&
+      github.event.pull_request.user.login == 'Acrazie' &&
+      github.event.pull_request.author_association == 'OWNER' &&
+      github.actor == 'Acrazie'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const res = await github.graphql(
+              `
+                query($owner: String!, $repo: String!, $number: Int!) {
+                  repository(owner: $owner, name: $repo) {
+                    pullRequest(number: $number) {
+                      id
+                      merged
+                      state
+                      autoMergeRequest {
+                        enabledAt
+                      }
+                    }
+                  }
+                }
+              `,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                number: context.payload.pull_request.number,
+              },
+            );
+
+            const pr = res.repository.pullRequest;
+            if (pr.merged || pr.state !== "OPEN" || !pr.autoMergeRequest) {
+              return;
+            }
+
+            await github.graphql(
+              `
+                mutation($pullRequestId: ID!) {
+                  disablePullRequestAutoMerge(input: {
+                    pullRequestId: $pullRequestId
+                  }) {
+                    pullRequest {
+                      autoMergeRequest {
+                        enabledAt
+                      }
+                    }
+                  }
+                }
+              `,
+              {
+                pullRequestId: pr.id,
+              },
+            );

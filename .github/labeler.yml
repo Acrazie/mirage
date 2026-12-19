@@ -1,0 +1,28 @@
+mirage:
+  - changed-files:
+      - any-glob-to-any-file:
+          - mirage/**
+
+harness:
+  - changed-files:
+      - any-glob-to-any-file:
+          - harness/**
+          - .claude-plugin/**
+          - .cursor-plugin/**
+          - .agents/**
+          - schemas/**
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/**
+          - .dagger/**
+          - .githooks/**
+          - dagger.json
+          - scripts/**
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - docs/**
+          - "*.md"
