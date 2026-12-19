@@ -2,7 +2,7 @@
 
 Install Mirage directly from GitHub through your client's plugin catalog, then start a new session.
 
-Keep any existing Pstack installation and settings separate. Before updating or resolving duplicate copies, check [Update and troubleshooting](#update-and-troubleshooting).
+Before updating or resolving duplicate copies, check [Update and troubleshooting](#update-and-troubleshooting).
 
 ## Codex
 

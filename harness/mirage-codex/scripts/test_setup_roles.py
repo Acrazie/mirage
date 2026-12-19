@@ -68,8 +68,8 @@ class SetupRolesTest(unittest.TestCase):
 
     def test_legacy_roles_do_not_supply_mirage_settings(self):
         self.agents.mkdir(parents=True)
-        other = self.agents / "pstack-poteto-agent.toml"
-        body = 'name = "pstack-poteto-agent"\nmodel = "legacy"\n'
+        other = self.agents / "third-party-agent.toml"
+        body = 'name = "third-party-agent"\nmodel = "legacy"\n'
         other.write_text(body)
         self.apply()
         self.assertNotIn("model", self.read_role(BUILDER))
