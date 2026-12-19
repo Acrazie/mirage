@@ -24,7 +24,7 @@ For full CI parity in containers (recommended), install:
 For direct local execution without Docker, install:
 
 - Node.js 26 or newer (see `.node-version`)
-- Bun 1.4.4 or newer
+- Bun 1.5.0 or newer
 - Python 3.14 or newer
 
 ## Generate packages and run checks

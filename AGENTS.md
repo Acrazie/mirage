@@ -36,7 +36,7 @@ Commit regenerated files under `harness/mirage/` together with the source change
 Follow these rules so containerized CI in `.dagger/src/index.ts` stays green:
 
 - Register every new shell script in `SHELL_SCRIPTS` inside `.dagger/src/index.ts` so `lintShell` runs ShellCheck on it.
-- Keep shell scripts compatible with POSIX `mawk` in `oven/bun:1.4.4-slim`. Use `[ \t]*` instead of GNU-only character classes.
+- Keep shell scripts compatible with POSIX `mawk` in `oven/bun:1.5.0-slim`. Use `[ \t]*` instead of GNU-only character classes.
 - Keep tests in `scripts/*.test.mjs` independent of `git`. The `repoChecks` container excludes `.git` and does not install `git`.
 - Keep both lockfiles synchronized with their `package.json` files: root `bun.lock` and `mirage/skills/mirage-mode/scripts/bun.lock`. Dagger runs `bun install --frozen-lockfile` in both locations.
 
