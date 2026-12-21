@@ -3,8 +3,7 @@ header = """
 # Changelog\n
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\n
+This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).\n
 """
 body = """
 {%- macro remote_url() -%}
@@ -13,32 +12,34 @@ body = """
 
 {% if version -%}
     ## [{{ version | trim_start_matches(pat="v") }}] - {{ timestamp | date(format="%Y-%m-%d") }}
-{% else -%}
+{% elif previous and previous.version -%}
     ## [Unreleased]
+{% else -%}
+    ## Unreleased
 {% endif -%}
 
 {% for group, commits in commits | group_by(attribute="group") %}
-    ### {{ group | upper_first }}
+    ### {{ group | striptags | trim }}
     {%- for commit in commits %}
-        - {{ commit.message | split(pat="\n") | first | trim | upper_first }}\
-            {% if commit.remote.username %} by @{{ commit.remote.username }}{%- endif -%}\
-            {% if commit.remote.pr_number %} in \
-            [#{{ commit.remote.pr_number }}]({{ self::remote_url() }}/pull/{{ commit.remote.pr_number }})\
-            {%- endif -%}
+        - {% if commit.breaking %}[**breaking**] {% endif %}\
+          {% if commit.scope %}**{{ commit.scope }}**: {% endif %}\
+          {{ commit.message | split(pat="\n") | first | trim | upper_first }}\
+          {% if commit.remote.pr_number %} ([#{{ commit.remote.pr_number }}]({{ self::remote_url() }}/pull/{{ commit.remote.pr_number }}))\
+          {% else %} ([`{{ commit.id | truncate(length=7, end="") }}`]({{ self::remote_url() }}/commit/{{ commit.id }}))\
+          {%- endif -%}
     {% endfor %}
 {% endfor %}
 
 {%- if github.contributors | filter(attribute="is_first_time", value=true) | length != 0 %}
-    ### New Contributors
+    ### ❤️ New Contributors
 {%- endif -%}
 
 {% for contributor in github.contributors | filter(attribute="is_first_time", value=true) %}
-  * @{{ contributor.username }} made their first contribution\
+  - @{{ contributor.username }} made their first contribution\
     {%- if contributor.pr_number %} in \
       [#{{ contributor.pr_number }}]({{ self::remote_url() }}/pull/{{ contributor.pr_number }})\
     {%- endif %}
-{%- endfor %}\n
-{%- if github.contributors | filter(attribute="is_first_time", value=true) | length != 0 %}{% raw %}\n{% endraw -%}{% endif %}
+{% endfor %}\n
 """
 footer = """
 {%- macro remote_url() -%}
@@ -49,6 +50,9 @@ footer = """
     {% if release.version and release.previous and release.previous.version -%}
         [{{ release.version | trim_start_matches(pat="v") }}]: \
             {{ self::remote_url() }}/compare/{{ release.previous.version }}...{{ release.version }}
+    {% elif release.version -%}
+        [{{ release.version | trim_start_matches(pat="v") }}]: \
+            {{ self::remote_url() }}/releases/tag/{{ release.version }}
     {% elif not release.version and release.previous and release.previous.version -%}
         [unreleased]: {{ self::remote_url() }}/compare/{{ release.previous.version }}...HEAD
     {% endif -%}
@@ -61,22 +65,26 @@ trim = true
 conventional_commits = true
 filter_unconventional = false
 commit_preprocessors = [
-  { pattern = '(?m)[ \t]*\(#\d+\)$', replace = "" },
+  { pattern = '(?m)[ \t]*\(#\d+\)\r?$', replace = "" },
 ]
 commit_parsers = [
   { message = "^Merge pull request", skip = true },
   { message = "^Merge branch", skip = true },
   { message = "^Initial commit", skip = true },
   { message = "^chore\\(release\\)", skip = true },
-  { message = "(?i)^security", group = "Security" },
-  { body = "(?i).*security.*", group = "Security" },
-  { message = "(?i)^revert", group = "Removed" },
-  { message = "(?i)^(feat|refactor|chore|build)(\\([^)]+\\))?!?: (remove|delete)\\b", group = "Removed" },
-  { message = "(?i)^(feat|refactor|chore|build)(\\([^)]+\\))?!?: deprecate\\b", group = "Deprecated" },
-  { message = "^feat", group = "Added" },
-  { message = "^fix", group = "Fixed" },
-  { message = "^(refactor|perf|docs|style|test|build|ci|chore)", group = "Changed" },
-  { message = ".*", group = "Changed" },
+  { message = "^docs\\(spec\\)", skip = true },
+  { message = "(?i)^security", group = "<!-- 2 -->🔒 Security" },
+  { body = "(?i).*security.*", group = "<!-- 2 -->🔒 Security" },
+  { message = "(?i)^revert", group = "<!-- 6 -->🗑️ Removed" },
+  { message = "(?i)^(feat|refactor|chore|build)(\\([^)]+\\))?!?: (remove|delete)\\b", group = "<!-- 6 -->🗑️ Removed" },
+  { message = "(?i)^(feat|refactor|chore|build)(\\([^)]+\\))?!?: deprecate\\b", group = "<!-- 7 -->⚠️ Deprecated" },
+  { message = "^feat", group = "<!-- 0 -->🚀 Features" },
+  { message = "^fix", group = "<!-- 1 -->🐛 Bug Fixes" },
+  { message = "^perf", group = "<!-- 3 -->⚡ Performance" },
+  { message = "^refactor", group = "<!-- 4 -->🚜 Refactor" },
+  { message = "^docs", group = "<!-- 5 -->📚 Documentation" },
+  { message = "^(ci|test|build|chore|style)", group = "<!-- 8 -->🔧 Maintenance" },
+  { message = ".*", group = "<!-- 8 -->🔧 Maintenance" },
 ]
 filter_commits = false
 topo_order = false

@@ -2,50 +2,54 @@
 
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### 🔧 Maintenance
+- **statechart**: Require live TLC and Lean tests in Dagger ([`5c81a52`](https://github.com/Acrazie/mirage/commit/5c81a52cf1c4d8260fc26401dc15764d80da95fd))
+- **github**: Add triage, automerge, labeler, and Renovate config ([`c3f4eda`](https://github.com/Acrazie/mirage/commit/c3f4eda2de7bfdfab7da08505927537f9164d4fc))
 
 ## [1.0.0] - 2026-12-19
 
-### Added
-- Support project model tiers in setup-mirage by @Acrazie
-- Bundle the Mirage logo for all four hosts by @Acrazie
-- Install Mirage through native GitHub catalogs without a manual clone by @Acrazie in [#2](https://github.com/Acrazie/mirage/pull/2)
-- Publish independent multi-host plugin sources and verification by @Acrazie
+### 🚀 Features
+- **antigravity**: Support project model tiers in setup-mirage ([`e2ca54d`](https://github.com/Acrazie/mirage/commit/e2ca54db155f31d9305b6ee363315068aed984fb))
+- **plugins**: Bundle the Mirage logo for all four hosts ([`6ec9340`](https://github.com/Acrazie/mirage/commit/6ec93403a768078bd8dcedb61d5d2264ecc99403))
+- **plugins**: Install Mirage through native GitHub catalogs without a manual clone ([#2](https://github.com/Acrazie/mirage/pull/2))
+- **mirage**: Publish independent multi-host plugin sources and verification ([`420edd8`](https://github.com/Acrazie/mirage/commit/420edd806083aff60ccb81989b97936f60bd928a))
 
-### Changed
-- Align Bun type definitions with CI by @Acrazie
-- Verify Mirage plugin lifecycle in an isolated profile by @Acrazie
-- Exhaust bounded queue completion histories with a local skill by @Acrazie
-- Map Mirage workflows, skills and client-specific decisions by @Acrazie
-- Illustrate when Mirage waits for approval by @Acrazie
-- Record Antigravity setup-mirage model tiers spec by @Acrazie
-- Add commit-msg lint with fluidise-clint by @Acrazie
-- Record approved fluidise-clint commit-msg spec by @Acrazie
-- Set up CHANGELOG.md generation with git-cliff by @Acrazie
-- Record approved git-cliff changelog spec by @Acrazie
-- Enrich AGENTS.md and add CLAUDE.md pointer by @Acrazie
-- Record approved Lot B Cursor cleanup and consumer DX spec by @Acrazie
-- Add repo DX foundations, checks, hooks, and link fixes by @Acrazie
-- Record approved Lot A repository DX foundations spec by @Acrazie
-- Replace the logo with the Mirage banner by @Acrazie
-- Replace workflow with Dagger TypeScript module and Bun setup by @Acrazie
-- Add repository governance files and push CI trigger by @Acrazie
-- Use the supplied Mirage mark in the README by @Acrazie
-- Sweep the Mirage delta into a tight turn by @Acrazie
-- Redraw Mirage logo as a three-part delta jet by @Acrazie
-- Focus root README on onboarding and environment routing by @Acrazie
-- Add task-oriented Human Docs under docs/ by @Acrazie
-- Add Mirage delta-wing SVG mark by @Acrazie
-- Record presentation spec for Mirage by @Acrazie
+### 🐛 Bug Fixes
+- **ci**: Reject empty Node test files and skipped-only suites ([`ef82151`](https://github.com/Acrazie/mirage/commit/ef8215171ffb46bd78a79e232912bbc65591f1b7))
 
-### Fixed
-- Reject empty Node test files and skipped-only suites by @Acrazie
+### 📚 Documentation
+- **guide**: Map Mirage workflows, skills and client-specific decisions ([`46e562a`](https://github.com/Acrazie/mirage/commit/46e562a052deed52b0968b8372a63f56e789127f))
+- **guide**: Illustrate when Mirage waits for approval ([`5ae2868`](https://github.com/Acrazie/mirage/commit/5ae2868e58d187df5172b5f92d05a0a7142a31c0))
+- **agents**: Enrich AGENTS.md and add CLAUDE.md pointer ([`b7e6e7e`](https://github.com/Acrazie/mirage/commit/b7e6e7eb64db7ae6a14d461c1755c211485224be))
+- **readme**: Replace the logo with the Mirage banner ([`861b13c`](https://github.com/Acrazie/mirage/commit/861b13c3e58211e3e00b7ded360fd1cb47e669f1))
+- Use the supplied Mirage mark in the README ([`565fe2b`](https://github.com/Acrazie/mirage/commit/565fe2bf78b7ff719f3d83878a7e4b10243df992))
+- Sweep the Mirage delta into a tight turn ([`c2e445a`](https://github.com/Acrazie/mirage/commit/c2e445a13d7487683b8c1d410595bba86f1e55c8))
+- Redraw Mirage logo as a three-part delta jet ([`a4a689b`](https://github.com/Acrazie/mirage/commit/a4a689b76b4ddb6765fad0bcf197cb2540b9e0d1))
+- **readme**: Focus root README on onboarding and environment routing ([`0aac810`](https://github.com/Acrazie/mirage/commit/0aac81037b872371843370e25a9d0a0395694875))
+- **guides**: Add task-oriented Human Docs under docs/ ([`9555851`](https://github.com/Acrazie/mirage/commit/95558512b8dd373d15ef0da6ef42f323a81040cf))
+- **logo**: Add Mirage delta-wing SVG mark ([`aafca58`](https://github.com/Acrazie/mirage/commit/aafca58485c90ba0662578e51c198678aaf0bdaf))
 
-### Removed
-- Remove Cursor-only benny and make-bot-ui and add update guide by @Acrazie
+### 🗑️ Removed
+- **dx**: Remove Cursor-only benny and make-bot-ui and add update guide ([`c6f0f58`](https://github.com/Acrazie/mirage/commit/c6f0f58e2cd4de446a573dadca9faceb7ac0b56d))
 
-### New Contributors
-* @Acrazie made their first contribution in [#1](https://github.com/Acrazie/mirage/pull/1)
+### 🔧 Maintenance
+- **deps**: Align Bun type definitions with CI ([`ed9fa97`](https://github.com/Acrazie/mirage/commit/ed9fa97b8e64c5dc8961fe15a8ad6099b4a67917))
+- **codex**: Verify Mirage plugin lifecycle in an isolated profile ([`2166224`](https://github.com/Acrazie/mirage/commit/2166224c1ee0b208af721d866f7626a762e83f4b))
+- **watch-pr**: Exhaust bounded queue completion histories with a local skill ([`b719d4b`](https://github.com/Acrazie/mirage/commit/b719d4b9e63258cf4e63170bd30b0b5bb8af1780))
+- **hooks**: Add commit-msg lint with fluidise-clint ([`a38de4a`](https://github.com/Acrazie/mirage/commit/a38de4a0ada250aa4a46f8c8596aac0a900d9b66))
+- **changelog**: Set up CHANGELOG.md generation with git-cliff ([`8f52ce5`](https://github.com/Acrazie/mirage/commit/8f52ce508c946c498a81d79e0e0cbe94a77b470f))
+- **dx**: Add repo DX foundations, checks, hooks, and link fixes ([`78621e5`](https://github.com/Acrazie/mirage/commit/78621e5c0681cfa1ad3fddd40bd72f4be56834ab))
+- **dagger**: Replace workflow with Dagger TypeScript module and Bun setup ([`8310cb6`](https://github.com/Acrazie/mirage/commit/8310cb6561dbe6ac4097dbef317c71a63d0d827c))
+- **github**: Add repository governance files and push CI trigger ([`649f177`](https://github.com/Acrazie/mirage/commit/649f17707f416950701af61a13aaf58ccb0cf57c))
+
+### ❤️ New Contributors
+- @Acrazie made their first contribution in [#19](https://github.com/Acrazie/mirage/pull/19)
+
+[unreleased]: https://github.com/Acrazie/mirage/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Acrazie/mirage/releases/tag/v1.0.0
 
 <!-- generated by git-cliff -->
