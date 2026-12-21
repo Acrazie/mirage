@@ -76,7 +76,7 @@ Regenerate `CHANGELOG.md` from commit history using `git-cliff`:
 bun run changelog
 ```
 
-`cliff.toml` queries the GitHub API to add contributor handles and pull request links. Set `GITHUB_TOKEN` to avoid the unauthenticated rate limit of 60 requests per hour.
+`cliff.toml` queries the GitHub API to add pull request links and the `New Contributors` section. Entries without a pull request fall back to commit links. Set `GITHUB_TOKEN` to avoid the unauthenticated rate limit of 60 requests per hour.
 
 ## Live client verification
 
