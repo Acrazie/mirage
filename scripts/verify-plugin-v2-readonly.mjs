@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { spawn, spawnSync } from "node:child_process";
@@ -360,6 +361,8 @@ function collectDirs(rootDir) {
   return dirs;
 }
 
+const shutdownContext = new AsyncLocalStorage();
+
 function attachWatchers(roots, watchers, onEvent, onError, open) {
   function attach(root, dir, recursive) {
     const watcher = open(dir, { recursive }, (eventType, filename) => {
@@ -370,28 +373,17 @@ function attachWatchers(roots, watchers, onEvent, onError, open) {
         timestamp: new Date().toISOString(),
       });
     });
-    let intentional = false;
-    let closing = false;
     const closed = new Promise(resolveClose => {
       watcher.once("close", () => {
-        if (!intentional) onError(new Error(`Unexpected watcher close on ${dir}`));
-        closing = true;
+        if (shutdownContext.getStore() !== watcher) onError(new Error(`Unexpected watcher close on ${dir}`));
         resolveClose();
       });
     });
     watcher.on("error", err => onError(new Error(`Watcher error on ${dir}: ${err.message}`)));
-    const close = watcher.close.bind(watcher);
-    watcher.close = () => {
-      closing = true;
-      return close();
-    };
     watchers.push({
       interrupt: () => watcher.close(),
       shutdown() {
-        if (!closing) {
-          intentional = true;
-          watcher.close();
-        }
+        shutdownContext.run(watcher, () => watcher.close());
         return closed;
       },
     });

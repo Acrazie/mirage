@@ -228,6 +228,7 @@ export function validatePluginV2(packageRoot) {
       errors.push(`${rel}: empty section`);
     }
     if (rel.startsWith("procedures/")) {
+      if (/<!--|```|~~~/.test(text)) errors.push(`${rel}: hidden procedure section`);
       if (!text.startsWith("# ")) errors.push(`${rel}: procedure frontmatter forbidden`);
       for (const title of ["When and inputs", "Actions", "Stop conditions", "Result"]) {
         if (!text.includes(`\n## ${title}\n`)) errors.push(`${rel}: missing ${title}`);
@@ -295,7 +296,9 @@ export function validatePluginV2(packageRoot) {
         errors.push(`${rel}: broken relative link ${href} -> ${targetRel}`);
         continue;
       }
-      if (anchorPart) {
+      if (href.includes("#") && (!anchorPart || href.split("#").length !== 2)) {
+        errors.push(`${rel}: broken heading anchor in ${href}`);
+      } else if (anchorPart) {
         const targetText = docsByRel.get(targetRel);
         if (!headingAnchors(targetText).has(anchorPart)) {
           errors.push(`${rel}: broken heading anchor #${anchorPart} in ${targetRel}`);
@@ -307,6 +310,9 @@ export function validatePluginV2(packageRoot) {
   const mode = docsByRel.get("skills/mode/SKILL.md") ?? "";
   if (mode) {
     validateRegistry(mode, errors);
+    if (!mode.includes("consultation path ([Investigation](../../procedures/investigation.md))")) {
+      errors.push("Invalid inline consultation link");
+    }
     if (!/fail-closed|stop immediately before acting on that missing contract/i.test(mode)) {
       errors.push("skills/mode/SKILL.md: missing PLG-D3 fail-closed missing-resource rule");
     }
@@ -668,6 +674,9 @@ test("AC-02: relocated package rejects incomplete procedures and registry substi
   for (const [file, edit, reason] of [
     [design, text => text + "# X\n", /invalid document/],
     [design, text => text + "[alias]: ../../escape\n", /unsupported/],
+    [design, text => text.replace("## Stop conditions", "<!--\n## Stop conditions\n-->"), /hidden procedure/],
+    [mode, text => text.replace("investigation.md", "design.md"), /inline consultation/],
+    ["procedures/development.md", text => text.replace("#stop-conditions", "#stop-conditions#invalid"), /broken heading/],
     [design, () => "# TODO\n", /placeholder/],
     [design, text => "---\nname: design\n---\n" + text, /frontmatter/],
     [design, text => text.replace(/## Stop conditions[^]*?## Result/, "## Result"), /missing Stop conditions/],

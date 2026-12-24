@@ -50,7 +50,7 @@ for (const scoped of [false, true]) {
               others++;
               return watcher;
             }
-            selected = watcher;
+            selected = watcher.close.bind(watcher);
             if (timing === "early") setImmediate(() => watcher.close());
             if (timing === "delayed") {
               const emit = watcher.emit.bind(watcher);
@@ -60,7 +60,7 @@ for (const scoped of [false, true]) {
             return watcher;
           },
           onDrain() {
-            if (timing === "drain" || timing === "delayed") selected.close();
+            if (timing === "drain" || timing === "delayed") selected();
           },
           drainMs: timing === "delayed" ? 0 : 5,
         });
