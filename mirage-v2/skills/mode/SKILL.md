@@ -49,17 +49,17 @@ For combined tasks keep each part within its own limits. Honor read-only and pla
 | | [Verification](../../procedures/verification.md) | Comparing observed results against criteria with environments, revisions, independence, and limits |
 | | [Delivery](../../procedures/delivery.md) | Assessing PR dependencies and readiness, publishing, updating, tracking, and merging within explicit human authorization |
 | | [Catch Up](../../procedures/catch-up.md) | Reconstructing goal, decisions, authorizations, branch, local work, PRs, and concurrent-write checks before resuming |
-| References | `../../references/engineering.md` | Implementation, testing, and code-quality decisions |
-| | `../../references/architecture.md` | Data modeling, module boundaries, state transitions, and API contracts |
-| | `../../references/prototyping.md` | Optional disposable probes when design exploration warrants them |
-| | `../../references/diagnostics.md` | Complex runtime, trace, or environment diagnosis |
-| | `../../references/performance.md` | Loaded only for performance measurements or quantitative evaluations |
-| | `../../references/visual-verification.md` | UI, layout, or visual parity checks |
-| | `../../references/writing.md` | Specifications, documentation, commit messages, and PR prose |
-| | `../../references/project-verification.md` | Discovering or running project-local verification harnesses |
-| | `../../references/pull-request-template.md` | Structuring PR descriptions and per-criterion evidence tables |
-| Independent roles | `../../roles/reviewer.md` | Independent design review in a fresh, strictly read-only session |
-| | `../../roles/verifier.md` | Independent verification of implemented changes and integrated results |
+| References | [Engineering](../../references/engineering.md) | Implementation, testing, and code-quality decisions |
+| | [Architecture](../../references/architecture.md) | Data modeling, module boundaries, state transitions, and API contracts |
+| | [Prototyping](../../references/prototyping.md) | Optional disposable probes when design exploration warrants them |
+| | [Diagnostics](../../references/diagnostics.md) | Complex runtime, trace, or environment diagnosis |
+| | [Performance](../../references/performance.md) | Loaded only for performance measurements or quantitative evaluations |
+| | [Visual Verification](../../references/visual-verification.md) | UI, layout, or visual parity checks |
+| | [Writing](../../references/writing.md) | Specifications, documentation, commit messages, and PR prose |
+| | [Project Verification](../../references/project-verification.md) | Discovering or running project-local verification harnesses |
+| | [Pull Request Template](../../references/pull-request-template.md) | Structuring PR descriptions and per-criterion evidence tables |
+| Independent roles | [Reviewer](../../roles/reviewer.md) | Independent design review in a fresh, strictly read-only session |
+| | [Verifier](../../roles/verifier.md) | Independent verification of implemented changes and integrated results |
 | ESM tools | `../../scripts/spec-integrity.mjs` | Hashing and validating specification bodies, contractual sources, and expected absences |
 | | `../../scripts/watch-pr.mjs` | Read-only GitHub PR, group, or stack inspection and bounded watching via `gh` |
 

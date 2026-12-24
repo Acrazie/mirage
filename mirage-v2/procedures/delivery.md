@@ -6,7 +6,7 @@ Identify the repositories, bases, heads, exact SHAs, dependencies, scope and hum
 
 ## Actions
 
-Assess supplied facts directly. Before live inspection or bounded watching use `../scripts/watch-pr.mjs`. For PR prose read `../references/writing.md` and for formatting read `../references/pull-request-template.md`. Use the project template and Draft by default. Give each criterion one primary PR, including deferrals. Record approved specification, hashes, expected and observed behavior, tested revision, status and evidence. Check human and automated feedback against current code. Investigate CI failures before retrying.
+Assess supplied facts directly. Before live inspection or bounded watching use `../scripts/watch-pr.mjs`. For PR prose read [Writing](../references/writing.md) and for formatting read [Pull Request Template](../references/pull-request-template.md). Use the project template and Draft by default. Give each criterion one primary PR, including deferrals. Record approved specification, hashes, expected and observed behavior, tested revision, status and evidence. Check human and automated feedback against current code. Investigate CI failures before retrying.
 
 Before each trigger including labels, branch updates and leaving Draft, check queued merges, running workflows and rules that could arm a merge. Require separate authority to change automation. Confirm risk is gone. Recheck destination and state before and after writes. Read back ambiguous results before retrying. Rewriting published history requires specific permission and a lease on the expected revision.
 

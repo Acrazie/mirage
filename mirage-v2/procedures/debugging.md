@@ -6,7 +6,7 @@ Use symptoms, expected behavior, traces and reproduction limits for a diagnosis.
 
 ## Actions
 
-Reproduce safely within scope. Isolate the cause and test a competing explanation. After two similar failures revisit the shared assumption before another attempt. Use `../references/diagnostics.md` for complex diagnosis and `../references/performance.md` for measurements.
+Reproduce safely within scope. Isolate the cause and test a competing explanation. After two similar failures revisit the shared assumption before another attempt. Use [Diagnostics](../references/diagnostics.md) for complex diagnosis and [Performance](../references/performance.md) for performance measurements or quantitative evaluations.
 
 ## Stop conditions
 
