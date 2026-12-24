@@ -1,0 +1,21 @@
+# Assess and deliver pull requests
+
+## When and inputs
+
+Identify the repositories, bases, heads, exact SHAs, dependencies, scope and human grants. A status question grants no mutation or continuous monitoring.
+
+## Actions
+
+Assess supplied facts directly. Before live inspection or bounded watching use `../scripts/watch-pr.mjs`. For PR prose read `../references/writing.md` and for formatting read `../references/pull-request-template.md`. Use the project template and Draft by default. Give each criterion one primary PR, including deferrals. Record approved specification, hashes, expected and observed behavior, tested revision, status and evidence. Check human and automated feedback against current code. Investigate CI failures before retrying.
+
+Before each trigger including labels, branch updates and leaving Draft, check queued merges, running workflows and rules that could arm a merge. Require separate authority to change automation. Confirm risk is gone. Recheck destination and state before and after writes. Read back ambiguous results before retrying. Rewriting published history requires specific permission and a lease on the expected revision.
+
+For implementation Ready require explicit Ready permission, approved scope, implementation authority, independent local coverage, safe intermediate states and all checks due now. Identify later checks. Merge also requires exact authority, a non-draft PR, green required checks, required reviews, resolved blocking discussions, satisfied dependencies and no conflict. Confirm actual integration at the intended destination. Queued means pending.
+
+## Stop conditions
+
+Block unsafe automation and missing grants. On head, base, dependency or contract drift invalidate affected proof and reassess. Keep or restore Draft when authorized, otherwise report the block. If B depends on blocked A, hold B and evaluate independent C under its own grants. After A merges recheck the base and evidence for B. Require [Verification](verification.md) of the combined result.
+
+## Result
+
+Return per-PR status, evidence, unresolved feedback and next allowed transition to Mode. Technical readiness never grants consent.

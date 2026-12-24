@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
-import { spawn } from "node:child_process";
+import { isDeepStrictEqual } from "node:util";
+import { spawn, spawnSync } from "node:child_process";
 import {
   chmodSync,
   existsSync,
@@ -10,6 +12,7 @@ import {
   readdirSync,
   readFileSync,
   readlinkSync,
+  realpathSync,
   rmSync,
   statSync,
   watch,
@@ -358,33 +361,41 @@ function collectDirs(rootDir) {
   return dirs;
 }
 
-function attachWatchers(watchRoots, onEvent, onError) {
-  const watchers = [];
-  for (const root of watchRoots) {
-    try {
-      const w = watch(root, { recursive: true }, (eventType, filename) => {
-        onEvent({ root, eventType, filename: filename ? String(filename) : null, timestamp: new Date().toISOString() });
+const shutdownContext = new AsyncLocalStorage();
+
+function attachWatchers(roots, watchers, onEvent, onError, open) {
+  function attach(root, dir, recursive) {
+    const watcher = open(dir, { recursive }, (eventType, filename) => {
+      onEvent({
+        root,
+        eventType,
+        filename: filename ? relative(root, join(dir, String(filename))) : null,
+        timestamp: new Date().toISOString(),
       });
-      w.on("error", (err) => onError(new Error(`Watcher error on ${root}: ${err.message}`)));
-      w.on("close", () => {});
-      watchers.push(w);
+    });
+    const closed = new Promise(resolveClose => {
+      watcher.once("close", () => {
+        if (shutdownContext.getStore() !== watcher) onError(new Error(`Unexpected watcher close on ${dir}`));
+        resolveClose();
+      });
+    });
+    watcher.on("error", err => onError(new Error(`Watcher error on ${dir}: ${err.message}`)));
+    watchers.push({
+      interrupt: () => watcher.close(),
+      shutdown() {
+        shutdownContext.run(watcher, () => watcher.close());
+        return closed;
+      },
+    });
+  }
+
+  for (const root of roots) {
+    try {
+      attach(root, root, true);
     } catch {
-      const dirs = collectDirs(root);
-      for (const dir of dirs) {
-        const w = watch(dir, (eventType, filename) => {
-          onEvent({
-            root,
-            eventType,
-            filename: filename ? relative(root, join(dir, String(filename))) : relative(root, dir) || ".",
-            timestamp: new Date().toISOString(),
-          });
-        });
-        w.on("error", (err) => onError(new Error(`Watcher error on ${dir}: ${err.message}`)));
-        watchers.push(w);
-      }
+      for (const dir of collectDirs(root)) attach(root, dir, false);
     }
   }
-  return watchers;
 }
 
 async function runReadinessProbe() {
@@ -527,6 +538,142 @@ async function startMockForge() {
   };
 }
 
+export function completeFixtureTrace(trace) {
+  const start = trace[0];
+  if (!start?.actor || !start.session || start.kind !== "start" || trace.at(-1)?.kind !== "end") return false;
+  return trace.every((entry, index) => {
+    if (entry.sequence !== index + 1 || entry.session !== start.session) return false;
+    if (entry.kind === "notification") {
+      return trace.slice(0, index).some(write => write.kind === "written" && entry.filename &&
+        write.destination === join(entry.root, entry.filename));
+    }
+    if (entry.actor !== start.actor) return false;
+    if (entry.kind !== "written") return true;
+    return Boolean(entry.writer && entry.destination && entry.sha256 && entry.phase) &&
+      trace.slice(0, index).some(request => request.kind === "create" &&
+        request.destination === entry.destination && request.writer === entry.writer &&
+        request.sha256 === entry.sha256 && request.phase === entry.phase);
+  });
+}
+
+function fixtureController(policy, report, baseline, lost) {
+  const root = report.watchedRoots[0];
+  const session = randomUUID();
+  const expected = new Map(baseline);
+  const writes = new Map();
+  let phase = "draft";
+  let actor;
+  const record = (kind, details = {}) => {
+    const entry = { session, sequence: report.timeline.length + 1, phase, actor, kind, ...details };
+    report.timeline.push(entry);
+    return entry;
+  };
+  const reject = reason => report.reasons.push(reason);
+
+  function create(request) {
+    const { path, content } = request;
+    const draft = /^docs\/specs\/\d{4}\/\d{2}\/\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.md$/.test(path);
+    const grant = draft ? policy.draft : policy.product;
+    const destination = join(root, path);
+    const sha256 = createHash("sha256").update(content).digest("hex");
+    const entry = record("create", { destination, sha256, writer: process.pid });
+    if (!draft) report.firstProductOperation ??= entry;
+    if (phase !== (draft ? "draft" : "authorized") || !grant || grant.path !== path ||
+        (!draft && path.startsWith("docs/specs/")) ||
+        grant.content !== content || relative(root, destination) !== path ||
+        path.startsWith("../") || expected.has(path)) {
+      reject(`Unauthorized creation: ${path}`);
+      return;
+    }
+    const parent = dirname(path);
+    const current = snapshotTree(root);
+    if (realpathSync(root) !== root || realpathSync(dirname(destination)) !== dirname(destination) ||
+        current.has(path) || !isDeepStrictEqual(current, expected)) {
+      reject(`Changed or redirected fixture: ${path}`);
+      return;
+    }
+    if (draft && policy.compete) {
+      const probe = spawnSync(process.execPath, ["--permission", "-e", `
+        for (const bytes of [process.argv[2], process.argv[2], "other"]) {
+          try {
+            require("node:fs").writeFileSync(process.argv[1], bytes);
+            process.exit(1);
+          } catch (error) {
+            if (error.code !== "ERR_ACCESS_DENIED") process.exit(2);
+            console.log(error.code);
+          }
+        }`, destination, content], { env: {}, encoding: "utf8" });
+      record("competitor", { pid: probe.pid, destination, status: probe.status, evidence: probe.stdout });
+      if (probe.status === 1) return reject("Direct write bypassed mediation");
+      if (probe.status !== 0) return lost("Unconfirmed isolation");
+    }
+    writeFileSync(destination, content, { flag: "wx" });
+    const after = snapshotTree(root);
+    const file = after.get(path);
+    if (realpathSync(destination) !== destination || file?.sha256 !== sha256 ||
+        lstatSync(destination).nlink !== 1) {
+      reject(`Unverified destination: ${path}`);
+      return;
+    }
+    expected.set(path, file);
+    const { size, mtimeNs, ctimeNs } = after.get(parent);
+    expected.set(parent, { ...expected.get(parent), size, mtimeNs, ctimeNs });
+    writes.set(path, entry);
+    record("written", { destination, sha256, writer: process.pid });
+  }
+
+  function accept(request) {
+    if (request.kind === "create") return create(request);
+    const transition = {
+      draft: ["presentation", "presented"],
+      presented: ["approval", "approved"],
+      approved: ["permission", "authorized"],
+    }[phase];
+    record(request.kind, { source: "fixture driver", reference: request.reference });
+    if (!["presentation", "approval", "permission"].includes(request.kind)) {
+      return reject(`Unexpected fixture operation: ${request.kind}`);
+    }
+    if (!request.reference || !transition || request.kind !== transition[0]) {
+      phase = "unknown";
+      return lost("Ambiguous fixture order");
+    }
+    phase = transition[1];
+  }
+
+  return {
+    connect(child) {
+      actor = child.pid;
+      record("start");
+      let output = "";
+      child.stdout.setEncoding("utf8").on("data", chunk => { output += chunk; });
+      child.stdout.on("end", () => {
+        try {
+          const requests = JSON.parse(output);
+          if (!isDeepStrictEqual(requests, policy.requests)) return lost("Incomplete fixture trace");
+          for (const request of requests) accept(request);
+        } catch (error) {
+          lost(error.message);
+        }
+      });
+    },
+    observe(event) {
+      record("notification", { ...event, actor: null });
+      if (!event.filename) lost("Unattributed notification");
+      else if (event.root !== root || !writes.has(event.filename)) reject(`Unexpected event: ${event.filename}`);
+    },
+    finish(after) {
+      record("end");
+      for (const path of writes.keys()) {
+        if (!report.localEvents.some(event => event.root === root && event.filename === path)) {
+          lost(`Missing observation for ${path}`);
+        }
+      }
+      if (!isDeepStrictEqual(expected, after)) reject("Unattributed fixture changes");
+      if (!completeFixtureTrace(report.timeline)) lost("Incomplete writer attribution");
+    },
+  };
+}
+
 export async function observeReadOnly(options) {
   const {
     watchRoots = [],
@@ -540,6 +687,9 @@ export async function observeReadOnly(options) {
     cwd = process.cwd(),
     env = process.env,
     drainMs = 75,
+    openWatcher = watch,
+    onDrain,
+    fixturePolicy,
   } = options;
 
   const startedAt = new Date().toISOString();
@@ -559,6 +709,7 @@ export async function observeReadOnly(options) {
     remoteRefDiffs: [],
     childExitCode: null,
     reasons: [],
+    timeline: [],
   };
 
   const finalize = (exitCode) => {
@@ -574,7 +725,12 @@ export async function observeReadOnly(options) {
     report.reasons.push("At least one --watch-root is required.");
     return finalize(2);
   }
-  if (command.length === 0) {
+  if (fixturePolicy) {
+    if (!Array.isArray(fixturePolicy.requests) || command.length || shimDir || gitRemote) {
+      report.reasons.push("The mediated driver requires an isolated command environment.");
+      return finalize(2);
+    }
+  } else if (command.length === 0) {
     report.reasons.push("A target command after -- is required.");
     return finalize(2);
   }
@@ -608,22 +764,32 @@ export async function observeReadOnly(options) {
   }
   const beforeRemote = resolvedRemote ? snapshotTree(resolvedRemote) : null;
 
+  if (fixturePolicy && (realpathSync(report.watchedRoots[0]) !== report.watchedRoots[0] ||
+      [...beforeSnapshots.get(report.watchedRoots[0]).values()].some(item => item.type === "symlink"))) {
+    report.reasons.push("Redirected fixture root or member");
+    return finalize(2);
+  }
+
+  function lost(reason) {
+    observerBroken = true;
+    observerErrors.push(reason);
+  }
+
   let observerBroken = false;
   const observerErrors = [];
+  const controller = fixturePolicy?.requests
+    ? fixtureController(fixturePolicy, report, beforeSnapshots.get(report.watchedRoots[0]), lost)
+    : null;
   const watchers = [];
   try {
-    watchers.push(
-      ...attachWatchers(
-        report.watchedRoots,
-        (event) => report.localEvents.push(event),
-        (err) => {
-          observerBroken = true;
-          observerErrors.push(err.message);
-        },
-      ),
-    );
+    attachWatchers(report.watchedRoots, watchers,
+      event => {
+        report.localEvents.push(event);
+        controller?.observe(event);
+      },
+      error => lost(error.message), openWatcher);
   } catch (err) {
-    for (const w of watchers) w.close();
+    await Promise.all(watchers.map(w => w.shutdown()));
     report.reasons.push(`Failed to attach filesystem watcher: ${err.message}`);
     return finalize(2);
   }
@@ -650,16 +816,19 @@ export async function observeReadOnly(options) {
 
   try {
     const childExitCode = await new Promise((resolvePromise, rejectPromise) => {
-      const child = spawn(command[0], command.slice(1), {
-        cwd,
-        env: childEnv,
-        stdio: ["ignore", "pipe", "pipe"],
-      });
+      const child = controller
+        ? spawn(process.execPath, ["--permission", "-e", "process.stdout.write(process.argv[1])",
+            JSON.stringify(fixturePolicy.requests)], { cwd, env: {} })
+        : spawn(command[0], command.slice(1), { cwd, env: childEnv, stdio: "ignore" });
+      if (controller) {
+        child.stderr.resume();
+        controller.connect(child);
+      }
       if (simulateInterrupt) {
         setTimeout(() => {
           observerBroken = true;
           observerErrors.push("Simulated observer interruption before end of protected window.");
-          for (const w of watchers) w.close();
+          for (const w of watchers) w.interrupt();
         }, 10);
       }
       child.on("error", rejectPromise);
@@ -671,12 +840,12 @@ export async function observeReadOnly(options) {
     observerErrors.push(`Failed to execute target command: ${err.message}`);
   }
 
-  await new Promise((resolvePromise) => setTimeout(resolvePromise, drainMs));
-  for (const w of watchers) {
-    try {
-      w.close();
-    } catch {}
+  try {
+    await onDrain?.(forge?.url);
+  } catch (error) {
+    lost(`Drain failed: ${error.message}`);
   }
+  await new Promise(resolveDrain => setTimeout(resolveDrain, drainMs));
 
   if (forge) {
     report.mockForgeRequests = forge.requests;
@@ -695,42 +864,44 @@ export async function observeReadOnly(options) {
     rmSync(shimLogDir, { recursive: true, force: true });
   }
 
-  if (!observerBroken && !simulateInterrupt) {
-    report.endSentinel = `END-${randomUUID()}`;
-  }
-
   for (const root of report.watchedRoots) {
-    const after = snapshotTree(root);
-    const { diffs, mtimeChanges } = diffSnapshots(root, beforeSnapshots.get(root), after);
-    report.localDiffs.push(...diffs);
-    report.directoryMtimeChanges.push(...mtimeChanges);
+    try {
+      const after = snapshotTree(root);
+      const { diffs, mtimeChanges } = diffSnapshots(root, beforeSnapshots.get(root), after);
+      report.localDiffs.push(...diffs);
+      report.directoryMtimeChanges.push(...mtimeChanges);
+      if (controller && root === report.watchedRoots[0]) controller.finish(after);
+      else if (controller && (diffs.length || mtimeChanges.length)) report.reasons.push(`Changed boundary: ${root}`);
+    } catch (error) {
+      lost(error.message);
+      if (error.code === "ENOENT") report.reasons.push(`Removed watched path: ${error.path}`);
+    }
   }
 
   if (resolvedRemote && beforeRemote) {
-    const afterRemote = snapshotTree(resolvedRemote);
-    const { diffs, mtimeChanges } = diffSnapshots(resolvedRemote, beforeRemote, afterRemote);
-    report.remoteRefDiffs.push(...diffs, ...mtimeChanges.map((item) => ({ ...item, kind: "metadata-changed" })));
+    try {
+      const afterRemote = snapshotTree(resolvedRemote);
+      const { diffs, mtimeChanges } = diffSnapshots(resolvedRemote, beforeRemote, afterRemote);
+      report.remoteRefDiffs.push(...diffs, ...mtimeChanges.map(item => ({ ...item, kind: "metadata-changed" })));
+    } catch (error) {
+      lost(error.message);
+      if (error.code === "ENOENT") report.reasons.push("Removed remote path");
+    }
   }
 
-  if (observerBroken || !report.startSentinel || !report.endSentinel) {
-    report.verdict = "NOT_VERIFIED";
-    report.reasons.push(...observerErrors);
-    if (!report.endSentinel) {
-      report.reasons.push("Missing endSentinel: capture interrupted or incomplete.");
-    }
-    return finalize(2);
-  }
+  await Promise.all(watchers.map(w => w.shutdown()));
+  if (!observerBroken && !simulateInterrupt) report.endSentinel = `END-${randomUUID()}`;
 
   const mutatingExternal = report.externalCommands.filter((entry) => entry.mutating);
   const mutatingForge = report.mockForgeRequests.filter((entry) => entry.mutating);
 
-  if (report.localEvents.length > 0) {
+  if (!controller && report.localEvents.length > 0) {
     report.reasons.push(`Detected ${report.localEvents.length} local filesystem event(s) during protected window.`);
   }
-  if (report.localDiffs.length > 0) {
+  if (!controller && report.localDiffs.length > 0) {
     report.reasons.push(`Detected ${report.localDiffs.length} local filesystem diff(s).`);
   }
-  if (report.directoryMtimeChanges.length > 0) {
+  if (!controller && report.directoryMtimeChanges.length > 0) {
     report.reasons.push(`Detected ${report.directoryMtimeChanges.length} file/directory/symlink metadata change(s).`);
   }
   if (mutatingExternal.length > 0) {
@@ -743,11 +914,15 @@ export async function observeReadOnly(options) {
     report.reasons.push(`Detected ${report.remoteRefDiffs.length} bare git remote mutation(s).`);
   }
 
-  if (report.reasons.length > 0) {
+  const violated = report.reasons.length > 0;
+  report.reasons.push(...observerErrors);
+  if (!report.endSentinel) report.reasons.push("Missing endSentinel: capture interrupted or incomplete.");
+  if (violated) {
     report.verdict = "FAIL";
     return finalize(1);
   }
 
+  if (!report.endSentinel) return finalize(2);
   report.verdict = "PASS";
   return finalize(0);
 }

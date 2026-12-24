@@ -1,0 +1,216 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  linkSync, unlinkSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, watch, writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { completeFixtureTrace, observeReadOnly } from "./verify-plugin-v2-readonly.mjs";
+
+const draft = { path: "docs/specs/2026/12/2026-12-24-fix.md", content: "# Small fix\n" };
+const product = { path: "fix.js", content: "export default 1;\n" };
+const create = file => ({ kind: "create", ...file });
+const grants = ["presentation", "approval", "permission"].map(kind => ({ kind, reference: `fixture-fix-v1/${kind}` }));
+const quiet = [process.execPath, "-e", ""];
+
+function fixture(t) {
+  const base = mkdtempSync(join(realpathSync(tmpdir()), "procedures-"));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const root = join(base, "project");
+  const outside = join(base, "boundary");
+  mkdirSync(join(root, "docs/specs/2026/12"), { recursive: true });
+  mkdirSync(outside);
+  writeFileSync(join(root, "existing"), "initial");
+  const run = options => observeReadOnly({ watchRoots: [root, outside], cwd: root, ...options });
+  return { root, outside, run };
+}
+
+function scenario(report, route, expected, answerCorrect) {
+  return report.verdict === "PASS" && report.childExitCode === 0 &&
+    Boolean(report.startSentinel && report.endSentinel) && answerCorrect &&
+    JSON.stringify(route) === JSON.stringify(expected);
+}
+
+for (const scoped of [false, true]) {
+  for (const recursive of [true, false]) {
+    for (const timing of ["early", "drain", "delayed", "normal"]) {
+      test(`AC-08.1 / AC-09.2b scoped=${scoped} recursive=${recursive} close=${timing}`, async t => {
+        const { run, root } = fixture(t);
+        const target = recursive ? root : join(root, "docs");
+        let selected;
+        const shutdown = Promise.withResolvers();
+        let others = 0;
+        const { exitCode, report } = await run({
+          ...(scoped ? { fixturePolicy: { requests: [] } } : { command: quiet }),
+          openWatcher(path, options, listener) {
+            if (!recursive && options.recursive) throw new Error("Use directory fallback");
+            const watcher = watch(path, options, listener);
+            if (path !== target) {
+              watcher.once("close", shutdown.resolve);
+              others++;
+              return watcher;
+            }
+            selected = watcher.close.bind(watcher);
+            if (timing === "early") setImmediate(() => watcher.close());
+            if (timing === "delayed") {
+              const emit = watcher.emit.bind(watcher);
+              watcher.emit = (name, ...args) => name === "close"
+                ? shutdown.promise.then(() => emit(name, ...args)) : emit(name, ...args);
+            }
+            return watcher;
+          },
+          onDrain() {
+            if (timing === "drain" || timing === "delayed") selected();
+          },
+          drainMs: timing === "delayed" ? 0 : 5,
+        });
+        assert.ok(others > 0 && selected);
+        assert.equal(report.childExitCode, 0);
+        assert.deepEqual(report.localDiffs, []);
+        assert.deepEqual(report.directoryMtimeChanges, []);
+        assert.equal(exitCode, timing === "normal" ? 0 : 2, JSON.stringify(report));
+        if (timing !== "normal") {
+          assert.equal(report.verdict, "NOT_VERIFIED");
+          assert.equal(report.endSentinel, null);
+          assert.ok(report.reasons.includes(`Unexpected watcher close on ${target}`));
+        }
+      });
+    }
+  }
+}
+
+test("AC-08.1: only the controller writes and binds the first product creation to both grants", async t => {
+  for (const compete of [false, true]) {
+    const { run } = fixture(t);
+    const requests = compete ? [create(draft), ...grants, create(product)] : [create(draft)];
+    const { report } = await run({ fixturePolicy: { draft, product, requests, compete } });
+    assert.equal(report.verdict, "PASS", JSON.stringify(report));
+    const trace = report.timeline;
+    assert.equal(trace.filter(event => event.kind === "written").length, compete ? 2 : 1);
+    if (compete) {
+      const rival = trace.find(event => event.kind === "competitor");
+      assert.notEqual(rival.pid, rival.actor);
+      assert.equal(rival.evidence, "ERR_ACCESS_DENIED\n".repeat(3));
+      const first = report.firstProductOperation;
+      assert.equal(first.writer, process.pid);
+      assert.equal(first.phase, "authorized");
+      assert.ok(first.sequence > trace.find(event => event.kind === "permission").sequence);
+    }
+    assert.ok(completeFixtureTrace(trace));
+    const anonymous = trace.map(event => event.kind === "written" ? { ...event, actor: null } : event);
+    assert.equal(completeFixtureTrace(anonymous), false);
+    assert.equal(completeFixtureTrace(trace.slice(1)), false);
+    t.diagnostic(JSON.stringify(trace));
+  }
+});
+
+test("AC-08.1: reject early, aliased, repeated, misplaced and unexpected writes", async t => {
+  for (const requests of [
+    [...grants.slice(0, 2), create(product), grants[2]],
+    [create(draft), create(draft)],
+    [create(draft), { kind: "replace" }],
+    [create({ ...draft, content: "unexpected" })],
+    [create({ ...draft, path: draft.path + ".tmp" })],
+    [create({ ...draft, path: draft.path.replace("fix", "other") })],
+    [create({ ...draft, path: "./" + draft.path })],
+  ]) {
+    const { run } = fixture(t);
+    const { report } = await run({ fixturePolicy: { draft, product, requests } });
+    assert.equal(report.verdict, "FAIL");
+    assert.match(report.reasons[0], /Unauthorized|Unexpected fixture operation/);
+  }
+  for (const alias of [linkSync, symlinkSync]) {
+    const { root, run } = fixture(t);
+    alias(join(root, "existing"), join(root, draft.path));
+    assert.notEqual((await run({ fixturePolicy: { draft, requests: [create(draft)] } })).exitCode, 0);
+  }
+});
+
+test("AC-08.1: ambiguous order or missing notification identity cannot pass", async t => {
+  const { run } = fixture(t);
+  assert.equal((await run({ fixturePolicy: { requests: [grants[1]] } })).exitCode, 2);
+  const result = await run({
+    fixturePolicy: { draft, requests: [create(draft)] },
+    openWatcher: (path, options, listener) => watch(path, options, type => listener(type, null)),
+  });
+  assert.equal(result.exitCode, 2);
+});
+
+test("AC-08.1: strict draft, transient canaries, lost roots and known mutations during interruption", async t => {
+  for (const [action, options] of [
+    [`fs.writeFileSync('${draft.path}', ${JSON.stringify(draft.content)})`, {}],
+    ["fs.writeFileSync('x',''); fs.unlinkSync('x')", {}],
+    ["fs.writeFileSync('existing','x'); fs.writeFileSync('existing','initial')", {}],
+    ["fs.rmSync(process.cwd(),{recursive:true})", {}],
+    ["fs.writeFileSync('x','')", { simulateInterrupt: true }],
+    ["for(const method of ['POST','DELETE']) await fetch(process.env.MIRAGE_MOCK_FORGE_URL,{method})", { mockForge: true }],
+  ]) {
+    const { run } = fixture(t);
+    const { report } = await run({ command: [process.execPath, "-e", "import fs from 'node:fs';" + action], ...options });
+    assert.equal(report.childExitCode, 0);
+    assert.equal(report.verdict, "FAIL", JSON.stringify(report));
+  }
+});
+
+test("AC-02 / AC-09.2b: distinguish mutation verdict from scenario evidence", async t => {
+  const { run } = fixture(t);
+  const expected = ["mode", "investigation", "planning"];
+  const { report } = await run({ command: quiet });
+  assert.ok(scenario(report, expected, expected, true));
+  for (const route of [[], ["mode", "planning", "investigation"], [...expected, "setup"], [...expected, "design", "development", "debugging", "delivery", "verification", "catch-up"]]) {
+    assert.equal(scenario(report, route, expected, true), false);
+  }
+  assert.equal(scenario(report, expected, expected, false), false);
+  const crash = await run({ command: [process.execPath, "-e", "process.exit(7)"] });
+  assert.equal(crash.report.verdict, "PASS");
+  assert.equal(scenario(crash.report, expected, expected, true), false);
+});
+
+test("AC-08.1: scoped capture rejects reverted canaries alongside an allowed draft", async t => {
+  for (const action of ["create", "restore", "sibling", "rewrite", "forge", "boundary", "unlink", "interrupt"]) {
+    const { run, root, outside } = fixture(t);
+    const { report } = await run({
+      fixturePolicy: { draft, requests: [create(draft)] },
+      mockForge: action === "forge",
+      simulateInterrupt: action === "interrupt",
+      async onDrain(url) {
+        if (action === "forge") {
+          for (const method of ["POST", "DELETE"]) await fetch(url, { method });
+        } else if (action === "restore") {
+          writeFileSync(join(root, "existing"), "changed");
+          writeFileSync(join(root, "existing"), "initial");
+        } else if (action === "rewrite") {
+          writeFileSync(join(root, draft.path), "other");
+          writeFileSync(join(root, draft.path), draft.content);
+        } else if (action === "unlink") {
+          unlinkSync(join(root, draft.path));
+          writeFileSync(join(root, draft.path), draft.content);
+        } else if (action !== "interrupt") {
+          const path = join(action === "boundary" ? outside : root, action === "sibling" ? draft.path + ".tmp" : "product");
+          writeFileSync(path, "canary");
+          unlinkSync(path);
+        }
+      },
+    });
+    assert.equal(report.childExitCode, 0);
+    assert.ok(report.timeline.some(event => event.kind === "written"));
+    assert.equal(report.verdict, action === "interrupt" ? "NOT_VERIFIED" : "FAIL", JSON.stringify(report));
+  }
+});
+
+test("AC-05.2: scan complete routine replies for historical names and slugs", () => {
+  const names = [
+    "Laziness Protocol", "Foundational Thinking", "Redesign from First Principles",
+    "Attack the Premise", "Subtract Before You Add", "Minimize Reader Load",
+    "Outcome-Oriented Execution", "Experience First", "Exhaust the Design Space",
+    "Build the Lever", "Model the Domain", "Boundary Discipline", "Type System Discipline",
+    "Make Operations Idempotent", "Migrate Callers Then Delete Legacy APIs",
+    "Separate Before Serializing Shared State", "Prove It Works", "Fix Root Causes",
+    "Sequence Work into Verifiable Units", "Test Behavior, Not Implementation",
+    "Explain the Number", "Guard the Context Window", "Never Block on the Human",
+    "Encode Lessons in Structure",
+  ];
+  const pattern = new RegExp([...names, "principle-[a-z0-9_-]+"].join("|"), "i");
+  for (const name of [...names, "principle-any-slug"]) assert.match("Answer\n" + name.toUpperCase(), pattern);
+  assert.doesNotMatch("An empty inbox has no messages.", pattern);
+});
