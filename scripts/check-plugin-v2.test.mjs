@@ -57,8 +57,28 @@ const CANONICAL_RESOURCE_PATHS = [
   "../../scripts/watch-pr.mjs",
 ];
 
-const PROCEDURES = ["Design", "Planning", "Investigation", "Development", "Debugging", "Verification", "Delivery", "Catch Up"];
-const EXPECTED_FILES = [...SKILL_FILES, ...CANONICAL_RESOURCE_PATHS.slice(0, 8).map(path => path.slice(6))].sort();
+const LINKED_RESOURCES = [
+  "Design",
+  "Planning",
+  "Investigation",
+  "Development",
+  "Debugging",
+  "Verification",
+  "Delivery",
+  "Catch Up",
+  "Engineering",
+  "Architecture",
+  "Prototyping",
+  "Diagnostics",
+  "Performance",
+  "Visual Verification",
+  "Writing",
+  "Project Verification",
+  "Pull Request Template",
+  "Reviewer",
+  "Verifier",
+];
+const EXPECTED_FILES = [...SKILL_FILES, ...CANONICAL_RESOURCE_PATHS.slice(0, 19).map(path => path.slice(6))].sort();
 
 function validateRegistry(mode, errors) {
   const section = mode.split("## Resource selection\n")[1]?.split(/^## /m)[0] ?? "";
@@ -71,7 +91,7 @@ function validateRegistry(mode, errors) {
   }
   for (const [index, path] of CANONICAL_RESOURCE_PATHS.entries()) {
     const cells = rows[index]?.split("|").map(cell => cell.trim());
-    const expected = PROCEDURES[index] ? `[${PROCEDURES[index]}](${path})` : `\`${path}\``;
+    const expected = LINKED_RESOURCES[index] ? `[${LINKED_RESOURCES[index]}](${path})` : `\`${path}\``;
     if (cells?.length !== 5 || cells[1] !== (categories[index] ?? "") || cells[2] !== expected || !cells[3]) {
       errors.push(`Mode registry mismatch for ${path}`);
     }
@@ -193,7 +213,7 @@ export function validatePluginV2(packageRoot) {
   if (symlinks.length) return errors;
   const sortedFiles = [...files].sort();
   if (JSON.stringify(sortedFiles) !== JSON.stringify(EXPECTED_FILES)) {
-    errors.push(`Unexpected P2 file inventory: got [${sortedFiles.join(", ")}], expected [${EXPECTED_FILES.join(", ")}]`);
+    errors.push(`Unexpected P3 file inventory: got [${sortedFiles.join(", ")}], expected [${EXPECTED_FILES.join(", ")}]`);
   }
 
   if (errors.length) return errors;
@@ -234,8 +254,12 @@ export function validatePluginV2(packageRoot) {
         if (!text.includes(`\n## ${title}\n`)) errors.push(`${rel}: missing ${title}`);
       }
       for (const [, path] of text.matchAll(/`([^`\n]*\/[^`\n]*)`/g)) {
-        if (!CANONICAL_RESOURCE_PATHS.slice(8).includes("../" + path)) errors.push(`${rel}: unsafe path ${path}`);
+        if (!CANONICAL_RESOURCE_PATHS.slice(19).includes("../" + path)) errors.push(`${rel}: unsafe path ${path}`);
       }
+    }
+    if (rel.startsWith("references/") || rel.startsWith("roles/")) {
+      if (/<!--|```|~~~/.test(text)) errors.push(`${rel}: hidden reference or role section`);
+      if (!text.startsWith("# ")) errors.push(`${rel}: reference or role frontmatter forbidden`);
     }
 
     if (SKILL_FILES.includes(rel)) {
@@ -396,6 +420,17 @@ export function validatePluginV2(packageRoot) {
     }
   }
 
+  const performance = docsByRel.get("references/performance.md") ?? "";
+  if (performance) {
+    if (
+      !/only.*performance measurements/i.test(performance) ||
+      !/quantitative evaluations/i.test(performance) ||
+      !/Never load this reference for routine/i.test(performance)
+    ) {
+      errors.push("references/performance.md: AC-03.1 missing performance/quantitative-only loading restriction");
+    }
+  }
+
   return errors;
 }
 
@@ -460,8 +495,8 @@ test("AC-01.1 negative fixtures: rejects extra skill, missing invocation guard, 
   });
 
   withTempCopy((pkg) => {
-    mkdirSync(join(pkg, "references"), { recursive: true });
-    writeFileSync(join(pkg, "references", "writing.md"), "# TODO\n");
+    mkdirSync(join(pkg, "scripts"), { recursive: true });
+    writeFileSync(join(pkg, "scripts", "spec-integrity.mjs"), "export default 1;\n");
     assert.ok(validatePluginV2(pkg).some((e) => /inventory/.test(e)));
   });
 
@@ -689,7 +724,13 @@ test("AC-02: relocated package rejects incomplete procedures and registry substi
     [mode, text => text.replace("[Design]", "[Other]"), /registry mismatch/],
     [mode, text => text.replace(/^(\| Procedures .*)$/m, "$1\n$1"), /registry structure/],
     [mode, text => text.replace(/^(\| Procedures .*)$/m, "<!-- $1 -->"), /registry/],
-    [mode, text => text.replace(/^\| .*references\/writing.md.*$/m, "") + "\n`../../references/writing.md`\n", /registry/],
+    [mode, text => text.replace(/^\| .*scripts\/spec-integrity\.mjs.*$/m, "") + "\n`../../scripts/spec-integrity.mjs`\n", /registry/],
+    [mode, text => text.replace("[Writing](../../references/writing.md)", "`../../references/writing.md`"), /registry mismatch/],
+    [design, text => text.replace("[Writing](../references/writing.md)", "`../references/writing.md`"), /unsafe path/],
+    ["references/writing.md", text => "---\nname: writing\n---\n" + text, /frontmatter/],
+    ["roles/reviewer.md", text => "---\nname: reviewer\n---\n" + text, /frontmatter/],
+    ["references/performance.md", text => text.replace(/Never load this reference for routine/i, "Load whenever helpful"), /AC-03\.1/],
+    ["references/writing.md", text => text.replace("../procedures/design.md", "../procedures/design.md#missing"), /broken heading/],
   ]) {
     withTempCopy(pkg => {
       assert.deepEqual(validatePluginV2(pkg), []);
@@ -703,7 +744,15 @@ test("AC-02: relocated package rejects incomplete procedures and registry substi
     assert.match(validatePluginV2(pkg)[0], /inventory/);
   });
   withTempCopy(pkg => {
-    mkdirSync(join(pkg, "roles"));
+    rmSync(join(pkg, "references/writing.md"));
+    assert.match(validatePluginV2(pkg)[0], /inventory/);
+  });
+  withTempCopy(pkg => {
+    rmSync(join(pkg, "roles/reviewer.md"));
+    assert.match(validatePluginV2(pkg)[0], /inventory/);
+  });
+  withTempCopy(pkg => {
+    mkdirSync(join(pkg, "scripts"));
     assert.match(validatePluginV2(pkg)[0], /inventory/);
   });
 });
