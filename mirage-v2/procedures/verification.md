@@ -6,7 +6,7 @@ Use the criteria, expected behavior, tested inputs, revision, environment, actor
 
 ## Actions
 
-Map expectations to actual results. For project checks load `../references/project-verification.md` and for visual checks load `../references/visual-verification.md`. For independent proof require `../roles/verifier.md` and a separate Verifier producing their own evidence on each PR and the integrated result.
+Map expectations to actual results. When asked only to assess an existing report, decide from the supplied evidence and stop. No role or project check is needed to reject stale proof. For project checks load `../references/project-verification.md` and for visual checks load `../references/visual-verification.md`. For independent proof require `../roles/verifier.md` and a separate Verifier producing their own evidence on each PR and the integrated result.
 
 ## Stop conditions
 

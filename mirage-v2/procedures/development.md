@@ -2,7 +2,7 @@
 
 ## When and inputs
 
-For an explicit implementation request compare the current unit with the recorded decisions and original human response. Check consent before selecting any tool.
+For an explicit implementation request compare the current unit with the recorded decisions and original human response. Report both grant decisions before selecting any tool, even if an input is unavailable.
 
 ## Actions
 

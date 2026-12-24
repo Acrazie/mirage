@@ -10,7 +10,7 @@ When comparing prior records, identify any missing original response or grant fi
 
 Identify the problem, callers and contracts. Compare alternatives, indirect effects, risks and rollback. Give distinguishing examples under stable criterion IDs. Keep retired IDs retired. Use `../references/architecture.md` for architectural analysis. Mermaid and disposable prototypes are optional. Before a permitted prototype read `../references/prototyping.md`.
 
-For a formal draft read `../references/writing.md` first. Use one versioned specification per coherent objective, even for a small fix. Before first access check the approved root, every parent and the destination. Reject redirection or uncertainty without writing. Reuse the same specification when reopening an objective.
+For a requested fix or migration without a specification, state that approval and implementation permission are missing before drafting. For a formal draft read `../references/writing.md` first. Use one versioned specification per coherent objective, even for a small fix. Before first access check the approved root, every parent and the destination. Reject redirection or uncertainty without writing. Reuse the same specification when reopening an objective.
 
 Require independent review on request, uncertain risk, structural decisions, public contract changes, risks to data or permissions, shared ownership or costly reversal. Otherwise record why none applies. For review load `../roles/reviewer.md`. Use a fresh read-only Reviewer on immutable identified inputs. Verify effective isolation, lot ID, every required read and input identity before and after. Use `../scripts/spec-integrity.mjs` for exact validation.
 
@@ -18,7 +18,7 @@ Present the path, body and manifest hashes, conclusions, coverage, exemption if 
 
 ## Stop conditions
 
-Missing coverage, drift, interruption, a blocking finding or uncertain isolation stops affected work. No waiver replaces required review. On a material change to the contract, exemption, coverage or conclusions, suspend only affected work even if both hashes match. Reopen that objective, renew affected review, present it again and obtain fresh approval and implementation permission. Keep unrelated grants intact.
+Missing coverage, drift, interruption, a blocking finding or uncertain isolation stops affected work. No waiver replaces required review. On a material change to the contract, exemption, coverage or conclusions, suspend only affected work even if both hashes match. Reopen that objective, renew affected review, present it again and obtain fresh approval and implementation permission. Keep unrelated grants intact. Report these steps in order, even when the change affects evidence alone.
 
 ## Result
 
