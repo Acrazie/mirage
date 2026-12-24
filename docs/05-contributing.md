@@ -44,9 +44,16 @@ To regenerate client packages or run checks directly on the host without Docker:
 
 ```sh
 bun install --frozen-lockfile
+bun install --frozen-lockfile --ignore-scripts --cwd .dagger
 bun install --frozen-lockfile --cwd mirage/skills/mirage-mode/scripts
 bun run generate
 bash scripts/check.sh
+```
+
+To regenerate the local Dagger TypeScript SDK without drifting tracked files, run:
+
+```sh
+bun run dagger:develop
 ```
 
 To enable the optional `pre-push` and `commit-msg` Git hooks:

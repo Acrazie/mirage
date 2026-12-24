@@ -11,7 +11,8 @@ interface CheckOptions {
   daggerBin: string;
 }
 
-const REQUIRED_FILES = ["package.json", "bun.lock", "bunfig.toml"] as const;
+const ROOT_REQUIRED_FILES = ["package.json", "bun.lock", "bunfig.toml"] as const;
+const DAGGER_REQUIRED_FILES = ["package.json", "bun.lock"] as const;
 const FORBIDDEN_LOCKFILES = [
   "bun.lockb",
   "package-lock.json",
@@ -28,7 +29,6 @@ const DAGGER_TRACKED_FILES = [
   "dagger.json",
   ".dagger/package.json",
   ".dagger/bun.lock",
-  ".dagger/bunfig.toml",
   ".dagger/tsconfig.json",
 ] as const;
 const EXACT_SEMVER =
@@ -117,6 +117,9 @@ function checkPackageJson(
       problems.push(`${label}: ${section} must be an object`);
       continue;
     }
+    if (envKind === "dagger" && section !== "dependencies" && Object.keys(entries).length > 0) {
+      problems.push(`${label}: ${section} must be absent or empty in .dagger/`);
+    }
     for (const [name, version] of Object.entries(entries)) {
       if (typeof version !== "string" || !EXACT_SEMVER.test(version)) {
         problems.push(
@@ -128,6 +131,9 @@ function checkPackageJson(
       }
       if (envKind === "root" && name === "typescript") {
         problems.push(`${label}: typescript must stay isolated in .dagger/, not in root ${section}`);
+      }
+      if (envKind === "dagger" && section === "dependencies" && name !== "typescript") {
+        problems.push(`${label}: unexpected dependency ${name} (only typescript@5.9.3 is allowed)`);
       }
     }
   }
@@ -174,13 +180,18 @@ function checkEnvironment(
     }
   }
 
+  if (envKind === "dagger" && lstatOrNull(join(dirPath, "bunfig.toml")) !== null) {
+    problems.push(`${prefix}bunfig.toml: forbidden under Dagger v0.21.11 (deleted by dagger develop)`);
+  }
+
+  const requiredFiles = envKind === "root" ? ROOT_REQUIRED_FILES : DAGGER_REQUIRED_FILES;
   const present = new Map<string, boolean>();
-  for (const name of REQUIRED_FILES) {
+  for (const name of requiredFiles) {
     const ok = checkRegularFile(join(dirPath, name), `${prefix}${name}`, problems);
     present.set(name, ok);
   }
 
-  if (present.get("bunfig.toml")) {
+  if (envKind === "root" && present.get("bunfig.toml")) {
     checkBunfig(join(dirPath, "bunfig.toml"), `${prefix}bunfig.toml`, problems);
   }
   if (present.get("package.json")) {
@@ -203,6 +214,7 @@ function checkBunEnvs(rootDir: string, scope: Scope): string[] {
 function runGuardedDaggerDevelop(options: CheckOptions): number {
   const preProblems = checkBunEnvs(options.rootDir, "all");
   for (const rel of DAGGER_TRACKED_FILES) {
+    if (rel === ".dagger/package.json" || rel === ".dagger/bun.lock") continue;
     checkRegularFile(join(options.rootDir, rel), rel, preProblems);
   }
   if (preProblems.length > 0) {
@@ -256,7 +268,7 @@ function runGuardedDaggerDevelop(options: CheckOptions): number {
 
 function parseArgs(argv: readonly string[]): CheckOptions {
   let rootDir = resolve(import.meta.dir, "..");
-  let scope: Scope = "root";
+  let scope: Scope = "all";
   let guardDaggerDevelop = false;
   let daggerBin = "dagger";
 
