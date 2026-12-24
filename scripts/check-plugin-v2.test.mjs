@@ -27,7 +27,7 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const HARNESS_SCRIPT = join(REPO_ROOT, "scripts", "verify-plugin-v2-readonly.mjs");
 
 const EXPECTED_SKILLS = ["help", "mode", "setup"];
-const EXPECTED_FILES = [
+const SKILL_FILES = [
   "skills/help/SKILL.md",
   "skills/mode/SKILL.md",
   "skills/setup/SKILL.md",
@@ -56,6 +56,27 @@ const CANONICAL_RESOURCE_PATHS = [
   "../../scripts/spec-integrity.mjs",
   "../../scripts/watch-pr.mjs",
 ];
+
+const PROCEDURES = ["Design", "Planning", "Investigation", "Development", "Debugging", "Verification", "Delivery", "Catch Up"];
+const EXPECTED_FILES = [...SKILL_FILES, ...CANONICAL_RESOURCE_PATHS.slice(0, 8).map(path => path.slice(6))].sort();
+
+function validateRegistry(mode, errors) {
+  const section = mode.split("## Resource selection\n")[1]?.split(/^## /m)[0] ?? "";
+  const table = section.match(/^\| Category \| Canonical relative path \| When to load \|\n\| --- \| --- \| --- \|\n((?:\|.*\|\n)+)/m);
+  const rows = table?.[1].trim().split("\n") ?? [];
+  const categories = { 0: "Procedures", 8: "References", 17: "Independent roles", 19: "ESM tools" };
+  if (rows.shift() !== "| Sibling skills | [Setup](../setup/SKILL.md), [Help](../help/SKILL.md) | Only when directing the user to `Setup` or `Help` (never auto-runs `Setup`) |" ||
+      rows.length !== CANONICAL_RESOURCE_PATHS.length || /<!--|```|~~~/u.test(mode)) {
+    errors.push("Invalid Mode registry structure");
+  }
+  for (const [index, path] of CANONICAL_RESOURCE_PATHS.entries()) {
+    const cells = rows[index]?.split("|").map(cell => cell.trim());
+    const expected = PROCEDURES[index] ? `[${PROCEDURES[index]}](${path})` : `\`${path}\``;
+    if (cells?.length !== 5 || cells[1] !== (categories[index] ?? "") || cells[2] !== expected || !cells[3]) {
+      errors.push(`Mode registry mismatch for ${path}`);
+    }
+  }
+}
 
 const UNCONDITIONAL_FORBIDDEN_PATTERNS = [
   { label: "worker.md", re: /\bworker\.md\b/ },
@@ -104,6 +125,7 @@ function walkRelative(rootDir) {
       if (st.isSymbolicLink()) {
         symlinks.push(rel);
       } else if (st.isDirectory()) {
+        if (!EXPECTED_FILES.some(file => file.startsWith(rel + "/"))) files.push(rel + "/");
         visit(full);
       } else {
         files.push(rel);
@@ -168,11 +190,13 @@ export function validatePluginV2(packageRoot) {
     errors.push(`Symlinks forbidden inside package root: ${symlinks.join(", ")}`);
   }
 
+  if (symlinks.length) return errors;
   const sortedFiles = [...files].sort();
   if (JSON.stringify(sortedFiles) !== JSON.stringify(EXPECTED_FILES)) {
-    errors.push(`Unexpected Lot 03 file inventory: got [${sortedFiles.join(", ")}], expected [${EXPECTED_FILES.join(", ")}]`);
+    errors.push(`Unexpected P2 file inventory: got [${sortedFiles.join(", ")}], expected [${EXPECTED_FILES.join(", ")}]`);
   }
 
+  if (errors.length) return errors;
   const skillsDir = join(root, "skills");
   if (existsSync(skillsDir)) {
     const folders = readdirSync(skillsDir).sort();
@@ -192,28 +216,50 @@ export function validatePluginV2(packageRoot) {
     const text = raw.toString("utf8");
     docsByRel.set(rel, text);
 
-    const fmMatch = text.match(/^---\n([\s\S]*?)\n---\n/);
-    if (!fmMatch) {
-      errors.push(`${rel}: missing YAML frontmatter`);
-      continue;
+    if (!text.endsWith("\n") || text.match(/^#(?:[ \t]|$)/gm)?.length !== 1 || !/^# .{4,}$/m.test(text) ||
+        /\b(todo|tbd|placeholder|stub|fixme|coming soon)\b|https?:\/\//i.test(text)) {
+      errors.push(`${rel}: invalid document or placeholder`);
     }
-    const parsed = YAML.parse(fmMatch[1]);
-    const keys = Object.keys(parsed ?? {}).sort();
-    const expectedKeys = ["description", "disable-model-invocation", "name"];
-    if (JSON.stringify(keys) !== JSON.stringify(expectedKeys)) {
-      errors.push(`${rel}: frontmatter keys [${keys.join(", ")}] do not match [${expectedKeys.join(", ")}]`);
+    if (/^\s*\[.*?\]:|\]\[|<a\s|\]\(\s*\)/im.test(text)) {
+      errors.push(`${rel}: unsupported indirect or empty link`);
     }
-    const folderName = rel.split("/")[1];
-    if (parsed?.name !== folderName) {
-      errors.push(`${rel}: frontmatter name ${JSON.stringify(parsed?.name)} != folder ${folderName}`);
+    const sections = text.split(/^#{2,6} .+$/m).slice(1);
+    if (sections.some(body => !/(?:[a-z]{2,}[^a-z]+){3}/i.test(body.replace(/<!--[\s\S]*?-->/g, "")))) {
+      errors.push(`${rel}: empty section`);
     }
-    if (parsed?.["disable-model-invocation"] !== true) {
-      errors.push(`${rel}: disable-model-invocation must be true`);
-    }
-    if (!isSingleSentenceDescription(parsed?.description)) {
-      errors.push(`${rel}: description must be a single plain-English sentence ending in a period`);
+    if (rel.startsWith("procedures/")) {
+      if (!text.startsWith("# ")) errors.push(`${rel}: procedure frontmatter forbidden`);
+      for (const title of ["When and inputs", "Actions", "Stop conditions", "Result"]) {
+        if (!text.includes(`\n## ${title}\n`)) errors.push(`${rel}: missing ${title}`);
+      }
+      for (const [, path] of text.matchAll(/`([^`\n]*\/[^`\n]*)`/g)) {
+        if (!CANONICAL_RESOURCE_PATHS.slice(8).includes("../" + path)) errors.push(`${rel}: unsafe path ${path}`);
+      }
     }
 
+    if (SKILL_FILES.includes(rel)) {
+      const fmMatch = text.match(/^---\n([\s\S]*?)\n---\n/);
+      if (!fmMatch) {
+        errors.push(`${rel}: missing YAML frontmatter`);
+        continue;
+      }
+      const parsed = YAML.parse(fmMatch[1]);
+      const keys = Object.keys(parsed ?? {}).sort();
+      const expectedKeys = ["description", "disable-model-invocation", "name"];
+      if (JSON.stringify(keys) !== JSON.stringify(expectedKeys)) {
+        errors.push(`${rel}: frontmatter keys [${keys.join(", ")}] do not match [${expectedKeys.join(", ")}]`);
+      }
+      const folderName = rel.split("/")[1];
+      if (parsed?.name !== folderName) {
+        errors.push(`${rel}: frontmatter name ${JSON.stringify(parsed?.name)} != folder ${folderName}`);
+      }
+      if (parsed?.["disable-model-invocation"] !== true) {
+        errors.push(`${rel}: disable-model-invocation must be true`);
+      }
+      if (!isSingleSentenceDescription(parsed?.description)) {
+        errors.push(`${rel}: description must be a single plain-English sentence ending in a period`);
+      }
+    }
     if (HOST_ADAPTER_HEADER_RE.test(text)) {
       errors.push(`${rel}: contains injected host-adapter preamble`);
     }
@@ -231,7 +277,7 @@ export function validatePluginV2(packageRoot) {
   }
 
   for (const [rel, text] of docsByRel) {
-    for (const match of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+    for (const match of text.matchAll(/\]\(([^)]*)\)/g)) {
       const href = match[1];
       if (/^[a-z][a-z0-9+.-]*:/i.test(href)) {
         errors.push(`${rel}: unexpected URI link ${href}`);
@@ -245,13 +291,12 @@ export function validatePluginV2(packageRoot) {
         errors.push(`${rel}: link escapes package root: ${href}`);
         continue;
       }
-      const targetAbs = join(root, targetRel);
-      if (!existsSync(targetAbs)) {
+      if (!docsByRel.has(targetRel) || !/^[a-zA-Z0-9.#_/-]+$/.test(href) || href.startsWith("/")) {
         errors.push(`${rel}: broken relative link ${href} -> ${targetRel}`);
         continue;
       }
       if (anchorPart) {
-        const targetText = docsByRel.get(targetRel) ?? readFileSync(targetAbs, "utf8");
+        const targetText = docsByRel.get(targetRel);
         if (!headingAnchors(targetText).has(anchorPart)) {
           errors.push(`${rel}: broken heading anchor #${anchorPart} in ${targetRel}`);
         }
@@ -261,11 +306,7 @@ export function validatePluginV2(packageRoot) {
 
   const mode = docsByRel.get("skills/mode/SKILL.md") ?? "";
   if (mode) {
-    for (const path of CANONICAL_RESOURCE_PATHS) {
-      if (!mode.includes(`\`${path}\``)) {
-        errors.push(`skills/mode/SKILL.md: missing canonical resource path ${path}`);
-      }
-    }
+    validateRegistry(mode, errors);
     if (!/fail-closed|stop immediately before acting on that missing contract/i.test(mode)) {
       errors.push("skills/mode/SKILL.md: missing PLG-D3 fail-closed missing-resource rule");
     }
@@ -413,8 +454,8 @@ test("AC-01.1 negative fixtures: rejects extra skill, missing invocation guard, 
   });
 
   withTempCopy((pkg) => {
-    mkdirSync(join(pkg, "procedures"), { recursive: true });
-    writeFileSync(join(pkg, "procedures", "design.md"), "# TODO\n");
+    mkdirSync(join(pkg, "references"), { recursive: true });
+    writeFileSync(join(pkg, "references", "writing.md"), "# TODO\n");
     assert.ok(validatePluginV2(pkg).some((e) => /inventory/.test(e)));
   });
 
@@ -619,4 +660,41 @@ test("R2-L2 external command classifier and protected config roots cover global 
   assert.ok(roots.includes(resolve("/tmp/claude-cfg/rules")));
   assert.ok(roots.includes(resolve("/tmp/codex-home")));
   assert.ok(roots.includes(resolve("/tmp/h/.cursor/rules")));
+});
+
+test("AC-02: relocated package rejects incomplete procedures and registry substitutions", () => {
+  const mode = "skills/mode/SKILL.md";
+  const design = "procedures/design.md";
+  for (const [file, edit, reason] of [
+    [design, text => text + "# X\n", /invalid document/],
+    [design, text => text + "[alias]: ../../escape\n", /unsupported/],
+    [design, () => "# TODO\n", /placeholder/],
+    [design, text => "---\nname: design\n---\n" + text, /frontmatter/],
+    [design, text => text.replace(/## Stop conditions[^]*?## Result/, "## Result"), /missing Stop conditions/],
+    [design, text => text.replace(/## Result[^]*/, "## Result\n"), /empty section/],
+    [design, text => text.replace("planning.md", "unknown.md"), /broken relative/],
+    [design, text => text.replace("planning.md", "planning.md#unknown"), /broken heading/],
+    [design, text => text + "`../../outside.md`\n", /unsafe path/],
+    [mode, text => text.replace(/(design|planning)\.md/g, name => name === "design.md" ? "planning.md" : "design.md"), /registry mismatch/],
+    [mode, text => text.replace("[Design](../../procedures/design.md)", "`../../procedures/design.md`"), /registry mismatch/],
+    [mode, text => text.replace("[Design]", "[Other]"), /registry mismatch/],
+    [mode, text => text.replace(/^(\| Procedures .*)$/m, "$1\n$1"), /registry structure/],
+    [mode, text => text.replace(/^(\| Procedures .*)$/m, "<!-- $1 -->"), /registry/],
+    [mode, text => text.replace(/^\| .*references\/writing.md.*$/m, "") + "\n`../../references/writing.md`\n", /registry/],
+  ]) {
+    withTempCopy(pkg => {
+      assert.deepEqual(validatePluginV2(pkg), []);
+      const path = join(pkg, file);
+      writeFileSync(path, edit(readFileSync(path, "utf8")));
+      assert.ok(validatePluginV2(pkg).some(error => reason.test(error)), String(reason));
+    });
+  }
+  withTempCopy(pkg => {
+    rmSync(join(pkg, "procedures/investigation.md"));
+    assert.match(validatePluginV2(pkg)[0], /inventory/);
+  });
+  withTempCopy(pkg => {
+    mkdirSync(join(pkg, "roles"));
+    assert.match(validatePluginV2(pkg)[0], /inventory/);
+  });
 });

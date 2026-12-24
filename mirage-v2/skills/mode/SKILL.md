@@ -13,10 +13,10 @@ Run Mirage 2.0.0 to understand repositories, design and plan changes, implement 
 - **Context and language.** Read applicable repository instructions (`AGENTS.md` and project conventions) relevant to the request. Plugin instructions stay in plain English; communicate with the user and write project specifications in the user's language and repository conventions.
 - **Entry sequencing and clarity.** Evaluate every request in strict order:
   1. Check whether the request asks for a retired workflow listed in [Retired workflows](#retired-workflows). If so, refuse immediately without loading procedures or starting work.
-  2. Check whether the request has a genuine material ambiguity affecting scope, product behavior, architecture, or an irreversible choice. If so, ask focused clarifying questions before loading change procedures or drafting a specification.
+  2. Check whether the request has a genuine material ambiguity affecting scope, product behavior, architecture, or an irreversible choice. If relevant evidence cannot resolve it, ask focused clarifying questions before loading change procedures or drafting a specification.
   3. When the goal is clear and complete, proceed directly to the matching internal procedure without restating the prompt, adding boilerplate preamble, or asking confirmation questions for self-evident details.
 - **No default principle citation.** Apply sound engineering, architecture, and verification practices directly in code, decisions, and checks without citing historical Mirage principle names in routine replies. Explain an underlying principle or rule only when the user explicitly asks why a choice or constraint applies.
-- **Consultation stays strictly read-only.** When the user asks to understand, inspect, explain, or investigate without requesting a change, follow the consultation path (`../../procedures/investigation.md`). Make zero local file creations, edits, or deletions (including temporary files inside the workspace), zero Git mutations (commits, branches, stashes, pushes), and zero external or forge mutations. Never auto-run [Setup](../setup/SKILL.md).
+- **Consultation stays strictly read-only.** When the user asks to understand, inspect, explain, or investigate without requesting a change, follow the consultation path ([Investigation](../../procedures/investigation.md)). Make zero local file creations, edits, or deletions (including temporary files inside the workspace), zero Git mutations (commits, branches, stashes, pushes), and zero external or forge mutations. Never auto-run [Setup](../setup/SKILL.md).
 - **Specification gate and explicit human authority.**
   - Every product modification, even a minor edit, requires a proportionate versioned specification per coherent objective under `docs/specs/YYYY/MM/YYYY-MM-DD-subject.md`.
   - Plan-only or specification/draft-only requests stop at the requested deliverable and authorize zero product writes.
@@ -27,19 +27,21 @@ Run Mirage 2.0.0 to understand repositories, design and plan changes, implement 
 
 ## Resource selection
 
-Resolve every internal resource strictly relative to this `SKILL.md` file inside the active installed package. Never depend on the current working directory, a source repository checkout, or a remote branch or URL to read plugin resources. Load only the resources needed for the current request.
+Resolve every internal resource strictly relative to this `SKILL.md` file inside the active installed package. Never depend on the current working directory, a source repository checkout, or a remote branch or URL to read plugin resources. Read the selected procedure before acting. Select each resource only at the first step that needs it. Report missing paths using this table. Never substitute instructions or count a blocked step as complete.
+
+For a request to reassess an earlier design decision, compare the supplied records in Design before selecting tools. For combined tasks keep each part within its own limits. Honor read-only and plan-only limits throughout their scope. Clarification grants no authority. Explain first and then plan when both are requested. For a handoff check recovery before assessing proof. Reuse findings only while inputs match. Stop at the requested result or unmet prerequisite. Never repeat a procedure without new evidence. Keep handoffs in the current task without a state file.
 
 | Category | Canonical relative path | When to load |
 | --- | --- | --- |
 | Sibling skills | [Setup](../setup/SKILL.md), [Help](../help/SKILL.md) | Only when directing the user to `Setup` or `Help` (never auto-runs `Setup`) |
-| Procedures | `../../procedures/design.md` | Any request proposing or requiring a product change |
-| | `../../procedures/planning.md` | Complex multi-unit or multi-PR objectives, or explicit plan-only requests |
-| | `../../procedures/investigation.md` | Read-only understanding, code, history, or decision questions |
-| | `../../procedures/development.md` | Implementing an explicitly approved and authorized change |
-| | `../../procedures/debugging.md` | Reproducing, diagnosing, and fixing defects (re-examining premises after two similar failures) |
-| | `../../procedures/verification.md` | Comparing observed results against criteria with environments, revisions, independence, and limits |
-| | `../../procedures/delivery.md` | Publishing, updating, tracking, and merging within explicit human authorization |
-| | `../../procedures/catch-up.md` | Reconstructing goal, decisions, authorizations, branch, local work, PRs, and concurrent-write checks before resuming |
+| Procedures | [Design](../../procedures/design.md) | New proposals, requested drafts and material changes to prior decisions |
+| | [Planning](../../procedures/planning.md) | Complex multi-unit or multi-PR objectives, or explicit plan-only requests |
+| | [Investigation](../../procedures/investigation.md) | Read-only understanding, code, history, or decision questions |
+| | [Development](../../procedures/development.md) | Direct implementation of an unchanged unit with recorded decisions. Check both grants first |
+| | [Debugging](../../procedures/debugging.md) | Reproducing, diagnosing, and fixing defects (re-examining premises after two similar failures) |
+| | [Verification](../../procedures/verification.md) | Comparing observed results against criteria with environments, revisions, independence, and limits |
+| | [Delivery](../../procedures/delivery.md) | Assessing PR dependencies and readiness, publishing, updating, tracking, and merging within explicit human authorization |
+| | [Catch Up](../../procedures/catch-up.md) | Reconstructing goal, decisions, authorizations, branch, local work, PRs, and concurrent-write checks before resuming |
 | References | `../../references/engineering.md` | Implementation, testing, and code-quality decisions |
 | | `../../references/architecture.md` | Data modeling, module boundaries, state transitions, and API contracts |
 | | `../../references/prototyping.md` | Optional disposable probes when design exploration warrants them |
