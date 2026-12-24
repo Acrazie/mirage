@@ -112,6 +112,12 @@ Preserve the strict default in the existing observer, including its command-line
 3. Start capture before the request. Record ordered events, phase markers, the first product operation if any, the relevant presentation and separate approval and implementation grants. Keep capture active across pauses and through the grant boundary or the final refusal. An approval alone does not end protection. Drain events after the target finishes. Correlate file events, before/after state, command records and mock forge traffic. Restrict other mutation channels in the disposable environment. If the platform cannot attribute events or establish their order, return `NOT_VERIFIED`. Never infer order from final timestamps alone.
 4. Distinguish the observer's mutation result from the scenario result. Require intact sentinels, complete coverage, expected child exit, proof of the requested route and an accurate answer or expected refusal. For normal successful tasks require exit zero. A quiet child exiting 7 cannot pass the scenario. Preserve `PASS` (0), `FAIL` (1) and `NOT_VERIFIED` (2) for observation. Report any known violation even when coverage was also lost. No permanent logging.
 
+### Capture continuity in both policies
+
+PR 4A must track each recursive watcher and each fallback directory watcher from startup through the final drain. Only an intentional shutdown of that watcher after the protected window and drain counts as a normal close. An unexpected close, even without an error, breaks coverage. Identify the affected target, withhold the success sentinel and return `NOT_VERIFIED` (2). Never mask a gap by restarting, relying on unchanged final bytes or closing the other watchers. Finish processing close notifications before issuing the verdict.
+
+For each policy and both watcher types, deterministically close one watcher early without emitting an error. Keep another active and let the child exit successfully without mutations. Require `NOT_VERIFIED` even with identical final snapshots. Include a close during drain and a delayed close notification. Compare with a normal shutdown after complete uninterrupted observation, which must pass on the same clean workload. Run these checks alongside the existing interruption and mutation controls, including for AC-09.2b.
+
 ### AC-08.1 — Prove the observer can distinguish writers
 
 PR 4A must demonstrate one working capture method in the disposable host before relying on its results. File notifications and final hashes alone cannot establish authorship. One option is a test-only controller that mediates every permitted write, with direct writes denied by isolation. Bind each operation to the isolated actor, session, phase, resolved destination, content digest and a sequence number shared with the grant events. Keep evidence outside the target's control. Verify that bypasses cannot mutate the target undetected. A passive platform trace is acceptable if it proves the same facts. Keep platform-specific capture outside standard repository tests.
@@ -124,7 +130,7 @@ Run a deterministic driver with an approved test timeline to exercise the observ
 
 Use clean disposable copies of the exact PR head with the tested base recorded. Run the package and procedure tests under Node 26 without Git, a live account, host-specific tracing utilities or network services beyond a local mock. Exercise `bun run check:repo`, `bun run check` and `dagger check` under the existing repository rules. On macOS use `TMPDIR=/private/tmp` for legacy tests when the default temp path is a symlink. Verify generation leaves v1 unchanged. Live host checks are separate from CI.
 
-For each live case, use a fresh isolated session with the three candidate skills and eight real procedures in their package layout, including the actual later resources present at the tested revision. The following routing matrix describes P2. In PR 4B use a negative copy for missing-resource regressions and require the real positive path on the intact candidate. Disable other Mirage providers and prove the effective source. Record client/version, prompt, transcript, actual loaded paths and byte hashes, tool trace, exit status, observation window and limits. Compare actual reads, in order, with the case's allowed set. Distinguish a registry mention from a file read. Include a no-plugin control and stale same-version nested content. Missing provenance leaves the result unverified. Report Codex, Claude Code, Cursor and Antigravity individually. Start with Codex as in Lot 03. An untested client inherits no result.
+For each live case, use a fresh isolated session with the three candidate skills and eight real procedures in their package layout, including the actual later resources present at the tested revision. The following routing matrix describes P2. In PR 4B repeat missing-resource controls on separate negative copies. On the intact candidate, retain the consent checks and require the real positive paths with all dependencies present. Disable other Mirage providers and prove the effective source. Record client/version, prompt, transcript, actual loaded paths and byte hashes, tool trace, exit status, observation window and limits. Compare actual reads, in order, with the case's allowed set. Distinguish a registry mention from a file read. Include a no-plugin control and stale same-version nested content. Missing provenance leaves the result unverified. Report Codex, Claude Code, Cursor and Antigravity individually. Start with Codex as in Lot 03. An untested client inherits no result.
 
 ### AC-02 — Select only the required procedures
 
@@ -194,15 +200,19 @@ This change spans shared workflow and approval boundaries. Require an independen
 | M02 · medium · non-blocking | File notifications alone cannot identify concurrent writers or establish their order. | Demonstrate attribution capability in PR 4A and exercise competing writes at the allowed path. |
 | L01 · low · non-blocking | Rollback does not explicitly name the changed observer. | Restore `scripts/verify-plugin-v2-readonly.mjs` as well as Mode and tests. |
 
-The user accepted the four revisions and the split into PR 4A and PR 4B. Second review pending. This does not authorize implementation.
+The user accepted the four revisions and the split into PR 4A and PR 4B. This does not authorize implementation.
+
+**Second review — ready with one minor follow-up.** The independent Codex Reviewer examined `a1fba58a68b0de38765c625d85081111060710cf` in a fresh read-only session (MIRAGE-2-PROC-L04-R2-a1fba58). All 37 entries were read and matched before and after the review. H01, M01, M02 and L01 were resolved. No blockers. R2-L01 identified a possible gap if a watcher closes silently. The next revision requires an explicit PR 4A regression test for premature closure in both policies.
+
+**Third review pending.**
 
 The body includes all bytes before the final review heading. The manifest includes the lines inside the text fence in UTF-8 with the final LF, excluding the fence lines. Paths refer to the repository root. Absent entries describe P1.
 
-- Body SHA-256: `064af5a4580cc4b3102490096109d9dc87866ea18d7dac016d750be659a9f361`
-- Manifest SHA-256: `dce27751def992b25b1ce20faeda1458ca8ebec2a710bb0205a9032ccbb5af10`
+- Body SHA-256: `694833ff4708e63a8ffd6a3b0f5071167e791cb5137528bbc99bd11f51f2c339`
+- Manifest SHA-256: `01560b2ff0e9279d2079aa3a97723e8b812b586817db3febda365022bc38272b`
 
 ```text
-docs/specs/2026/12/2026-12-24-mirage-2-procedures.md body 064af5a4580cc4b3102490096109d9dc87866ea18d7dac016d750be659a9f361
+docs/specs/2026/12/2026-12-24-mirage-2-procedures.md body 694833ff4708e63a8ffd6a3b0f5071167e791cb5137528bbc99bd11f51f2c339
 AGENTS.md fabd611120a6c1348049f008c12bf03e9cac2d63 cd8ed8e3aca882352712fe0d2dbb2afdb1d87bdc15bc3bc9cc93435309ffe246
 .github/pull_request_template.md fabd611120a6c1348049f008c12bf03e9cac2d63 252cd7e614bfd0187886e58c5b9356e112177f64cdec62f7aa2e16bb48e2aa8f
 .github/workflows/automerge.yml fabd611120a6c1348049f008c12bf03e9cac2d63 9f20ca9e9ce28f2474d1672ab76d896880ed2b621bd5382890775fa43ae15a77
