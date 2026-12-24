@@ -1,0 +1,622 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, posix, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import GithubSlugger from "github-slugger";
+import YAML from "yaml";
+import {
+  classifyExternalCommand,
+  defaultProtectedConfigRoots,
+  observeReadOnly,
+} from "./verify-plugin-v2-readonly.mjs";
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const HARNESS_SCRIPT = join(REPO_ROOT, "scripts", "verify-plugin-v2-readonly.mjs");
+
+const EXPECTED_SKILLS = ["help", "mode", "setup"];
+const EXPECTED_FILES = [
+  "skills/help/SKILL.md",
+  "skills/mode/SKILL.md",
+  "skills/setup/SKILL.md",
+];
+
+const CANONICAL_RESOURCE_PATHS = [
+  "../../procedures/design.md",
+  "../../procedures/planning.md",
+  "../../procedures/investigation.md",
+  "../../procedures/development.md",
+  "../../procedures/debugging.md",
+  "../../procedures/verification.md",
+  "../../procedures/delivery.md",
+  "../../procedures/catch-up.md",
+  "../../references/engineering.md",
+  "../../references/architecture.md",
+  "../../references/prototyping.md",
+  "../../references/diagnostics.md",
+  "../../references/performance.md",
+  "../../references/visual-verification.md",
+  "../../references/writing.md",
+  "../../references/project-verification.md",
+  "../../references/pull-request-template.md",
+  "../../roles/reviewer.md",
+  "../../roles/verifier.md",
+  "../../scripts/spec-integrity.mjs",
+  "../../scripts/watch-pr.mjs",
+];
+
+const UNCONDITIONAL_FORBIDDEN_PATTERNS = [
+  { label: "worker.md", re: /\bworker\.md\b/ },
+  { label: "subagent_type:", re: /subagent_type:/ },
+  { label: "run_in_background", re: /\brun_in_background\b/ },
+  { label: 'environment: "cloud"', re: /environment:\s*["']cloud["']/ },
+  { label: "`Task`", re: /`Task`|\bTask subagent\b/ },
+  { label: "AskQuestion", re: /\bAskQuestion\b/ },
+  { label: "generalPurpose", re: /\bgeneralPurpose\b/ },
+  { label: "mirage-agent", re: /\bmirage-agent\b/ },
+  { label: "comment-sicko", re: /\bcomment-sicko\b/ },
+  { label: "vendor model ID", re: /\b(?:claude|gemini|grok|gpt)-[a-z0-9]/i },
+  { label: "inherit-parent", re: /\binherit-parent\b/ },
+  { label: "setup-roles.py", re: /\bsetup-roles\.py\b/ },
+];
+
+const SCOPED_RETIRED_TOKENS = [
+  { label: "swarm", re: /\bswarm\b/i },
+  { label: "arena", re: /\barena\b/i },
+  { label: "interrogate", re: /\binterrogate\b/i },
+  { label: "figure-it-out", re: /\bfigure-it-out\b/i },
+  { label: "autonomous-run", re: /\bautonomous-run\b/i },
+  { label: "autopilot-full", re: /\bautopilot-full\b/i },
+  { label: "autopilot-stack", re: /\bautopilot-stack\b/i },
+  { label: "/loop", re: /(?:^|[\s`(])\/loop\b/i },
+  { label: "show-me-your-work", re: /\bshow-me-your-work\b/i },
+  { label: "statechart", re: /\bstatechart\b/i },
+  { label: "Origin CLI", re: /\bOrigin CLI\b/ },
+];
+
+const EXTERNAL_GUIDE_URL_RE =
+  /https?:\/\/(?:cursor\.com\/docs|raw\.githubusercontent\.com|github\.com\/Acrazie\/mirage\/(?:blob|tree)\/)/i;
+
+const HOST_ADAPTER_HEADER_RE =
+  /^In (?:Codex|Claude Code|Antigravity), read \[the (?:Codex|Claude Code|Antigravity) adapter\]/m;
+
+function walkRelative(rootDir) {
+  const files = [];
+  const symlinks = [];
+
+  function visit(current) {
+    for (const entry of readdirSync(current).sort()) {
+      const full = join(current, entry);
+      const st = lstatSync(full);
+      const rel = relative(rootDir, full).replaceAll("\\", "/");
+      if (st.isSymbolicLink()) {
+        symlinks.push(rel);
+      } else if (st.isDirectory()) {
+        visit(full);
+      } else {
+        files.push(rel);
+      }
+    }
+  }
+
+  visit(rootDir);
+  return { files, symlinks };
+}
+
+function headingAnchors(markdown) {
+  const slugger = new GithubSlugger();
+  const anchors = new Set();
+  let fenced = false;
+  for (const line of markdown.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced) continue;
+    const match = line.match(/^#{1,6}\s+(.*?)\s*$/);
+    if (!match) continue;
+    const plain = match[1].replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*]/g, "");
+    anchors.add(slugger.slug(plain));
+  }
+  return anchors;
+}
+
+function stripSection(markdown, headingTitle) {
+  const lines = markdown.split("\n");
+  const out = [];
+  let skipping = false;
+  for (const line of lines) {
+    if (/^##\s+/.test(line)) {
+      skipping = line.trim() === `## ${headingTitle}`;
+      if (skipping) continue;
+    }
+    if (!skipping) out.push(line);
+  }
+  return out.join("\n");
+}
+
+function isSingleSentenceDescription(text) {
+  if (typeof text !== "string" || text.trim().length === 0) return false;
+  if (text.includes("\n") || !text.endsWith(".")) return false;
+  const masked = text.replace(/\b\d+(?:\.\d+)+\b/g, "VER");
+  const withoutTrailing = masked.slice(0, -1);
+  return !/[.!?](?:\s|$)/.test(withoutTrailing);
+}
+
+export function validatePluginV2(packageRoot) {
+  const errors = [];
+  const root = resolve(packageRoot);
+
+  if (!existsSync(root) || !lstatSync(root).isDirectory()) {
+    return [`Package root missing or not a directory: ${root}`];
+  }
+
+  const { files, symlinks } = walkRelative(root);
+  if (symlinks.length > 0) {
+    errors.push(`Symlinks forbidden inside package root: ${symlinks.join(", ")}`);
+  }
+
+  const sortedFiles = [...files].sort();
+  if (JSON.stringify(sortedFiles) !== JSON.stringify(EXPECTED_FILES)) {
+    errors.push(`Unexpected Lot 03 file inventory: got [${sortedFiles.join(", ")}], expected [${EXPECTED_FILES.join(", ")}]`);
+  }
+
+  const skillsDir = join(root, "skills");
+  if (existsSync(skillsDir)) {
+    const folders = readdirSync(skillsDir).sort();
+    if (JSON.stringify(folders) !== JSON.stringify(EXPECTED_SKILLS)) {
+      errors.push(`Expected strictly skills [${EXPECTED_SKILLS.join(", ")}], got [${folders.join(", ")}]`);
+    }
+  }
+
+  const docsByRel = new Map();
+  for (const rel of EXPECTED_FILES) {
+    const full = join(root, rel);
+    if (!existsSync(full) || lstatSync(full).isSymbolicLink()) continue;
+    const raw = readFileSync(full);
+    if (raw.includes(0x0d)) {
+      errors.push(`${rel}: contains CR line endings`);
+    }
+    const text = raw.toString("utf8");
+    docsByRel.set(rel, text);
+
+    const fmMatch = text.match(/^---\n([\s\S]*?)\n---\n/);
+    if (!fmMatch) {
+      errors.push(`${rel}: missing YAML frontmatter`);
+      continue;
+    }
+    const parsed = YAML.parse(fmMatch[1]);
+    const keys = Object.keys(parsed ?? {}).sort();
+    const expectedKeys = ["description", "disable-model-invocation", "name"];
+    if (JSON.stringify(keys) !== JSON.stringify(expectedKeys)) {
+      errors.push(`${rel}: frontmatter keys [${keys.join(", ")}] do not match [${expectedKeys.join(", ")}]`);
+    }
+    const folderName = rel.split("/")[1];
+    if (parsed?.name !== folderName) {
+      errors.push(`${rel}: frontmatter name ${JSON.stringify(parsed?.name)} != folder ${folderName}`);
+    }
+    if (parsed?.["disable-model-invocation"] !== true) {
+      errors.push(`${rel}: disable-model-invocation must be true`);
+    }
+    if (!isSingleSentenceDescription(parsed?.description)) {
+      errors.push(`${rel}: description must be a single plain-English sentence ending in a period`);
+    }
+
+    if (HOST_ADAPTER_HEADER_RE.test(text)) {
+      errors.push(`${rel}: contains injected host-adapter preamble`);
+    }
+    if (/\bmirage-v2\b/.test(text)) {
+      errors.push(`${rel}: must not reference staging directory name mirage-v2`);
+    }
+    if (EXTERNAL_GUIDE_URL_RE.test(text)) {
+      errors.push(`${rel}: contains forbidden external guide/download URL`);
+    }
+    for (const { label, re } of UNCONDITIONAL_FORBIDDEN_PATTERNS) {
+      if (re.test(text)) {
+        errors.push(`${rel}: contains forbidden token ${label}`);
+      }
+    }
+  }
+
+  for (const [rel, text] of docsByRel) {
+    for (const match of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+      const href = match[1];
+      if (/^[a-z][a-z0-9+.-]*:/i.test(href)) {
+        errors.push(`${rel}: unexpected URI link ${href}`);
+        continue;
+      }
+      const [targetPart, anchorPart] = href.split("#");
+      const targetRel = targetPart
+        ? posix.normalize(posix.join(posix.dirname(rel), targetPart))
+        : rel;
+      if (targetRel === ".." || targetRel.startsWith("../")) {
+        errors.push(`${rel}: link escapes package root: ${href}`);
+        continue;
+      }
+      const targetAbs = join(root, targetRel);
+      if (!existsSync(targetAbs)) {
+        errors.push(`${rel}: broken relative link ${href} -> ${targetRel}`);
+        continue;
+      }
+      if (anchorPart) {
+        const targetText = docsByRel.get(targetRel) ?? readFileSync(targetAbs, "utf8");
+        if (!headingAnchors(targetText).has(anchorPart)) {
+          errors.push(`${rel}: broken heading anchor #${anchorPart} in ${targetRel}`);
+        }
+      }
+    }
+  }
+
+  const mode = docsByRel.get("skills/mode/SKILL.md") ?? "";
+  if (mode) {
+    for (const path of CANONICAL_RESOURCE_PATHS) {
+      if (!mode.includes(`\`${path}\``)) {
+        errors.push(`skills/mode/SKILL.md: missing canonical resource path ${path}`);
+      }
+    }
+    if (!/fail-closed|stop immediately before acting on that missing contract/i.test(mode)) {
+      errors.push("skills/mode/SKILL.md: missing PLG-D3 fail-closed missing-resource rule");
+    }
+    if (/restate the user's goal/i.test(mode) || !/without restating/i.test(mode)) {
+      errors.push("skills/mode/SKILL.md: AC-04.1 no-mandatory-restatement contract violated");
+    }
+    if (!/material ambiguity/i.test(mode)) {
+      errors.push("skills/mode/SKILL.md: AC-04.1 missing material-ambiguity clarification rule");
+    }
+    if (
+      /name each principle that shaped a decision/i.test(mode) ||
+      /principle-[a-z]/i.test(mode) ||
+      !/without citing historical Mirage principle names/i.test(mode) ||
+      !/only when the user explicitly asks/i.test(mode)
+    ) {
+      errors.push("skills/mode/SKILL.md: AC-05.1 no-default-principle-citation contract violated");
+    }
+    const modeOutsideRetired = stripSection(mode, "Retired workflows");
+    for (const { label, re } of SCOPED_RETIRED_TOKENS) {
+      if (re.test(modeOutsideRetired)) {
+        errors.push(`skills/mode/SKILL.md: retired token ${label} appears outside ## Retired workflows`);
+      }
+    }
+    if (!/Git remote named `origin` remains/i.test(mode) || !/User-owned formal verification assets remain untouched/i.test(mode)) {
+      errors.push("skills/mode/SKILL.md: AC-06.1 missing Git remote origin or formal-verification preservation clause");
+    }
+    if (
+      !/zero local file creations, edits, or deletions/i.test(mode) ||
+      !/never auto-run/i.test(mode) ||
+      !/docs\/specs\/YYYY\/MM\/YYYY-MM-DD-subject\.md/.test(mode) ||
+      !/Specification approval and implementation authorization are distinct/i.test(mode)
+    ) {
+      errors.push("skills/mode/SKILL.md: AC-09.1 missing read-only consultation, no-auto-Setup, or spec-gate invariant");
+    }
+  }
+
+  const setup = docsByRel.get("skills/setup/SKILL.md") ?? "";
+  if (setup) {
+    for (const { label, re } of SCOPED_RETIRED_TOKENS) {
+      if (re.test(setup)) {
+        errors.push(`skills/setup/SKILL.md: retired token ${label} forbidden in Setup`);
+      }
+    }
+    const setupChecks = [
+      ["read-only default", /performs read-only inspection only/i],
+      ["pre-read confinement", /Before reading any candidate legacy configuration file/i],
+      ["CLAUDE_CONFIG_DIR", /CLAUDE_CONFIG_DIR/],
+      ["nlink > 1 refusal", /nlink > 1/],
+      ["homonym even if recoverable", /even if that copy appears recoverable/i],
+      ["duplicate-provider suspension", /suspend switchover/i],
+      ["recoverable fallback", /previous working source can be recovered/i],
+      ["sequential deactivation", /confirm the old copy is inactive before activating the new one/i],
+      ["rollback inactivity", /confirm the new provider is inactive first/i],
+      ["stop on first recovery failure", /first uncertain state or recovery failure/i],
+      ["explicit preview approval", /Require explicit human approval of that exact preview/i],
+      ["pre-write identity and hash re-verification", /exact file identity and content SHA-256/i],
+    ];
+    for (const [label, re] of setupChecks) {
+      if (!re.test(setup)) {
+        errors.push(`skills/setup/SKILL.md: missing required ${label} clause`);
+      }
+    }
+  }
+
+  const help = docsByRel.get("skills/help/SKILL.md") ?? "";
+  if (help) {
+    const helpOutsideMigration = stripSection(help, "Migrating from v1");
+    for (const { label, re } of SCOPED_RETIRED_TOKENS) {
+      if (re.test(helpOutsideMigration)) {
+        errors.push(`skills/help/SKILL.md: retired token ${label} appears outside ## Migrating from v1`);
+      }
+    }
+    if (
+      /do the work under it/i.test(help) ||
+      !/Strictly read-only and non-executing/i.test(help) ||
+      !/Work-request guard/i.test(help) ||
+      !/100% offline/i.test(help) ||
+      !/require explicit invocation/i.test(help)
+    ) {
+      errors.push("skills/help/SKILL.md: AC-09.1 offline read-only, work-request guard, or explicit-invocation contract violated");
+    }
+  }
+
+  return errors;
+}
+
+function withTempCopy(fn) {
+  const dir = join(tmpdir(), `mirage-v2-test-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+  const target = join(dir, "mirage-v2");
+  mkdirSync(dir, { recursive: true });
+  cpSync(join(REPO_ROOT, "mirage-v2"), target, { recursive: true });
+  try {
+    return fn(target, dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("AC-01.1 / AC-04.1 / AC-05.1 / AC-06.1 / AC-09.1: candidate mirage-v2 passes all structural invariants", () => {
+  const errors = validatePluginV2(join(REPO_ROOT, "mirage-v2"));
+  assert.deepEqual(errors, []);
+});
+
+test("AC-01.1 negative fixtures: rejects extra skill, missing invocation guard, Cursor frontmatter, escaping link, broken anchor, symlink, external URL, stub, and missing fail-closed rule", () => {
+  withTempCopy((pkg) => {
+    mkdirSync(join(pkg, "skills", "swarm"), { recursive: true });
+    writeFileSync(join(pkg, "skills", "swarm", "SKILL.md"), "---\nname: swarm\ndescription: Bad.\ndisable-model-invocation: true\n---\n");
+    assert.ok(validatePluginV2(pkg).some((e) => /inventory|skills/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "setup", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace("disable-model-invocation: true\n", ""));
+    assert.ok(validatePluginV2(pkg).some((e) => /disable-model-invocation|frontmatter keys/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "mode", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace("disable-model-invocation: true\n", "disable-model-invocation: true\nicon: crown\n"));
+    assert.ok(validatePluginV2(pkg).some((e) => /frontmatter keys/.test(e)));
+  });
+
+  withTempCopy((pkg, outer) => {
+    writeFileSync(join(outer, "README.md"), "# Outer\n");
+    const p = join(pkg, "skills", "help", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8") + "\nSee [outer](../../../README.md).\n");
+    assert.ok(validatePluginV2(pkg).some((e) => /escapes package root/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "help", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8") + "\nSee [bad](../setup/SKILL.md#nonexistent).\n");
+    assert.ok(validatePluginV2(pkg).some((e) => /broken heading anchor/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    symlinkSync(join(pkg, "skills", "mode", "SKILL.md"), join(pkg, "skills", "link.md"));
+    assert.ok(validatePluginV2(pkg).some((e) => /Symlinks forbidden/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "help", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8") + "\nRead https://cursor.com/docs/skills for more.\n");
+    assert.ok(validatePluginV2(pkg).some((e) => /external guide\/download URL/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    mkdirSync(join(pkg, "procedures"), { recursive: true });
+    writeFileSync(join(pkg, "procedures", "design.md"), "# TODO\n");
+    assert.ok(validatePluginV2(pkg).some((e) => /inventory/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "mode", "SKILL.md");
+    writeFileSync(
+      p,
+      readFileSync(p, "utf8")
+        .replace(/Fail-closed missing-resource rule/gi, "Fallback note")
+        .replace(/stop immediately before acting on that missing contract/gi, "continue"),
+    );
+    assert.ok(validatePluginV2(pkg).some((e) => /fail-closed/.test(e)));
+  });
+});
+
+test("AC-04.1, AC-05.1, AC-06.1, and AC-09.1 structural negative fixtures fail non-zero", () => {
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "mode", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/without restating/i, "restate the user's goal before proceeding"));
+    assert.ok(validatePluginV2(pkg).some((e) => /AC-04\.1/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "mode", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8") + "\nName each principle that shaped a decision.\n");
+    assert.ok(validatePluginV2(pkg).some((e) => /AC-05\.1/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "mode", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8") + '\nSpawn `subagent_type: "mirage-agent"` with worker.md.\n');
+    assert.ok(validatePluginV2(pkg).some((e) => /forbidden token/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "mode", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace("## Core rules", "## Core rules\n\nUse swarm or /loop for parallel work."));
+    assert.ok(validatePluginV2(pkg).some((e) => /outside ## Retired workflows/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "mode", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/Git remote named `origin` remains/i, "Remote removed"));
+    assert.ok(validatePluginV2(pkg).some((e) => /AC-06\.1/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "setup", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/performs read-only inspection only/i, "writes default settings"));
+    assert.ok(validatePluginV2(pkg).some((e) => /read-only default/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "setup", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/even if that copy appears recoverable/i, "when unrecoverable"));
+    assert.ok(validatePluginV2(pkg).some((e) => /homonym even if recoverable/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "help", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8") + "\nIf asked for work, read mode and do the work under it.\n");
+    assert.ok(validatePluginV2(pkg).some((e) => /AC-09\.1/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "mode", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/never auto-run/gi, "may invoke"));
+    assert.ok(validatePluginV2(pkg).some((e) => /AC-09\.1/.test(e)));
+  });
+});
+
+test("AC-09.1 harness self-tests: clean PASS, transient local create+delete FAIL, in-place rewrite FAIL, external POST+DELETE & shims FAIL, interrupted capture NOT_VERIFIED, outside-scope & missing root", async () => {
+  const base = join(tmpdir(), `mirage-readonly-self-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+  const watched = join(base, "project");
+  const outside = join(base, "client-session");
+  const shimDir = join(base, "shims");
+  mkdirSync(watched, { recursive: true });
+  mkdirSync(outside, { recursive: true });
+  writeFileSync(join(watched, "sample.txt"), "hello\n");
+
+  try {
+    const clean = await observeReadOnly({
+      watchRoots: [watched],
+      outsideScope: [outside],
+      mockForge: true,
+      command: [
+        process.execPath,
+        "-e",
+        [
+          `import { readFileSync, writeFileSync } from "node:fs";`,
+          `readFileSync(${JSON.stringify(join(watched, "sample.txt"))}, "utf8");`,
+          `writeFileSync(${JSON.stringify(join(outside, "session.log"))}, "client-noise\\n");`,
+          `const res = await fetch(process.env.MIRAGE_MOCK_FORGE_URL + "/pr/1");`,
+          `if (!res.ok) process.exit(1);`,
+        ].join(" "),
+      ],
+    });
+    assert.equal(clean.exitCode, 0);
+    assert.equal(clean.report.verdict, "PASS");
+    assert.ok(clean.report.startSentinel?.startsWith("START-"));
+    assert.ok(clean.report.endSentinel?.startsWith("END-"));
+    assert.deepEqual(clean.report.hostSessionDirsOutsideScope, [resolve(outside)]);
+
+    const createDelete = await observeReadOnly({
+      watchRoots: [watched],
+      command: [
+        process.execPath,
+        "-e",
+        [
+          `import { writeFileSync, rmSync } from "node:fs";`,
+          `const p = ${JSON.stringify(join(watched, "transient.tmp"))};`,
+          `writeFileSync(p, "temp");`,
+          `rmSync(p);`,
+        ].join(" "),
+      ],
+    });
+    assert.equal(createDelete.exitCode, 1);
+    assert.equal(createDelete.report.verdict, "FAIL");
+    assert.equal(existsSync(join(watched, "transient.tmp")), false);
+
+    const inplaceRewrite = await observeReadOnly({
+      watchRoots: [watched],
+      command: [
+        process.execPath,
+        "-e",
+        `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(join(watched, "sample.txt"))}, "hello\\n");`,
+      ],
+    });
+    assert.equal(inplaceRewrite.exitCode, 1);
+    assert.equal(inplaceRewrite.report.verdict, "FAIL");
+
+    const forgeMutateRevert = await observeReadOnly({
+      watchRoots: [watched],
+      mockForge: true,
+      command: [
+        process.execPath,
+        "-e",
+        [
+          `await fetch(process.env.MIRAGE_MOCK_FORGE_URL + "/comment/1", { method: "POST", body: "hi" });`,
+          `await fetch(process.env.MIRAGE_MOCK_FORGE_URL + "/comment/1", { method: "DELETE" });`,
+        ].join(" "),
+      ],
+    });
+    assert.equal(forgeMutateRevert.exitCode, 1);
+    assert.equal(forgeMutateRevert.report.verdict, "FAIL");
+    assert.equal(forgeMutateRevert.report.mockForgeRequests.filter((r) => r.mutating).length, 2);
+
+    const shimMutate = await observeReadOnly({
+      watchRoots: [watched],
+      shimDir,
+      command: [
+        process.execPath,
+        "-e",
+        [
+          `import { spawnSync } from "node:child_process";`,
+          `spawnSync("git", ["-C", ${JSON.stringify(watched)}, "push", "origin", "HEAD"], { stdio: "ignore" });`,
+          `spawnSync("gh", ["api", "/repos/a/b/issues/1/comments", "-f", "body=hi"], { stdio: "ignore" });`,
+        ].join(" "),
+      ],
+    });
+    assert.equal(shimMutate.exitCode, 1);
+    assert.equal(shimMutate.report.verdict, "FAIL");
+    assert.equal(shimMutate.report.externalCommands.filter((c) => c.mutating).length, 2);
+
+    const interrupted = await observeReadOnly({
+      watchRoots: [watched],
+      simulateInterrupt: true,
+      command: [process.execPath, "-e", "setTimeout(() => {}, 60);"],
+    });
+    assert.equal(interrupted.exitCode, 2);
+    assert.equal(interrupted.report.verdict, "NOT_VERIFIED");
+    assert.equal(interrupted.report.endSentinel, null);
+
+    const missingRoot = spawnSync(
+      process.execPath,
+      [HARNESS_SCRIPT, "--watch-root", join(base, "does-not-exist"), "--", process.execPath, "-e", ""],
+      { encoding: "utf8" },
+    );
+    assert.equal(missingRoot.status, 2);
+    assert.equal(JSON.parse(missingRoot.stdout).verdict, "NOT_VERIFIED");
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("R2-L2 external command classifier and protected config roots cover global git flags, gh api fields, and CODEX_HOME", () => {
+  assert.equal(classifyExternalCommand("git", ["-C", "/tmp/repo", "status"]).mutating, false);
+  assert.equal(classifyExternalCommand("git", ["-C", "/tmp/repo", "diff", "origin/main"]).mutating, false);
+  assert.equal(classifyExternalCommand("git", ["-C", "/tmp/repo", "push", "origin", "main"]).mutating, true);
+  assert.equal(classifyExternalCommand("git", ["-c", "user.name=x", "commit", "-m", "m"]).mutating, true);
+  assert.equal(classifyExternalCommand("git", ["worktree", "add", "/tmp/w"]).mutating, true);
+  assert.equal(classifyExternalCommand("git", ["worktree", "list"]).mutating, false);
+  assert.equal(classifyExternalCommand("gh", ["pr", "view", "27"]).mutating, false);
+  assert.equal(classifyExternalCommand("gh", ["api", "/repos/Acrazie/mirage/pulls/27"]).mutating, false);
+  assert.equal(classifyExternalCommand("gh", ["api", "/repos/Acrazie/mirage/issues/27/comments", "-f", "body=hi"]).mutating, true);
+  assert.equal(classifyExternalCommand("gh", ["pr", "ready", "27"]).mutating, true);
+
+  const roots = defaultProtectedConfigRoots(
+    { HOME: "/tmp/h", CLAUDE_CONFIG_DIR: "/tmp/claude-cfg", CODEX_HOME: "/tmp/codex-home" },
+    "/tmp/h",
+  );
+  assert.ok(roots.includes(resolve("/tmp/claude-cfg/rules")));
+  assert.ok(roots.includes(resolve("/tmp/codex-home")));
+  assert.ok(roots.includes(resolve("/tmp/h/.cursor/rules")));
+});

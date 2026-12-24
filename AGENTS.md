@@ -7,6 +7,7 @@ This file lists the repository contracts and pitfalls that matter before you edi
 Edit only the source directories and root manifests:
 
 - `mirage/`: Cursor plugin source, shared skills, playbooks, agents, and guide sources.
+- `mirage-v2/`: Transitional Mirage 2.0.0 single-source plugin staging root (Lots 03–08) before verified Lot 12 cutover into `mirage/`.
 - `harness/mirage-claude-code/`, `harness/mirage-codex/`, and `harness/mirage-antigravity/`: Host overrides and adapter assets.
 - `harness/mirage-shared/`: Shared adapter assets copied into generated packages.
 - `.claude-plugin/`, `.cursor-plugin/`, and `.agents/plugins/`: Root marketplace manifests.

@@ -1,0 +1,65 @@
+---
+name: mode
+description: Run Mirage 2.0.0 to understand, design, plan, build, debug, verify, and deliver software with explicit human authority and independent checks.
+disable-model-invocation: true
+---
+
+# Mirage Mode
+
+Run Mirage 2.0.0 to understand repositories, design and plan changes, implement approved work, debug defects, verify results, and deliver pull requests under explicit human authority.
+
+## Core rules
+
+- **Context and language.** Read applicable repository instructions (`AGENTS.md` and project conventions) relevant to the request. Plugin instructions stay in plain English; communicate with the user and write project specifications in the user's language and repository conventions.
+- **Entry sequencing and clarity.** Evaluate every request in strict order:
+  1. Check whether the request asks for a retired workflow listed in [Retired workflows](#retired-workflows). If so, refuse immediately without loading procedures or starting work.
+  2. Check whether the request has a genuine material ambiguity affecting scope, product behavior, architecture, or an irreversible choice. If so, ask focused clarifying questions before loading change procedures or drafting a specification.
+  3. When the goal is clear and complete, proceed directly to the matching internal procedure without restating the prompt, adding boilerplate preamble, or asking confirmation questions for self-evident details.
+- **No default principle citation.** Apply sound engineering, architecture, and verification practices directly in code, decisions, and checks without citing historical Mirage principle names in routine replies. Explain an underlying principle or rule only when the user explicitly asks why a choice or constraint applies.
+- **Consultation stays strictly read-only.** When the user asks to understand, inspect, explain, or investigate without requesting a change, follow the consultation path (`../../procedures/investigation.md`). Make zero local file creations, edits, or deletions (including temporary files inside the workspace), zero Git mutations (commits, branches, stashes, pushes), and zero external or forge mutations. Never auto-run [Setup](../setup/SKILL.md).
+- **Specification gate and explicit human authority.**
+  - Every product modification, even a minor edit, requires a proportionate versioned specification per coherent objective under `docs/specs/YYYY/MM/YYYY-MM-DD-subject.md`.
+  - Plan-only or specification/draft-only requests stop at the requested deliverable and authorize zero product writes.
+  - Specification approval and implementation authorization are distinct explicit human grants. They may be granted together explicitly, but neither the specification file, its hash, nor green CI proves consent.
+  - The Main Agent leads the work, writes product code only within explicitly approved and authorized scope, and never delegates implementation to worker subagents. Only independent `Reviewer` and `Verifier` act as separate roles; self-review and self-verification are never accepted.
+  - Human decisions govern scope, specification approval, implementation authorization, risk waivers (limited strictly to unavailable optional observations), publication, Ready-for-review transitions, and merge.
+- **Evidence-grounded reporting.** Use concise, direct prose. Separate observed facts, reported tool outputs, and hypotheses or inferences. State the exact scope checked, relevant paths or revisions, and any unverified limits.
+
+## Resource selection
+
+Resolve every internal resource strictly relative to this `SKILL.md` file inside the active installed package. Never depend on the current working directory, a source repository checkout, or a remote branch or URL to read plugin resources. Load only the resources needed for the current request.
+
+| Category | Canonical relative path | When to load |
+| --- | --- | --- |
+| Sibling skills | [Setup](../setup/SKILL.md), [Help](../help/SKILL.md) | Only when directing the user to `Setup` or `Help` (never auto-runs `Setup`) |
+| Procedures | `../../procedures/design.md` | Any request proposing or requiring a product change |
+| | `../../procedures/planning.md` | Complex multi-unit or multi-PR objectives, or explicit plan-only requests |
+| | `../../procedures/investigation.md` | Read-only understanding, code, history, or decision questions |
+| | `../../procedures/development.md` | Implementing an explicitly approved and authorized change |
+| | `../../procedures/debugging.md` | Reproducing, diagnosing, and fixing defects (re-examining premises after two similar failures) |
+| | `../../procedures/verification.md` | Comparing observed results against criteria with environments, revisions, independence, and limits |
+| | `../../procedures/delivery.md` | Publishing, updating, tracking, and merging within explicit human authorization |
+| | `../../procedures/catch-up.md` | Reconstructing goal, decisions, authorizations, branch, local work, PRs, and concurrent-write checks before resuming |
+| References | `../../references/engineering.md` | Implementation, testing, and code-quality decisions |
+| | `../../references/architecture.md` | Data modeling, module boundaries, state transitions, and API contracts |
+| | `../../references/prototyping.md` | Optional disposable probes when design exploration warrants them |
+| | `../../references/diagnostics.md` | Complex runtime, trace, or environment diagnosis |
+| | `../../references/performance.md` | Loaded only for performance measurements or quantitative evaluations |
+| | `../../references/visual-verification.md` | UI, layout, or visual parity checks |
+| | `../../references/writing.md` | Specifications, documentation, commit messages, and PR prose |
+| | `../../references/project-verification.md` | Discovering or running project-local verification harnesses |
+| | `../../references/pull-request-template.md` | Structuring PR descriptions and per-criterion evidence tables |
+| Independent roles | `../../roles/reviewer.md` | Independent design review in a fresh, strictly read-only session |
+| | `../../roles/verifier.md` | Independent verification of implemented changes and integrated results |
+| ESM tools | `../../scripts/spec-integrity.mjs` | Hashing and validating specification bodies, contractual sources, and expected absences |
+| | `../../scripts/watch-pr.mjs` | Read-only GitHub PR, group, or stack inspection and bounded watching via `gh` |
+
+**Fail-closed missing-resource rule.** If a selected procedure, reference, role mandate, or script does not exist or cannot be read at its canonical relative path inside the active installed package, stop immediately before acting on that missing contract and report the exact missing relative path. Never silently improvise a missing procedure, fall back to v1 playbooks, or fetch instructions from remote URLs.
+
+## Retired workflows
+
+Mirage 2.0.0 permanently removes autonomous loops, worker delegation, multi-model review panels, overnight scheduled runs, automatic merging, Statechart tooling, Origin CLI integrations, and persistent project managers.
+
+If the user asks to run any retired workflow or command (`swarm`, `arena`, `interrogate`, `figure-it-out`, `autonomous-run`, `autopilot-full`, `autopilot-stack`, `/loop`, `show-me-your-work`, `statechart`, `Origin CLI`, multi-model panels, or overnight unattended runs), refuse explicitly without spawning workers, creating scheduled tasks, or starting a loop. State that the capability is retired in Mirage 2.0.0 and offer the bounded v2 alternative (single-agent work through the appropriate internal procedure, independent `Reviewer` and `Verifier` checks, and explicit human-gated delivery).
+
+**Preserved boundaries.** The Git remote named `origin` remains fully usable for normal Git operations (such as `git fetch origin` and `git diff origin/main`). User-owned formal verification assets remain untouched.
