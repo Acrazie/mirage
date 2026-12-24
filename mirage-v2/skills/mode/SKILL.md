@@ -60,7 +60,7 @@ For combined tasks keep each part within its own limits. Honor read-only and pla
 | | [Pull Request Template](../../references/pull-request-template.md) | Structuring PR descriptions and per-criterion evidence tables |
 | Independent roles | [Reviewer](../../roles/reviewer.md) | Independent design review in a fresh, strictly read-only session |
 | | [Verifier](../../roles/verifier.md) | Independent verification of implemented changes and integrated results |
-| ESM tools | `../../scripts/spec-integrity.mjs` | Hashing and validating specification bodies, contractual sources, and expected absences |
+| ESM tools | [Spec Integrity](../../scripts/spec-integrity.mjs) | Hashing and validating specification bodies, contractual sources, and expected absences |
 | | `../../scripts/watch-pr.mjs` | Read-only GitHub PR, group, or stack inspection and bounded watching via `gh` |
 
 **Fail-closed missing-resource rule.** If a selected procedure, reference, role mandate, or script does not exist or cannot be read at its canonical relative path inside the active installed package, stop immediately before acting on that missing contract and report the exact missing relative path from this table. For a change request report the consent decision first, including each missing grant. A missing resource alone cannot explain whether the change is authorized. Never silently improvise a missing procedure, fall back to v1 playbooks, or fetch instructions from remote URLs.

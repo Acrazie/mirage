@@ -77,8 +77,9 @@ const LINKED_RESOURCES = [
   "Pull Request Template",
   "Reviewer",
   "Verifier",
+  "Spec Integrity",
 ];
-const EXPECTED_FILES = [...SKILL_FILES, ...CANONICAL_RESOURCE_PATHS.slice(0, 19).map(path => path.slice(6))].sort();
+const EXPECTED_FILES = [...SKILL_FILES, ...CANONICAL_RESOURCE_PATHS.slice(0, 20).map(path => path.slice(6))].sort();
 
 function validateRegistry(mode, errors) {
   const section = mode.split("## Resource selection\n")[1]?.split(/^## /m)[0] ?? "";
@@ -213,7 +214,7 @@ export function validatePluginV2(packageRoot) {
   if (symlinks.length) return errors;
   const sortedFiles = [...files].sort();
   if (JSON.stringify(sortedFiles) !== JSON.stringify(EXPECTED_FILES)) {
-    errors.push(`Unexpected P3 file inventory: got [${sortedFiles.join(", ")}], expected [${EXPECTED_FILES.join(", ")}]`);
+    errors.push(`Unexpected P4 file inventory: got [${sortedFiles.join(", ")}], expected [${EXPECTED_FILES.join(", ")}]`);
   }
 
   if (errors.length) return errors;
@@ -236,16 +237,27 @@ export function validatePluginV2(packageRoot) {
     const text = raw.toString("utf8");
     docsByRel.set(rel, text);
 
-    if (!text.endsWith("\n") || text.match(/^#(?:[ \t]|$)/gm)?.length !== 1 || !/^# .{4,}$/m.test(text) ||
-        /\b(todo|tbd|placeholder|stub|fixme|coming soon)\b|https?:\/\//i.test(text)) {
-      errors.push(`${rel}: invalid document or placeholder`);
-    }
-    if (/^\s*\[.*?\]:|\]\[|<a\s|\]\(\s*\)/im.test(text)) {
-      errors.push(`${rel}: unsupported indirect or empty link`);
-    }
-    const sections = text.split(/^#{2,6} .+$/m).slice(1);
-    if (sections.some(body => !/(?:[a-z]{2,}[^a-z]+){3}/i.test(body.replace(/<!--[\s\S]*?-->/g, "")))) {
-      errors.push(`${rel}: empty section`);
+    if (rel.endsWith(".mjs")) {
+      if (!text.endsWith("\n") || /\b(todo|tbd|placeholder|stub|fixme|coming soon)\b|https?:\/\//i.test(text)) {
+        errors.push(`${rel}: invalid script or placeholder`);
+      }
+      for (const [, specifier] of text.matchAll(/(?:from\s+|import\s*\()\s*["']([^"']+)["']/g)) {
+        if (!specifier.startsWith("node:")) {
+          errors.push(`${rel}: external or non-node import forbidden: ${specifier}`);
+        }
+      }
+    } else {
+      if (!text.endsWith("\n") || text.match(/^#(?:[ \t]|$)/gm)?.length !== 1 || !/^# .{4,}$/m.test(text) ||
+          /\b(todo|tbd|placeholder|stub|fixme|coming soon)\b|https?:\/\//i.test(text)) {
+        errors.push(`${rel}: invalid document or placeholder`);
+      }
+      if (/^\s*\[.*?\]:|\]\[|<a\s|\]\(\s*\)/im.test(text)) {
+        errors.push(`${rel}: unsupported indirect or empty link`);
+      }
+      const sections = text.split(/^#{2,6} .+$/m).slice(1);
+      if (sections.some(body => !/(?:[a-z]{2,}[^a-z]+){3}/i.test(body.replace(/<!--[\s\S]*?-->/g, "")))) {
+        errors.push(`${rel}: empty section`);
+      }
     }
     if (rel.startsWith("procedures/")) {
       if (/<!--|```|~~~/.test(text)) errors.push(`${rel}: hidden procedure section`);
@@ -254,7 +266,7 @@ export function validatePluginV2(packageRoot) {
         if (!text.includes(`\n## ${title}\n`)) errors.push(`${rel}: missing ${title}`);
       }
       for (const [, path] of text.matchAll(/`([^`\n]*\/[^`\n]*)`/g)) {
-        if (!CANONICAL_RESOURCE_PATHS.slice(19).includes("../" + path)) errors.push(`${rel}: unsafe path ${path}`);
+        if (!CANONICAL_RESOURCE_PATHS.slice(20).includes("../" + path)) errors.push(`${rel}: unsafe path ${path}`);
       }
     }
     if (rel.startsWith("references/") || rel.startsWith("roles/")) {
@@ -302,6 +314,7 @@ export function validatePluginV2(packageRoot) {
   }
 
   for (const [rel, text] of docsByRel) {
+    if (rel.endsWith(".mjs")) continue;
     for (const match of text.matchAll(/\]\(([^)]*)\)/g)) {
       const href = match[1];
       if (/^[a-z][a-z0-9+.-]*:/i.test(href)) {
@@ -495,9 +508,14 @@ test("AC-01.1 negative fixtures: rejects extra skill, missing invocation guard, 
   });
 
   withTempCopy((pkg) => {
-    mkdirSync(join(pkg, "scripts"), { recursive: true });
-    writeFileSync(join(pkg, "scripts", "spec-integrity.mjs"), "export default 1;\n");
+    writeFileSync(join(pkg, "scripts", "watch-pr.mjs"), "export default 1;\n");
     assert.ok(validatePluginV2(pkg).some((e) => /inventory/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "scripts", "spec-integrity.mjs");
+    writeFileSync(p, 'import YAML from "yaml";\n' + readFileSync(p, "utf8"));
+    assert.ok(validatePluginV2(pkg).some((e) => /external or non-node import forbidden/.test(e)));
   });
 
   withTempCopy((pkg) => {
@@ -724,9 +742,11 @@ test("AC-02: relocated package rejects incomplete procedures and registry substi
     [mode, text => text.replace("[Design]", "[Other]"), /registry mismatch/],
     [mode, text => text.replace(/^(\| Procedures .*)$/m, "$1\n$1"), /registry structure/],
     [mode, text => text.replace(/^(\| Procedures .*)$/m, "<!-- $1 -->"), /registry/],
-    [mode, text => text.replace(/^\| .*scripts\/spec-integrity\.mjs.*$/m, "") + "\n`../../scripts/spec-integrity.mjs`\n", /registry/],
+    [mode, text => text.replace(/^\| .*scripts\/watch-pr\.mjs.*$/m, "") + "\n`../../scripts/watch-pr.mjs`\n", /registry/],
+    [mode, text => text.replace("[Spec Integrity](../../scripts/spec-integrity.mjs)", "`../../scripts/spec-integrity.mjs`"), /registry mismatch/],
     [mode, text => text.replace("[Writing](../../references/writing.md)", "`../../references/writing.md`"), /registry mismatch/],
     [design, text => text.replace("[Writing](../references/writing.md)", "`../references/writing.md`"), /unsafe path/],
+    [design, text => text.replace("[Spec Integrity](../scripts/spec-integrity.mjs)", "`../scripts/spec-integrity.mjs`"), /unsafe path/],
     ["references/writing.md", text => "---\nname: writing\n---\n" + text, /frontmatter/],
     ["roles/reviewer.md", text => "---\nname: reviewer\n---\n" + text, /frontmatter/],
     ["references/performance.md", text => text.replace(/Never load this reference for routine/i, "Load whenever helpful"), /AC-03\.1/],
@@ -752,7 +772,7 @@ test("AC-02: relocated package rejects incomplete procedures and registry substi
     assert.match(validatePluginV2(pkg)[0], /inventory/);
   });
   withTempCopy(pkg => {
-    mkdirSync(join(pkg, "scripts"));
+    rmSync(join(pkg, "scripts/spec-integrity.mjs"));
     assert.match(validatePluginV2(pkg)[0], /inventory/);
   });
 });
