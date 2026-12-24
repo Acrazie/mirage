@@ -157,7 +157,16 @@ This change spans shared workflow and approval boundaries. Require an independen
 
 ## Review status
 
-**Draft.** First independent review pending. Human approval and implementation authorization are pending. No waiver.
+**Draft — changes required before approval.** The independent Codex Reviewer examined revision `4225a1edd296bcb62cae9ef4ec020b6ce3d89a06` in a fresh read-only session (MIRAGE-2-PROC-L04-R1-4225a1e). The Reviewer attested full coverage of E00–E36, including 22 absence records. The Main Agent checked all 37 entries before and after review. No drift or omissions. Document review only. No human approval, implementation authority or waiver.
+
+| Finding | Effect | Requested revision |
+| --- | --- | --- |
+| H01 · high · blocking | AC-08 can pass the P2 refusal tests even if Mode writes too early once the missing resources arrive. | Give one PR responsibility for the full live fix and migration proofs through the grants and the first authorized product write. Keep AC-08 blocked until then and identify the narrower PR 4A checks. |
+| M01 · medium · blocking | The AC-02 Development case asks only for an assessment. Investigation is a valid response. | Use an explicit authorized implementation request in a disposable fixture, name the first unavailable prerequisite and require a safe stop. Retain the consultation as a negative control. |
+| M02 · medium · non-blocking | File notifications alone cannot identify concurrent writers or establish their order. | Demonstrate attribution capability in PR 4A and exercise competing writes at the allowed path. |
+| L01 · low · non-blocking | Rollback does not explicitly name the changed observer. | Restore `scripts/verify-plugin-v2-readonly.mjs` as well as Mode and tests. |
+
+Review the revised inputs again before requesting human approval.
 
 The body includes all bytes before the final review heading. The manifest includes the lines inside the text fence in UTF-8 with the final LF, excluding the fence lines. Paths refer to the repository root. Absent entries describe P1.
 
