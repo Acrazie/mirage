@@ -23,9 +23,10 @@ For full CI parity in containers (recommended), install:
 
 For direct local execution without Docker, install:
 
-- Node.js 26 or newer (see `.node-version`)
 - Bun 1.5.0 or newer
+- Node.js 26 or newer (see `.node-version`)
 - Python 3.14 or newer
+- `git-cliff` 2.14.2 (external binary on `PATH`, required only for `bun run changelog`)
 
 ## Generate packages and run checks
 

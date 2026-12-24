@@ -3,27 +3,30 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=26.0.0"
+    "bun": ">=1.5.0"
   },
   "scripts": {
     "generate": "node scripts/generate-mirage-harness-trees.mjs",
     "validate:plugins": "node scripts/validate-plugins.mjs",
     "check:docs": "node scripts/check-mirage-docs.mjs",
     "check:yaml": "node scripts/check-github-yaml.mjs",
+    "check:envs": "bun scripts/check-bun-envs.ts --scope root",
     "hooks:install": "git config core.hooksPath .githooks",
     "check": "bash scripts/check.sh",
     "test": "bash scripts/check.sh",
-    "check:repo": "node scripts/validate-plugins.mjs && node scripts/check-mirage-docs.mjs && node scripts/check-github-yaml.mjs && node scripts/generate-mirage-harness-trees.mjs --check && bash scripts/check-node-tests.sh scripts/*.test.mjs",
+    "check:repo": "bun scripts/check-bun-envs.ts --scope root && node scripts/validate-plugins.mjs && node scripts/check-mirage-docs.mjs && node scripts/check-github-yaml.mjs && node scripts/generate-mirage-harness-trees.mjs --check && bash scripts/check-node-tests.sh scripts/*.test.mjs",
     "test:statechart": "bash scripts/check-node-tests.sh mirage/skills/*/scripts/test/*.test.ts",
     "test:watch-pr": "bash scripts/check-bun-tests.sh mirage/skills/mirage-mode/scripts/watch-pr && bun run --cwd mirage/skills/mirage-mode/scripts typecheck",
     "test:python": "python3 -B scripts/check-python-tests.py",
     "changelog": "git-cliff -o CHANGELOG.md"
   },
   "devDependencies": {
-    "ajv": "^8.17.1",
-    "ajv-formats": "^3.0.1",
+    "@types/bun": "1.5.0",
+    "@types/node": "26.6.12",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
     "fast-check": "4.5.3",
-    "git-cliff": "2.14.2",
-    "yaml": "^2.7.1"
+    "github-slugger": "2.0.0",
+    "yaml": "2.9.1"
   }
 }
