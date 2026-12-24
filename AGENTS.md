@@ -38,7 +38,7 @@ Follow these rules so containerized CI in `.dagger/src/index.ts` stays green:
 - Register every new shell script in `SHELL_SCRIPTS` inside `.dagger/src/index.ts` so `lintShell` runs ShellCheck on it.
 - Keep shell scripts compatible with POSIX `mawk` in `oven/bun:1.5.0-slim`. Use `[ \t]*` instead of GNU-only character classes.
 - Keep tests in `scripts/*.test.mjs` independent of `git`. The `repoChecks` container excludes `.git` and does not install `git`.
-- Keep both active lockfiles synchronized with their `package.json` files: root `bun.lock` (exact pinned `devDependencies`, `bunfig.toml` with `ignoreScripts = true`) and `mirage/skills/mirage-mode/scripts/bun.lock`. Dagger runs `bun install --frozen-lockfile` in both locations. Run `bun check --no-script` for root typechecking (distinct from `bun run check`).
+- Keep all active Bun lockfiles synchronized with their `package.json` files: root `bun.lock` (exact pinned `devDependencies`, `bunfig.toml` with `ignoreScripts = true`), `.dagger/bun.lock` (Dagger Bun `1.5.0` runtime, isolated `typescript@5.9.3`, installed with `--ignore-scripts`, no `.dagger/bunfig.toml` under Dagger `v0.21.11`), and transiently `mirage/skills/mirage-mode/scripts/bun.lock`. Run `bun check --no-script` for root typechecking (distinct from `bun run check`) and `bun run dagger:develop` to regenerate `.dagger/sdk/` safely.
 
 ## Documentation and specifications
 
