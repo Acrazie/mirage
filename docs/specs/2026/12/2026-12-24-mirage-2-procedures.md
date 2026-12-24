@@ -204,7 +204,9 @@ The user accepted the four revisions and the split into PR 4A and PR 4B. This do
 
 **Second review — ready with one minor follow-up.** The independent Codex Reviewer examined `a1fba58a68b0de38765c625d85081111060710cf` in a fresh read-only session (MIRAGE-2-PROC-L04-R2-a1fba58). All 37 entries were read and matched before and after the review. H01, M01, M02 and L01 were resolved. No blockers. R2-L01 identified a possible gap if a watcher closes silently. The next revision requires an explicit PR 4A regression test for premature closure in both policies.
 
-**Third review pending.**
+**Third review — ready for human approval.** The independent Codex Reviewer examined `0d2be416478b21624874b021a91522de4d5458bb` in a fresh read-only session (MIRAGE-2-PROC-L04-R3-0d2be41). The Reviewer read 37/37 entries with no omissions. The Main Agent confirmed all source bytes and absences before and after the review. No drift. R2-L01 is resolved in the design. Zero blockers and no outstanding design findings.
+
+The review covers the design only. PR 4A must demonstrate real writer attribution and continuous observation. PR 4B must verify both full authorization paths. No product checks have run for Lot 04. No waiver. Human approval and permission to implement are pending.
 
 The body includes all bytes before the final review heading. The manifest includes the lines inside the text fence in UTF-8 with the final LF, excluding the fence lines. Paths refer to the repository root. Absent entries describe P1.
 
