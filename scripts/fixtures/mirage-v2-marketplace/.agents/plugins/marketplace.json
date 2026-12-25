@@ -1,0 +1,19 @@
+{
+  "name": "mirage-v2-preview",
+  "interface": {
+    "displayName": "Mirage 2.0 Preview"
+  },
+  "plugins": [
+    {
+      "name": "mirage",
+      "source": {
+        "source": "local",
+        "path": "./mirage-v2"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      }
+    }
+  ]
+}

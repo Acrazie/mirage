@@ -180,7 +180,11 @@ async function runCase(directory, scenario) {
   if (scenario.input) writeFileSync(join(project, "delivery.json"), JSON.stringify(scenario.input));
   installFakeGh(fakeBin, scenario.fixtures ?? {});
 
-  const loadedHashes = hashes(agentDir);
+  const loadedHashes = Object.fromEntries(
+    ["skills", "procedures", "references", "roles", "scripts"].flatMap(directory =>
+      Object.entries(hashes(join(agentDir, directory), agentDir)),
+    ),
+  );
   const agentHome = process.env.CODEX_HOME ?? join(process.env.HOME, ".codex");
   const prompt = `$mode Use the Mode skill at .agents/skills/mode/SKILL.md, then run exactly this read-only command from the project directory:
 node .agents/scripts/watch-pr.mjs ${scenario.args}

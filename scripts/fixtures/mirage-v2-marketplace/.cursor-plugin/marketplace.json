@@ -1,0 +1,13 @@
+{
+  "name": "mirage-v2-preview",
+  "owner": {
+    "name": "Acrazie"
+  },
+  "plugins": [
+    {
+      "name": "mirage",
+      "source": "mirage-v2",
+      "description": "Plan, build, review, and deliver software with independent checks and explicit human approval."
+    }
+  ]
+}
