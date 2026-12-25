@@ -1,0 +1,12 @@
+{
+  "name": "mirage",
+  "version": "2.0.0",
+  "description": "Plan, build, review, and deliver software with independent checks and explicit human approval.",
+  "displayName": "Mirage",
+  "author": {
+    "name": "Acrazie"
+  },
+  "homepage": "https://github.com/Acrazie/mirage",
+  "repository": "https://github.com/Acrazie/mirage",
+  "license": "MIT"
+}

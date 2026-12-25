@@ -15,6 +15,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import Ajv from "ajv";
+import addFormats from "ajv-formats";
 import GithubSlugger from "github-slugger";
 import YAML from "yaml";
 import {
@@ -80,7 +82,70 @@ const LINKED_RESOURCES = [
   "Spec Integrity",
   "Watch PR",
 ];
-const EXPECTED_FILES = [...SKILL_FILES, ...CANONICAL_RESOURCE_PATHS.map(path => path.slice(6))].sort();
+const FUNCTIONAL_FILES = [...SKILL_FILES, ...CANONICAL_RESOURCE_PATHS.map(path => path.slice(6))];
+const MANIFESTS = {
+  antigravity: "plugin.json",
+  codex: ".codex-plugin/plugin.json",
+  claude: ".claude-plugin/plugin.json",
+  cursor: ".cursor-plugin/plugin.json",
+};
+const EXPECTED_FILES = [...FUNCTIONAL_FILES, ...Object.values(MANIFESTS), "LICENSE", "README.md"].sort();
+const CATALOG_ROOT = join(REPO_ROOT, "scripts", "fixtures", "mirage-v2-marketplace");
+const CATALOGS = [
+  [".agents/plugins/marketplace.json", { source: "local", path: "./mirage-v2" }],
+  [".claude-plugin/marketplace.json", "./mirage-v2"],
+  [".cursor-plugin/marketplace.json", "mirage-v2"],
+];
+const readJson = path => JSON.parse(readFileSync(path, "utf8"));
+const ajv = new Ajv();
+addFormats(ajv);
+const validateCursorManifest = ajv.compile(readJson(join(REPO_ROOT, "schemas", "plugin.schema.json")));
+const validateCursorCatalog = ajv.compile(readJson(join(REPO_ROOT, "schemas", "marketplace.schema.json")));
+
+function assertDistributionMetadata(root) {
+  const identity = ["description", "name", "version"];
+  const attribution = ["author", "homepage", "license", "repository"];
+  const supportedFields = {
+    antigravity: [...identity, ...attribution, "$schema"],
+    codex: [...identity, "interface"],
+    claude: [...identity, ...attribution],
+    cursor: [...identity, ...attribution, "displayName"],
+  };
+  const manifest = Object.fromEntries(Object.entries(MANIFESTS).map(([host, path]) => [host, readJson(join(root, path))]));
+  for (const [host, data] of Object.entries(manifest)) {
+    assert.equal(data.name, "mirage", `${host}: plugin name`);
+    assert.equal(data.version, "2.0.0", `${host}: plugin SemVer`);
+    assert.equal(typeof data.description, "string", `${host}: description`);
+    assert.ok(data.description.trim(), `${host}: description`);
+    assert.deepEqual(Object.keys(data).sort(), supportedFields[host].sort(), `${host}: manifest fields`);
+    if (host !== "codex") {
+      assert.deepEqual(data.author, { name: "Acrazie" }, `${host}: author`);
+      assert.equal(data.license, "MIT", `${host}: license`);
+      assert.equal(data.repository, "https://github.com/Acrazie/mirage", `${host}: repository`);
+    }
+  }
+  assert.equal(manifest.antigravity.$schema, "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json");
+  assert.deepEqual(manifest.codex.interface, { displayName: "Mirage" });
+  assert.equal(manifest.cursor.displayName, "Mirage");
+  assert.ok(validateCursorManifest(manifest.cursor), ajv.errorsText(validateCursorManifest.errors));
+}
+
+function assertPreviewCatalog(path, catalog, expectedSource) {
+  assert.equal(catalog.name, "mirage-v2-preview", "preview catalog ID");
+  assert.equal(catalog.plugins.length, 1, "preview catalog entry count");
+  const [entry] = catalog.plugins;
+  assert.equal(entry.name, "mirage", "preview plugin ID");
+  assert.deepEqual(entry.source, expectedSource, "preview source format or path");
+  assert.equal(entry.version, undefined, "preview catalog must not override manifest version");
+  if (typeof expectedSource === "object") {
+    assert.deepEqual(entry.policy, { installation: "AVAILABLE", authentication: "ON_INSTALL" });
+  } else {
+    assert.deepEqual(catalog.owner, { name: "Acrazie" }, "preview catalog owner");
+  }
+  if (path === ".cursor-plugin/marketplace.json") {
+    assert.ok(validateCursorCatalog(catalog), ajv.errorsText(validateCursorCatalog.errors));
+  }
+}
 
 function validateRegistry(mode, errors) {
   const section = mode.split("## Resource selection\n")[1]?.split(/^## /m)[0] ?? "";
@@ -215,7 +280,7 @@ export function validatePluginV2(packageRoot) {
   if (symlinks.length) return errors;
   const sortedFiles = [...files].sort();
   if (JSON.stringify(sortedFiles) !== JSON.stringify(EXPECTED_FILES)) {
-    errors.push(`Unexpected P5 file inventory: got [${sortedFiles.join(", ")}], expected [${EXPECTED_FILES.join(", ")}]`);
+    errors.push(`Unexpected v2 package file inventory: got [${sortedFiles.join(", ")}], expected [${EXPECTED_FILES.join(", ")}]`);
   }
 
   if (errors.length) return errors;
@@ -228,7 +293,7 @@ export function validatePluginV2(packageRoot) {
   }
 
   const docsByRel = new Map();
-  for (const rel of EXPECTED_FILES) {
+  for (const rel of [...FUNCTIONAL_FILES, "README.md", "LICENSE"]) {
     const full = join(root, rel);
     if (!existsSync(full) || lstatSync(full).isSymbolicLink()) continue;
     const raw = readFileSync(full);
@@ -237,6 +302,7 @@ export function validatePluginV2(packageRoot) {
     }
     const text = raw.toString("utf8");
     docsByRel.set(rel, text);
+    if (rel === "LICENSE") continue;
 
     if (rel.endsWith(".mjs")) {
       if (!text.endsWith("\n") || /\b(todo|tbd|placeholder|stub|fixme|coming soon)\b|https?:\/\//i.test(text)) {
@@ -463,6 +529,39 @@ function withTempCopy(fn) {
 test("AC-01.1 / AC-04.1 / AC-05.1 / AC-06.1 / AC-09.1: candidate mirage-v2 passes all structural invariants", () => {
   const errors = validatePluginV2(join(REPO_ROOT, "mirage-v2"));
   assert.deepEqual(errors, []);
+});
+
+test("AC-25 / AC-29: distribution metadata, preview sources, and version parity", () => {
+  const root = join(REPO_ROOT, "mirage-v2");
+  assertDistributionMetadata(root);
+  assert.deepEqual(readFileSync(join(root, "LICENSE")), readFileSync(join(REPO_ROOT, "LICENSE")));
+  for (const [path, source] of CATALOGS) {
+    const catalog = readJson(join(CATALOG_ROOT, path));
+    assertPreviewCatalog(path, catalog, source);
+    assert.throws(() => assertPreviewCatalog(path, { ...catalog, name: "mirage" }, source), /catalog ID/);
+    const [entry] = catalog.plugins;
+    const mutations = ["../mirage-v2", "./harness/mirage/codex"];
+    if (typeof source === "object") {
+      mutations.push("./mirage-v2", { ...source, source: "git-subdir" });
+    }
+    for (const wrongSource of mutations) {
+      const wrongCatalog = { ...catalog, plugins: [{ ...entry, source: wrongSource }] };
+      assert.throws(() => assertPreviewCatalog(path, wrongCatalog, source), /source format or path/);
+    }
+  }
+  withTempCopy(pkg => {
+    const path = join(pkg, MANIFESTS.claude);
+    const manifest = readJson(path);
+    for (const version of ["2.0", "2.0.1"]) {
+      writeFileSync(path, JSON.stringify({ ...manifest, version }));
+      assert.throws(() => assertDistributionMetadata(pkg), /claude: plugin SemVer/);
+    }
+    writeFileSync(path, JSON.stringify(manifest));
+    const portablePath = join(pkg, MANIFESTS.antigravity);
+    const portable = readJson(portablePath);
+    writeFileSync(portablePath, JSON.stringify({ ...portable, displayName: "Mirage" }));
+    assert.throws(() => assertDistributionMetadata(pkg), /antigravity: manifest fields/);
+  });
 });
 
 test("AC-01.1 negative fixtures: rejects extra skill, missing invocation guard, Cursor frontmatter, escaping link, broken anchor, symlink, external URL, stub, and missing fail-closed rule", () => {
