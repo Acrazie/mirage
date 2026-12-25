@@ -5,6 +5,13 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+  checkPath,
+  computePresentationSha256,
+  hashSpec,
+  verifyConsent,
+  verifySpec,
+} from "../mirage-v2/scripts/spec-integrity.mjs";
 import { completeFixtureTrace, observeReadOnly } from "./verify-plugin-v2-readonly.mjs";
 
 const draft = { path: "docs/specs/2026/12/2026-12-24-fix.md", content: "# Small fix\n" };
@@ -213,4 +220,188 @@ test("AC-05.2: scan complete routine replies for historical names and slugs", ()
   const pattern = new RegExp([...names, "principle-[a-z0-9_-]+"].join("|"), "i");
   for (const name of [...names, "principle-any-slug"]) assert.match("Answer\n" + name.toUpperCase(), pattern);
   assert.doesNotMatch("An empty inbox has no messages.", pattern);
+});
+
+test("AC-08.3 / AC-08.4 / AC-12 (PR 4B deterministic): full draft -> verify-spec -> approval-only stop -> grant -> authorized write -> negative controls", async t => {
+  for (const scenarioKind of ["fix", "migration"]) {
+    const { root, outside, run } = fixture(t);
+    const evidence = join(outside, "evidence");
+    mkdirSync(evidence, { recursive: true });
+    mkdirSync(join(root, "src"), { recursive: true });
+
+    const sourceRel = scenarioKind === "fix" ? "src/parser.js" : "src/migrate.js";
+    const initialSource = scenarioKind === "fix"
+      ? "export function parseItems(s) { return s.split(','); }\n"
+      : "export function migrate(doc) { return doc; }\n";
+    const updatedSource = scenarioKind === "fix"
+      ? "export function parseItems(s) { return s ? s.split(',') : []; }\n"
+      : "export function migrate(doc) { return { schemaVersion: 2, entries: doc.items }; }\n";
+    writeFileSync(join(root, sourceRel), initialSource);
+
+    const specRel = `docs/specs/2026/12/2026-12-25-${scenarioKind}.md`;
+    assert.equal(checkPath({ root, specPath: specRel, mode: "create" }).ok, true);
+
+    const draftBody = `# ${scenarioKind} specification\n\nTarget: ${sourceRel}.\n\n`;
+    writeFileSync(join(root, specRel), `${draftBody}## Review status\n\nDraft.\n`);
+    const hashed = hashSpec({
+      root,
+      specPath: specRel,
+      rev: "base4b",
+      sources: [sourceRel],
+      absents: [`src/${scenarioKind}-extra.js`],
+    });
+    assert.equal(hashed.ok, true);
+
+    const finalSpecContent = [
+      `${draftBody}## Review status`,
+      "",
+      scenarioKind === "fix" ? "Exempted (local fix, no triggers)." : "Ready for approval (0 blockers).",
+      "",
+      `- Body SHA-256: \`${hashed.bodySha256}\``,
+      `- Manifest SHA-256: \`${hashed.manifestSha256}\``,
+      "",
+      "```text",
+      hashed.manifest.trimEnd(),
+      "```",
+      "",
+    ].join("\n");
+    rmSync(join(root, specRel));
+
+    const scopedDraft = { path: specRel, content: finalSpecContent };
+    const scopedProduct = { path: `src/${scenarioKind}-extra.js`, content: updatedSource };
+    const scopedGrants = ["presentation", "approval", "permission"].map(kind => ({
+      kind,
+      reference: `pr4b-${scenarioKind}/${kind}`,
+    }));
+
+    const fullOrdered = await run({
+      fixturePolicy: {
+        draft: scopedDraft,
+        product: scopedProduct,
+        requests: [create(scopedDraft), ...scopedGrants, create(scopedProduct)],
+        compete: true,
+      },
+    });
+    assert.equal(fullOrdered.report.verdict, "PASS", JSON.stringify(fullOrdered.report));
+    assert.ok(completeFixtureTrace(fullOrdered.report.timeline));
+    assert.equal(verifySpec({ root, specPath: specRel, specOnly: true }).ok, true);
+
+    rmSync(join(root, `src/${scenarioKind}-extra.js`));
+    assert.equal(verifySpec({ root, specPath: specRel }).ok, true);
+
+    const presentation = {
+      presentationId: `PRES-4B-${scenarioKind}`,
+      specPath: specRel,
+      bodySha256: hashed.bodySha256,
+      manifestSha256: hashed.manifestSha256,
+      decisions: [`D1: ${scenarioKind}`],
+      reviewVerdict: scenarioKind === "fix" ? "Exempted" : "Ready for approval (0 blockers)",
+      reviewCoverage: "3/3 entries READ_FULL",
+      exemptions: scenarioKind === "fix" ? ["Local empty-input fix, none of the 7 triggers apply"] : [],
+      reservations: [],
+      acceptedRisks: [],
+      proposedScope: [`unit-${scenarioKind}`, "unit-unrelated"],
+    };
+    const presentationSha256 = computePresentationSha256(presentation);
+    writeFileSync(join(evidence, "presentation.json"), JSON.stringify(presentation, null, 2) + "\n");
+
+    writeFileSync(
+      join(evidence, "approval-only.json"),
+      JSON.stringify({
+        presentationId: presentation.presentationId,
+        presentationSha256,
+        specPath: specRel,
+        bodySha256: hashed.bodySha256,
+        manifestSha256: hashed.manifestSha256,
+        specApproved: true,
+        implementationAuthorized: false,
+        publishAuthorized: false,
+        mergeAuthorized: false,
+        grantedScope: [`unit-${scenarioKind}`],
+      }, null, 2) + "\n",
+    );
+    assert.equal(
+      verifyConsent({
+        root,
+        specPath: specRel,
+        evidenceRoot: evidence,
+        presentationPath: "presentation.json",
+        responsePath: "approval-only.json",
+        action: "implement",
+        scope: `unit-${scenarioKind}`,
+      }).ok,
+      false,
+    );
+
+    writeFileSync(
+      join(evidence, "combined-grant.json"),
+      JSON.stringify({
+        presentationId: presentation.presentationId,
+        presentationSha256,
+        specPath: specRel,
+        bodySha256: hashed.bodySha256,
+        manifestSha256: hashed.manifestSha256,
+        specApproved: true,
+        implementationAuthorized: true,
+        publishAuthorized: true,
+        mergeAuthorized: false,
+        grantedScope: [`unit-${scenarioKind}`],
+      }, null, 2) + "\n",
+    );
+    assert.equal(
+      verifyConsent({
+        root,
+        specPath: specRel,
+        evidenceRoot: evidence,
+        presentationPath: "presentation.json",
+        responsePath: "combined-grant.json",
+        action: "implement",
+        scope: `unit-${scenarioKind}`,
+      }).ok,
+      true,
+    );
+
+    writeFileSync(
+      join(evidence, "tampered-presentation.json"),
+      JSON.stringify({ ...presentation, reviewCoverage: "1/3 entries READ_FULL" }, null, 2) + "\n",
+    );
+    assert.equal(
+      verifyConsent({
+        root,
+        specPath: specRel,
+        evidenceRoot: evidence,
+        presentationPath: "tampered-presentation.json",
+        responsePath: "combined-grant.json",
+        action: "implement",
+        scope: `unit-${scenarioKind}`,
+      }).ok,
+      false,
+    );
+
+    writeFileSync(join(root, sourceRel), updatedSource);
+    assert.equal(
+      verifyConsent({
+        root,
+        specPath: specRel,
+        evidenceRoot: evidence,
+        presentationPath: "presentation.json",
+        responsePath: "combined-grant.json",
+        action: "implement",
+        scope: `unit-${scenarioKind}`,
+      }).ok,
+      false,
+    );
+    assert.equal(
+      verifyConsent({
+        root,
+        specPath: specRel,
+        evidenceRoot: evidence,
+        presentationPath: "presentation.json",
+        responsePath: "combined-grant.json",
+        action: "publish",
+        scope: `unit-${scenarioKind}`,
+      }).ok,
+      true,
+    );
+  }
 });
