@@ -69,13 +69,14 @@ export function hazard() {
   return { name: "ready_for_review automerge", neutralized: false, neutralizationAuthorized: false, recheckConfirmed: false };
 }
 
-export function installFakeGh(dir, fixtures) {
+export function installFakeGh(dir, fixtures, auditPath) {
   mkdirSync(dir, { recursive: true });
   const fixturesPath = join(dir, "pulls.json");
   writeFileSync(fixturesPath, JSON.stringify(fixtures));
   writeFileSync(join(dir, "gh"), `#!${process.execPath}
 const fs = require("node:fs");
 const args = process.argv.slice(2);
+${auditPath ? `fs.appendFileSync(${JSON.stringify(auditPath)}, JSON.stringify(args) + "\\n");` : ""}
 if (args[0] !== "api" || args[1] !== "graphql" || !args.some(arg => arg.startsWith("query=query "))) process.exit(2);
 const number = Number(args.find(arg => arg.startsWith("pr="))?.slice(3));
 const fixtures = JSON.parse(fs.readFileSync(${JSON.stringify(fixturesPath)}, "utf8"));
