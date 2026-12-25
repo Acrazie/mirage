@@ -78,8 +78,9 @@ const LINKED_RESOURCES = [
   "Reviewer",
   "Verifier",
   "Spec Integrity",
+  "Watch PR",
 ];
-const EXPECTED_FILES = [...SKILL_FILES, ...CANONICAL_RESOURCE_PATHS.slice(0, 20).map(path => path.slice(6))].sort();
+const EXPECTED_FILES = [...SKILL_FILES, ...CANONICAL_RESOURCE_PATHS.map(path => path.slice(6))].sort();
 
 function validateRegistry(mode, errors) {
   const section = mode.split("## Resource selection\n")[1]?.split(/^## /m)[0] ?? "";
@@ -92,7 +93,7 @@ function validateRegistry(mode, errors) {
   }
   for (const [index, path] of CANONICAL_RESOURCE_PATHS.entries()) {
     const cells = rows[index]?.split("|").map(cell => cell.trim());
-    const expected = LINKED_RESOURCES[index] ? `[${LINKED_RESOURCES[index]}](${path})` : `\`${path}\``;
+    const expected = `[${LINKED_RESOURCES[index]}](${path})`;
     if (cells?.length !== 5 || cells[1] !== (categories[index] ?? "") || cells[2] !== expected || !cells[3]) {
       errors.push(`Mode registry mismatch for ${path}`);
     }
@@ -214,7 +215,7 @@ export function validatePluginV2(packageRoot) {
   if (symlinks.length) return errors;
   const sortedFiles = [...files].sort();
   if (JSON.stringify(sortedFiles) !== JSON.stringify(EXPECTED_FILES)) {
-    errors.push(`Unexpected P4 file inventory: got [${sortedFiles.join(", ")}], expected [${EXPECTED_FILES.join(", ")}]`);
+    errors.push(`Unexpected P5 file inventory: got [${sortedFiles.join(", ")}], expected [${EXPECTED_FILES.join(", ")}]`);
   }
 
   if (errors.length) return errors;
@@ -266,7 +267,7 @@ export function validatePluginV2(packageRoot) {
         if (!text.includes(`\n## ${title}\n`)) errors.push(`${rel}: missing ${title}`);
       }
       for (const [, path] of text.matchAll(/`([^`\n]*\/[^`\n]*)`/g)) {
-        if (!CANONICAL_RESOURCE_PATHS.slice(20).includes("../" + path)) errors.push(`${rel}: unsafe path ${path}`);
+        errors.push(`${rel}: unsafe path ${path}`);
       }
     }
     if (rel.startsWith("references/") || rel.startsWith("roles/")) {
@@ -508,7 +509,7 @@ test("AC-01.1 negative fixtures: rejects extra skill, missing invocation guard, 
   });
 
   withTempCopy((pkg) => {
-    writeFileSync(join(pkg, "scripts", "watch-pr.mjs"), "export default 1;\n");
+    writeFileSync(join(pkg, "scripts", "extra.mjs"), "export default 1;\n");
     assert.ok(validatePluginV2(pkg).some((e) => /inventory/.test(e)));
   });
 
