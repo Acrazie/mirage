@@ -12,7 +12,7 @@ Identify the problem, callers and contracts. Compare alternatives, indirect effe
 
 For a requested fix or migration without a specification, state that approval and implementation permission are missing before drafting. For a formal draft read [Writing](../references/writing.md) first. Use one versioned specification per coherent objective, even for a small fix. Before first access check the approved root, every parent and the destination. Reject redirection or uncertainty without writing. Reuse the same specification when reopening an objective.
 
-Require independent review on request, uncertain risk, structural decisions, public contract changes, risks to data or permissions, shared ownership or costly reversal. Otherwise record why none applies. For review load [Reviewer](../roles/reviewer.md). Use a fresh read-only Reviewer on immutable identified inputs. Verify effective isolation, lot ID, every required read and input identity before and after. Use `../scripts/spec-integrity.mjs` for exact validation.
+Require independent review on request, uncertain risk, structural decisions, public contract changes, risks to data or permissions, shared ownership or costly reversal. Otherwise record why none applies. For review load [Reviewer](../roles/reviewer.md). Use a fresh read-only Reviewer on immutable identified inputs. Verify effective isolation, lot ID, every required read and input identity before and after. Use [Spec Integrity](../scripts/spec-integrity.mjs) for exact validation.
 
 Present the path, body and manifest hashes, conclusions, coverage, exemption if any, reservations, accepted risks and scope. Preserve the exact presentation and human response for [Development](development.md).
 

@@ -6,7 +6,7 @@ For an explicit implementation request compare the current unit with the recorde
 
 ## Actions
 
-Match the exact presentation, path, body and manifest hashes, conclusions, coverage, exemptions, reservations, accepted risks and scope. Require both explicit specification approval and permission to implement this unit. Then validate exact current inputs with `../scripts/spec-integrity.mjs` before loading [Engineering](../references/engineering.md) or changing anything.
+Match the exact presentation, path, body and manifest hashes, conclusions, coverage, exemptions, reservations, accepted risks and scope. Require both explicit specification approval and permission to implement this unit. Then validate exact current inputs with [Spec Integrity](../scripts/spec-integrity.mjs) before loading [Engineering](../references/engineering.md) or changing anything.
 
 The Main Agent follows project conventions and changes the smallest complete unit. Preserve unrelated behavior. For refactoring name the invariant and compare before and after. Test behavior. For failures use [Debugging](debugging.md). No failing test commit is required.
 

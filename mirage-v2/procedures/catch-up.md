@@ -10,7 +10,7 @@ Confirm previous writers stopped or that a separate branch and worktree are genu
 
 ## Stop conditions
 
-Preserve unexplained changes and suspend affected writes. A session summary alone is insufficient. Apply [Design](design.md#stop-conditions) to changed decisions. Require `../scripts/spec-integrity.mjs` for exact input validation before resuming.
+Preserve unexplained changes and suspend affected writes. A session summary alone is insufficient. Apply [Design](design.md#stop-conditions) to changed decisions. Require [Spec Integrity](../scripts/spec-integrity.mjs) for exact input validation before resuming.
 
 ## Result
 
