@@ -33,3 +33,10 @@ runs:
         chmod +x "$staging/bun"
         "$staging/bun" scripts/check-ci-native.mjs "$MIRAGE_PLATFORM"
         printf 'receipt=%s:%s:%s:%s:%s:%s\n' "$MIRAGE_PLATFORM" "$GITHUB_REPOSITORY" "$GITHUB_EVENT_NAME" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+    - if: ${{ always() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: mirage-evidence-${{ inputs.platform }}-attempt-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/mirage-evidence-${{ inputs.platform }}
+        if-no-files-found: warn
+        retention-days: 7

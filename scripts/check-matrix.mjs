@@ -117,11 +117,13 @@ async function main(args) {
   }
   const platform = `${process.platform}-${process.arch}`;
   if (values.platform && values.platform !== platform) throw new Error(`Observed platform is ${platform}`);
-  if (values.revision && !/^[a-f0-9]{40}$/u.test(values.revision)) throw new Error("Expected an exact revision SHA");
+  const revision = values.revision ?? process.env.MIRAGE_MATRIX_REVISION ?? null;
+  const attempt = process.env.MIRAGE_MATRIX_ATTEMPT ?? null;
+  if (revision !== null && !/^[a-f0-9]{40}$/u.test(revision)) throw new Error("Expected an exact revision SHA");
   const inventory = readJson(join(ROOT, "scripts/test-suite-inventory.json"));
   auditInventory(ROOT, inventory);
   const expected = expectedSuites(inventory, platform, values.profile);
-  const evidence = mkdtempSync(join(realpathSync(tmpdir()), "mirage-matrix-"));
+  const evidence = mkdtempSync(join(realpathSync(process.env.MIRAGE_MATRIX_EVIDENCE_ROOT ?? tmpdir()), "mirage-matrix-"));
   const sourceSha256 = sourceDigest(ROOT);
   const env = cleanRuntimeEnv();
   console.log(`Matrix ${values.profile}/${platform}: ${evidence}`);
@@ -152,7 +154,7 @@ async function main(args) {
       const dir = join(evidence, `${engine}-${index + 1}`);
       mkdirSync(dir);
       const common = { suite, source: sourceDigestFor(suite), platform, engine, runId: dirname(dir).split("/").at(-1),
-        revision: values.revision ?? null, sourceSha256, runtime, started: new Date().toISOString() };
+        revision, attempt, sourceSha256, runtime, started: new Date().toISOString() };
       let receipt;
       try {
         if (prerequisite) throw prerequisite;
@@ -194,7 +196,7 @@ async function main(args) {
     console.error("Input source changed during execution");
     failed = true;
   }
-  save(join(evidence, "summary.json"), { profile: values.profile, platform, revision: values.revision ?? null,
+  save(join(evidence, "summary.json"), { profile: values.profile, platform, revision, attempt,
     sourceSha256, lanes, parityIssues, ok: !failed });
   return failed ? 1 : 0;
 }

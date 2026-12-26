@@ -6,6 +6,7 @@ import {
   Directory,
   func,
   object,
+  ReturnType,
 } from "@dagger.io/dagger"
 import { images } from "./images.js"
 
@@ -67,12 +68,19 @@ export class Mirage {
   }
 
   @func()
-  sdkRuntime(): string {
+  async sdkRuntime(): Promise<string> {
     const sdk = globalThis as typeof globalThis & {
-      Bun?: { version: string }
-      process: { arch: string; platform: string }
+      Bun?: { version: string; file(path: string): Blob }
+      process: { arch: string; platform: string; execPath: string }
     }
-    return JSON.stringify({ bun: sdk.Bun?.version, arch: sdk.process.arch, platform: sdk.process.platform })
+    if (!sdk.Bun) throw new Error("Dagger module must execute under Bun")
+    const bun = sdk.Bun
+    const fingerprint = await Promise.all([sdk.process.execPath, "/etc/os-release"].map(async path => {
+      const bytes = await bun.file(path).arrayBuffer()
+      return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))]
+        .map(byte => byte.toString(16).padStart(2, "0")).join("")
+    }))
+    return JSON.stringify({ bun: sdk.Bun.version, arch: sdk.process.arch, platform: sdk.process.platform, fingerprint })
   }
 
   @check()
@@ -105,14 +113,19 @@ export class Mirage {
   @func()
   async repoChecks(): Promise<void> {
     await this.fresh(this.installDependencies(await this.nodeBunBase()))
-      .withExec(["bun", "check", "--no-script"])
-      .withExec(["bun", "run", "check:repo"])
+      .withExec(["sh", "-ec", "bun check --no-script && bun run check:repo"])
       .sync()
   }
 
   @check()
   @func()
   async statechartTests(): Promise<void> {
+    await this.fresh(await this.statechartContainer())
+      .withExec(["bun", "scripts/check-matrix.mjs", "--profile", "statechart"])
+      .sync()
+  }
+
+  private async statechartContainer(): Promise<Container> {
     const tools = (await this.nodeBunBase())
       .withExec(["apt-get", "update"])
       .withExec([
@@ -140,16 +153,19 @@ export class Mirage {
       .withEnvVariable("LEAN_SYSROOT", "/opt/lean")
       .withExec(["java", "-version"])
 
-    await this.fresh(this.installDependencies(tools))
-      .withEnvVariable("REQUIRE_NO_SKIPS", "1")
-      .withExec(["bun", "run", "test:statechart"])
-      .sync()
+    return this.installDependencies(tools)
   }
 
   @check()
   @func()
   async watchPr(): Promise<void> {
-    const watch = dag
+    await this.fresh(await this.watchContainer())
+      .withExec(["sh", "-ec", "bun /src/scripts/check-matrix.mjs --profile watch-pr && bun run typecheck"])
+      .sync()
+  }
+
+  private async watchContainer(): Promise<Container> {
+    return dag
       .container()
       .from(images.bun)
       .withMountedCache(
@@ -160,10 +176,6 @@ export class Mirage {
       .withWorkdir("/src/mirage/skills/mirage-mode/scripts")
       .withExec(["test", "-f", "bun.lock"])
       .withExec(["bun", "install", "--frozen-lockfile"])
-    await this.fresh(watch)
-      .withExec(["bun", "/src/scripts/check-matrix.mjs", "--profile", "watch-pr"])
-      .withExec(["bun", "run", "typecheck"])
-      .sync()
   }
 
   @check()
@@ -201,6 +213,12 @@ export class Mirage {
   @check()
   @func()
   async toolRuntime(): Promise<void> {
+    await this.fresh(await this.toolContainer())
+      .withExec(["bun", "scripts/check-matrix.mjs", "--profile", "tools", "--runtimes", "/runtime-trust.json"])
+      .sync()
+  }
+
+  private async toolContainer(): Promise<Container> {
     const platform = await dag.defaultPlatform()
     const architecture = platform.split("/")[1]
     if (!platform.startsWith("linux/") || !["amd64", "arm64"].includes(architecture)) {
@@ -216,15 +234,53 @@ export class Mirage {
       this.runtimeRecord(node26, "node26", images.node26, "/usr/local/bin/node", "/usr/local/bin/node", runtimePlatform),
     ])
     console.log(JSON.stringify({ toolRuntime: Object.fromEntries(trust) }))
-    await this.fresh(node26
+    return node26
       .withFile("/usr/local/bin/bun", bun.file("/usr/local/bin/bun"))
       .withFile("/opt/node24/node", node24.file("/usr/local/bin/node"))
       .withNewFile("/runtime-trust.json", JSON.stringify(Object.fromEntries(trust)))
       .withMountedDirectory("/src", this.source, { readOnly: true })
-      .withWorkdir("/src"))
-      .withExec(["bun", "scripts/check-matrix.mjs", "--profile", "tools", "--runtimes", "/runtime-trust.json",
-        "--platform", runtimePlatform])
-      .sync()
+      .withWorkdir("/src")
+  }
+
+  @func()
+  async ciEvidence(revision: string, attempt: string): Promise<Directory> {
+    if (!/^[a-f0-9]{40}$/.test(revision) || !attempt) throw new Error("Missing required run bindings")
+    const profiles = [
+      ["repo", this.nodeBunBase().then(container => this.installDependencies(container)),
+        ["sh", "-ec", "bun check --no-script && bun run check:repo"]],
+      ["statechart", this.statechartContainer(), ["bun", "scripts/check-matrix.mjs", "--profile", "statechart"]],
+      ["watch-pr", this.watchContainer(),
+        ["sh", "-ec", "bun /src/scripts/check-matrix.mjs --profile watch-pr && bun run typecheck"]],
+      ["tools", this.toolContainer(), ["bun", "scripts/check-matrix.mjs", "--profile", "tools", "--runtimes", "/runtime-trust.json"]],
+    ] as const
+    const rawPython = this.pythonEvidence(attempt)
+    const python = this.pythonCoordinator()
+      .withMountedDirectory("/evidence", rawPython, { readOnly: true })
+      .withExec(["bun", "scripts/check-python-evidence.mjs", "check", attempt, "/evidence"], { expect: ReturnType.Any })
+    const projection = this.pythonCoordinator()
+      .withExec(["bun", "scripts/ci-projection.mjs", "/projection.json"])
+      .file("/projection.json")
+    const [results, pythonExit, pythonSummary] = await Promise.all([
+      Promise.all(profiles.map(async ([name, base, argv]) => {
+        const executed = (await base).withDirectory("/evidence", dag.directory())
+          .withEnvVariable("MIRAGE_MATRIX_EVIDENCE_ROOT", "/evidence")
+          .withEnvVariable("MIRAGE_MATRIX_REVISION", revision)
+          .withEnvVariable("MIRAGE_MATRIX_ATTEMPT", attempt)
+          .withExec([...argv], { expect: ReturnType.Any })
+        const status = await executed.exitCode()
+        return { name, status, raw: executed.directory("/evidence") }
+      })),
+      python.exitCode(),
+      python.stdout(),
+    ])
+    let proof = dag.directory()
+      .withFile("projection.json", projection)
+      .withDirectory("python", rawPython)
+      .withNewFile("python-summary.json", pythonSummary)
+      .withNewFile("outcomes.json", JSON.stringify({ revision, attempt, python: pythonExit,
+        profiles: Object.fromEntries(results.map(({ name, status }) => [name, status])) }))
+    for (const { name, raw } of results) proof = proof.withDirectory(name, raw)
+    return proof
   }
 
   private async runtimeRecord(container: Container, engine: string, provenance: string,

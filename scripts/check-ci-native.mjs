@@ -4,6 +4,8 @@ import { cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, r
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { images } from "../.dagger/src/images.ts";
+import { expectedSuites, reconcileSuites } from "./test-suite-inventory.mjs";
+import { pythonSlot } from "./check-python-evidence.mjs";
 
 const scripts = ["lint-shell", "lint-workflows", "python-tests", "repo-checks", "statechart-tests", "tool-runtime", "watch-pr"];
 const architectures = { amd64: "x64", arm64: "arm64" };
@@ -83,6 +85,8 @@ async function verifyPins() {
   const dagger = action.runs?.steps?.[0];
   requireCheck(dagger?.uses === "dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77" &&
     dagger.with?.version === module.engineVersion, "Dagger action release, CLI or engine drift");
+  requireCheck(action.runs?.steps?.[2]?.uses === "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+    "Evidence upload action release drift");
 }
 
 async function verifySdk(files, before, order) {
@@ -119,6 +123,7 @@ async function verifySdk(files, before, order) {
 }
 
 function inspectImages(arch) {
+  let sdkChild;
   for (const [name, ref] of Object.entries(images)) {
     const raw = run("docker", ["buildx", "imagetools", "inspect", ref, "--raw"], { capture: true });
     const data = JSON.parse(raw);
@@ -128,7 +133,9 @@ function inspectImages(arch) {
       return [expected, matches[0].digest];
     }));
     console.log(JSON.stringify({ image: name, ref, children, native: children[arch] }));
+    if (name === "sdk") sdkChild = ref.replace(/@sha256:.+$/u, `@${children[arch]}`);
   }
+  return sdkChild;
 }
 
 function bindCheckout() {
@@ -147,6 +154,67 @@ function bindCheckout() {
     base: event.pull_request?.base.sha, candidate: event.pull_request?.head.sha }));
 }
 
+function reconcileProof(path, binding, files) {
+  const projected = config(join(path, "projection.json"));
+  const expectedFiles = files.filter(file => !file.startsWith(".dagger/")).sort();
+  requireCheck(JSON.stringify(Object.keys(projected).sort()) === JSON.stringify(expectedFiles),
+    "Dagger projection has missing or untracked inputs");
+  for (const file of expectedFiles) {
+    requireCheck(projected[file] === digest(readFileSync(file)), `Dagger projected input drift: ${file}`);
+  }
+  const outcomes = config(join(path, "outcomes.json"));
+  const { revision, attempt } = binding;
+  const platform = `linux-${process.arch}`;
+  requireCheck(outcomes.revision === revision && outcomes.attempt === attempt, "Wrong exported Dagger attempt");
+  const inventory = config("scripts/test-suite-inventory.json");
+  const profiles = { repo: ["node26"], statechart: ["node26"], "watch-pr": ["bun"], tools: ["bun", "node24", "node26"] };
+  const failures = [];
+  for (const [profile, engines] of Object.entries(profiles)) {
+    try {
+      const directory = join(path, profile);
+      const runs = readdirSync(directory);
+      requireCheck(runs.length === 1 && runs[0].startsWith("mirage-matrix-"), `Expected one execution for ${profile}`);
+      const runPath = join(directory, runs[0]);
+      const summary = config(join(runPath, "summary.json"));
+      requireCheck(summary.revision === revision && summary.attempt === attempt && summary.profile === profile &&
+        summary.platform === platform && Array.isArray(summary.lanes), "Incorrect suite summary binding");
+      requireCheck(JSON.stringify(summary.lanes.map(lane => lane.engine)) === JSON.stringify(engines), "Wrong engine list");
+      const suites = expectedSuites(inventory, platform, profile);
+      for (const lane of summary.lanes) {
+        const issues = reconcileSuites(suites, lane.receipts);
+        requireCheck(issues.length === 0, issues.join("\n"));
+        for (const [index, suite] of suites.entries()) {
+          const receipt = lane.receipts[index];
+          const actual = join(runPath, `${lane.engine}-${index + 1}`);
+          requireCheck(receipt.suite === suite && receipt.revision === revision && receipt.attempt === attempt &&
+            receipt.platform === platform && receipt.runId === runs[0] && receipt.exitCode === 0 &&
+            receipt.source?.sha256 === projected[suite] &&
+            receipt.reportSha256 === digest(readFileSync(join(actual, "report.xml"))) &&
+            JSON.stringify(receipt) === JSON.stringify(config(join(actual, "receipt.json"))),
+          `Wrong raw receipt binding: ${lane.engine} ${suite}`);
+        }
+      }
+      requireCheck(summary.ok === true && outcomes.profiles?.[profile] === 0, `Failed ${profile} execution`);
+      console.log(`PASS ${profile}: ${suites.length} suite(s) per engine across ${engines.join(", ")}`);
+    } catch (error) {
+      failures.push(`${profile}: ${error.message}`);
+    }
+  }
+  try {
+    const suites = expectedSuites(inventory, platform, "python");
+    const plan = { run: attempt, platform, suites };
+    const receipts = suites.map((suite, index) => pythonSlot(process.cwd(), join(path, "python", String(index + 1)),
+      suite, plan, index + 1));
+    const summary = config(join(path, "python-summary.json"));
+    requireCheck(summary.ok === true && summary.run === attempt && summary.platform === platform &&
+      JSON.stringify(summary.receipts) === JSON.stringify(receipts) && outcomes.python === 0, "Incorrect Python proof");
+    console.log(`PASS python: ${suites.length} suite(s)`);
+  } catch (error) {
+    failures.push(`python: ${error.message}`);
+  }
+  requireCheck(failures.length === 0, failures.join("\n"));
+}
+
 function main(arch) {
   requireCheck(process.platform === "linux" && process.arch === architectures[arch] && Bun.version === "1.5.0",
     "Wrong native CI runner or Bun identity");
@@ -161,7 +229,7 @@ function main(arch) {
   requireCheck(run("dagger", ["version"], { capture: true }).startsWith(`dagger ${expectedDagger} `), "Wrong Dagger CLI version");
   requireCheck(config(".dagger/package.json").dagger.baseImage === images.sdk, "SDK base digest drift");
   try {
-    inspectImages(arch);
+    const sdkChild = inspectImages(arch);
     for (const order of [["sdk", "root"], ["root", "sdk"]]) {
       const staging = join(scratch, order[0]);
       const manifest = join(scratch, "tracked.json");
@@ -180,11 +248,20 @@ function main(arch) {
     }
     const sdk = JSON.parse(run("dagger", ["--progress", "plain", "call", "sdk-runtime"], { capture: true }));
     requireCheck(sdk.bun === Bun.version && sdk.platform === "linux" && sdk.arch === process.arch, "Wrong Dagger SDK runtime");
-    console.log(JSON.stringify({ sdk, dagger: expectedDagger, sourceSha256: before }));
+    const fingerprint = run("docker", ["run", "--rm", "--entrypoint", "sha256sum", sdkChild,
+      "/usr/local/bin/bun", "/etc/os-release"], { capture: true }).split("\n").map(line => line.split(/\s/u)[0]);
+    requireCheck(JSON.stringify(sdk.fingerprint) === JSON.stringify(fingerprint), "Dagger SDK base child fingerprint mismatch");
+    console.log(JSON.stringify({ sdk, sdkChild, dagger: expectedDagger, sourceSha256: before }));
     const listed = run("dagger", ["--progress", "plain", "check", "--list"], { capture: true });
     const observed = [...listed.matchAll(/^mirage:([\w-]+)\s*$/gmu)].map(match => match[1]).sort();
     requireCheck(JSON.stringify(observed) === JSON.stringify(scripts), `Wrong Dagger check inventory: ${observed.join(", ")}`);
-    run("dagger", ["--progress", "plain", "check"]);
+    const revision = process.env.GITHUB_SHA;
+    const attempt = `${process.env.GITHUB_REPOSITORY}:${process.env.GITHUB_RUN_ID}:${process.env.GITHUB_RUN_ATTEMPT}:${arch}`;
+    const evidence = join(process.env.RUNNER_TEMP, `mirage-evidence-${arch}`);
+    run("dagger", ["--progress", "plain", "call", "ci-evidence", "--revision", revision, "--attempt", attempt,
+      "export", "--path", evidence]);
+    reconcileProof(evidence, { revision, attempt }, files);
+    run("dagger", ["--progress", "plain", "check", "mirage:lint-shell", "mirage:lint-workflows"]);
     requireCheck(trackedDigest(process.cwd(), files) === before, "Tracked checkout drift during CI");
   } finally {
     rmSync(scratch, { recursive: true, force: true });
