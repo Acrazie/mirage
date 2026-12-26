@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { images } from "../.dagger/src/images.ts";
@@ -225,11 +225,15 @@ function main(arch) {
   const before = trackedDigest(process.cwd(), files);
   const scratch = mkdtempSync(join(tmpdir(), "mirage-ci-sdk-"));
   const cache = join(scratch, "caches");
+  const home = join(scratch, "home");
   mkdirSync(cache);
+  mkdirSync(home);
+  const user = `${process.getuid()}:${process.getgid()}`;
+  const dockerGroup = String(statSync("/var/run/docker.sock").gid);
   const expectedDagger = config("dagger.json").engineVersion;
-  requireCheck(run("dagger", ["version"], { capture: true }).startsWith(`dagger ${expectedDagger} `), "Wrong Dagger CLI version");
-  requireCheck(config(".dagger/package.json").dagger.baseImage === images.sdk, "SDK base digest drift");
   try {
+    requireCheck(run("dagger", ["version"], { capture: true }).startsWith(`dagger ${expectedDagger} `), "Wrong Dagger CLI version");
+    requireCheck(config(".dagger/package.json").dagger.baseImage === images.sdk, "SDK base digest drift");
     const sdkChild = inspectImages(arch);
     for (const order of [["sdk", "root"], ["root", "sdk"]]) {
       const staging = join(scratch, order[0]);
@@ -241,6 +245,7 @@ function main(arch) {
         cpSync(file, path, { verbatimSymlinks: true });
       }
       run("docker", ["run", "--rm", "--workdir", "/src", "--env", "DAGGER_NO_NAG=1",
+        "--user", user, "--group-add", dockerGroup, "--env", "HOME=/home/ci", "-v", `${home}:/home/ci`,
         "-v", `${staging}:/src`, "-v", `${cache}:/caches`, "-v", `${manifest}:/tracked.json:ro`,
         "-v", "/var/run/docker.sock:/var/run/docker.sock",
         "-v", `${Bun.which("docker")}:/usr/local/bin/docker:ro`,
@@ -269,9 +274,15 @@ function main(arch) {
     reconcileProof(evidence, { revision, attempt }, files);
     run("dagger", ["--progress", "plain", "check", "mirage:lint-shell", "mirage:lint-workflows"]);
     requireCheck(trackedDigest(process.cwd(), files) === before, "Tracked checkout drift during CI");
-  } finally {
-    rmSync(scratch, { recursive: true, force: true });
+  } catch (error) {
+    try {
+      rmSync(scratch, { recursive: true, force: true });
+    } catch (cleanupError) {
+      console.error("Could not remove the native CI workspace:", cleanupError.message);
+    }
+    throw error;
   }
+  rmSync(scratch, { recursive: true, force: true });
 }
 
 const [mode, before, ...order] = process.argv.slice(2);
