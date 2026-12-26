@@ -109,19 +109,40 @@ function validateCiWorkflow(relPath, doc, problems) {
   if (doc.concurrency?.["cancel-in-progress"] !== "${{ github.event_name == 'pull_request' }}") {
     problems.push(`${relPath}: concurrency.cancel-in-progress must be "\${{ github.event_name == 'pull_request' }}"`);
   }
-  const validateJob = doc.jobs?.validate;
-  if (!isPlainObject(validateJob) || !Array.isArray(validateJob.steps)) {
-    problems.push(`${relPath}: jobs.validate must exist with steps`);
-    return;
+  if (doc.on?.workflow_dispatch !== null) problems.push(`${relPath}: workflow_dispatch must be enabled`);
+  if (Object.keys(doc.jobs ?? {}).sort().join() !== "amd64,arm64,validate") {
+    problems.push(`${relPath}: expected amd64, arm64 and validate jobs`);
   }
-  if (validateJob.permissions?.contents !== "read") {
-    problems.push(`${relPath}: jobs.validate.permissions.contents must be "read"`);
+  for (const [platform, runner] of Object.entries({ amd64: "ubuntu-24.04", arm64: "ubuntu-24.04-arm" })) {
+    const job = doc.jobs?.[platform];
+    if (job?.["runs-on"] !== runner || job?.["timeout-minutes"] !== 15 ||
+        job?.if !== undefined || job?.needs !== undefined || job?.strategy !== undefined ||
+        job?.["continue-on-error"] !== undefined) {
+      problems.push(`${relPath}: jobs.${platform} must be an unconditional native lane on ${runner}`);
+    }
+    if (job?.permissions?.contents !== "read" || Object.keys(job.permissions).length !== 1) {
+      problems.push(`${relPath}: jobs.${platform} must grant only contents: read`);
+    }
+    const [checkout, lane] = Array.isArray(job?.steps) ? job.steps : [];
+    if (!/^actions\/checkout@[a-f0-9]{40}$/u.test(checkout?.uses ?? "") ||
+        checkout?.with?.["persist-credentials"] !== false || checkout?.with?.["fetch-depth"] !== 2 ||
+        Object.keys(checkout?.with ?? {}).length !== 2) {
+      problems.push(`${relPath}: jobs.${platform} requires pinned checkout with no persisted credentials`);
+    }
+    if (job?.steps?.length !== 2 || lane?.uses !== "./.github/actions/native-ci" ||
+        lane?.with?.platform !== platform || lane.id !== "native" ||
+        lane?.if !== undefined || lane?.["continue-on-error"] !== undefined ||
+        job?.outputs?.receipt !== "${{ steps.native.outputs.receipt }}") {
+      problems.push(`${relPath}: jobs.${platform} requires the shared lane and its receipt`);
+    }
   }
-  const runsDagger = validateJob.steps.some(
-    (step) => isPlainObject(step) && typeof step.uses === "string" && step.uses.startsWith("dagger/dagger-for-github@"),
-  );
-  if (!runsDagger) {
-    problems.push(`${relPath}: jobs.validate must use dagger/dagger-for-github@`);
+  const aggregate = doc.jobs?.validate;
+  if (aggregate?.if !== "${{ always() }}" || aggregate?.name !== "validate" ||
+      !Array.isArray(aggregate.needs) || [...aggregate.needs].sort().join() !== "amd64,arm64" ||
+      aggregate?.["continue-on-error"] !== undefined || !isPlainObject(aggregate.permissions) ||
+      Object.keys(aggregate.permissions).length !== 0 || aggregate?.steps?.length !== 1 ||
+      aggregate.steps[0]?.if !== undefined || aggregate.steps[0]?.["continue-on-error"] !== undefined) {
+    problems.push(`${relPath}: jobs.validate must always require both native lanes without permissions`);
   }
 }
 

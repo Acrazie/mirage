@@ -58,8 +58,10 @@ class ObservedResult(unittest.TextTestResult):
             self.record(test, "error", f"{subtest.id()}: {err[1]}")
 
 
-def write_evidence(result, directory, source):
+def write_evidence(result, directory, source, execution=None):
     suite = xml.Element("testsuite", name=source, file=source)
+    if execution is not None:
+        suite.set("execution", json.dumps(execution, sort_keys=True))
     for case in result.cases.values():
         leaf = xml.SubElement(suite, "testcase", name=case["name"], file=source)
         status = case["status"]
@@ -72,13 +74,14 @@ def write_evidence(result, directory, source):
     with (directory / "report.xml").open("xb") as stream:
         xml.ElementTree(suite).write(stream, encoding="utf-8", xml_declaration=True)
     with (directory / "events.json").open("x", encoding="utf-8") as stream:
-        json.dump({"completed": result.completed, "cases": list(result.cases.values())}, stream)
+        json.dump({"completed": result.completed, "cases": list(result.cases.values()), "execution": execution}, stream)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--evidence-dir", type=Path)
     parser.add_argument("--source", type=Path)
+    parser.add_argument("--execution", type=json.loads)
     inputs = parser.parse_args()
     if inputs.evidence_dir:
         if inputs.source not in {Path(SOURCE), Path(FIXTURE)}:
@@ -93,7 +96,7 @@ def main():
         ])
     result = unittest.TextTestRunner(resultclass=ObservedResult).run(suite)
     if inputs.evidence_dir:
-        write_evidence(result, inputs.evidence_dir, inputs.source.as_posix())
+        write_evidence(result, inputs.evidence_dir, inputs.source.as_posix(), inputs.execution)
     passed = result.completed and bool(result.cases) and all(
         case["status"] == "pass" for case in result.cases.values()
     )

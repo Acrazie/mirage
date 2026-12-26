@@ -1,0 +1,35 @@
+name: Native CI lane
+description: Run the guarded SDK and all repository checks on one native Linux platform
+inputs:
+  platform:
+    description: Expected OCI architecture
+    required: true
+outputs:
+  receipt:
+    description: Identity of the successful run attempt and lane
+    value: ${{ steps.checks.outputs.receipt }}
+runs:
+  using: composite
+  steps:
+    - uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+      with:
+        version: "v0.21.11"
+        verb: call
+        args: ""
+    - id: checks
+      shell: bash
+      env:
+        MIRAGE_PLATFORM: ${{ inputs.platform }}
+      run: |
+        set -euo pipefail
+        case "$MIRAGE_PLATFORM:$RUNNER_ARCH:$(uname -m):$(docker info --format '{{.Architecture}}')" in
+          amd64:X64:x86_64:x86_64|arm64:ARM64:aarch64:aarch64) ;;
+          *) printf '%s\n' 'Runner or engine platform mismatch' >&2; exit 1 ;;
+        esac
+        sdk_image="$(node -p "require('./.dagger/package.json').dagger.baseImage")"
+        staging="$(mktemp -d)"
+        trap 'rm -rf "$staging"' EXIT
+        docker run --rm --entrypoint cat "$sdk_image" /usr/local/bin/bun > "$staging/bun"
+        chmod +x "$staging/bun"
+        "$staging/bun" scripts/check-ci-native.mjs "$MIRAGE_PLATFORM"
+        printf 'receipt=%s:%s:%s:%s:%s:%s\n' "$MIRAGE_PLATFORM" "$GITHUB_REPOSITORY" "$GITHUB_EVENT_NAME" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"

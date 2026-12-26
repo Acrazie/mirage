@@ -10,22 +10,65 @@ on:
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  validate:
-    name: validate
-    runs-on: ubuntu-latest
+  amd64:
+    name: Linux AMD64
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
+    outputs:
+      receipt: ${{ steps.native.outputs.receipt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: "v0.21.11"
-          verb: "check"
-          args: "--progress plain"
-          enable-github-summary: "true"
+          persist-credentials: false
+          fetch-depth: 2
+      - id: native
+        uses: ./.github/actions/native-ci
+        with:
+          platform: amd64
+
+  arm64:
+    name: Linux ARM64
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      receipt: ${{ steps.native.outputs.receipt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: native
+        uses: ./.github/actions/native-ci
+        with:
+          platform: arm64
+
+  validate:
+    name: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    if: ${{ always() }}
+    needs: [amd64, arm64]
+    steps:
+      - name: Require this run's two native receipts
+        shell: bash
+        env:
+          AMD64_RESULT: ${{ needs.amd64.result }}
+          ARM64_RESULT: ${{ needs.arm64.result }}
+          AMD64_RECEIPT: ${{ needs.amd64.outputs.receipt }}
+          ARM64_RECEIPT: ${{ needs.arm64.outputs.receipt }}
+        run: |
+          set -euo pipefail
+          binding="$GITHUB_REPOSITORY:$GITHUB_EVENT_NAME:$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT:$GITHUB_SHA"
+          test "$AMD64_RESULT" = success
+          test "$ARM64_RESULT" = success
+          test "$AMD64_RECEIPT" = "amd64:$binding"
+          test "$ARM64_RECEIPT" = "arm64:$binding"

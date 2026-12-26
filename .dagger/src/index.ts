@@ -7,8 +7,7 @@ import {
   func,
   object,
 } from "@dagger.io/dagger"
-
-const BUN_IMAGE = "oven/bun:1.5.0-slim"
+import { images } from "./images.js"
 
 const SHELL_SCRIPTS = [
   ".githooks/pre-push",
@@ -34,15 +33,15 @@ export class Mirage {
     this.source = source
   }
 
-  private nodeBunBase(): Container {
+  private async nodeBunBase(): Promise<Container> {
     const bunBin = dag
       .container()
-      .from(BUN_IMAGE)
+      .from(images.bun)
       .file("/usr/local/bin/bun")
 
     return dag
       .container()
-      .from("node:26-slim")
+      .from(images.node26)
       .withExec([
         "sh",
         "-c",
@@ -51,7 +50,7 @@ export class Mirage {
       .withFile("/usr/local/bin/bun", bunBin)
       .withMountedCache(
         "/root/.bun/install/cache",
-        dag.cacheVolume("mirage-bun-cache-root"),
+        dag.cacheVolume(`mirage-root-bun1.5.0-${await dag.defaultPlatform()}`),
       )
   }
 
@@ -59,7 +58,21 @@ export class Mirage {
     return container
       .withMountedDirectory("/src", this.source)
       .withWorkdir("/src")
+      .withExec(["bun", "scripts/check-bun-envs.ts", "--scope", "root"])
       .withExec(["bun", "install", "--frozen-lockfile"])
+  }
+
+  private fresh(container: Container): Container {
+    return container.withEnvVariable("MIRAGE_CHECK_EXECUTION", crypto.randomUUID())
+  }
+
+  @func()
+  sdkRuntime(): string {
+    const sdk = globalThis as typeof globalThis & {
+      Bun?: { version: string }
+      process: { arch: string; platform: string }
+    }
+    return JSON.stringify({ bun: sdk.Bun?.version, arch: sdk.process.arch, platform: sdk.process.platform })
   }
 
   @check()
@@ -67,9 +80,10 @@ export class Mirage {
   async lintShell(): Promise<void> {
     await dag
       .container()
-      .from("koalaman/shellcheck-alpine:v0.12.0")
+      .from(images.shellcheck)
       .withMountedDirectory("/src", this.source)
       .withWorkdir("/src")
+      .withExec(["shellcheck", "--version"])
       .withExec(["shellcheck", ...SHELL_SCRIPTS])
       .sync()
   }
@@ -79,9 +93,10 @@ export class Mirage {
   async lintWorkflows(): Promise<void> {
     await dag
       .container()
-      .from("rhysd/actionlint:1.7.12")
+      .from(images.actionlint)
       .withMountedDirectory("/src", this.source)
       .withWorkdir("/src")
+      .withExec(["actionlint", "--version"])
       .withExec(["sh", "-c", "actionlint .github/workflows/*.yml"])
       .sync()
   }
@@ -89,7 +104,8 @@ export class Mirage {
   @check()
   @func()
   async repoChecks(): Promise<void> {
-    await this.installDependencies(this.nodeBunBase())
+    await this.fresh(this.installDependencies(await this.nodeBunBase()))
+      .withExec(["bun", "check", "--no-script"])
       .withExec(["bun", "run", "check:repo"])
       .sync()
   }
@@ -97,7 +113,7 @@ export class Mirage {
   @check()
   @func()
   async statechartTests(): Promise<void> {
-    const tools = this.nodeBunBase()
+    const tools = (await this.nodeBunBase())
       .withExec(["apt-get", "update"])
       .withExec([
         "apt-get", "install", "-y", "--no-install-recommends",
@@ -122,8 +138,9 @@ export class Mirage {
         rm /tmp/lean.zip
       `])
       .withEnvVariable("LEAN_SYSROOT", "/opt/lean")
+      .withExec(["java", "-version"])
 
-    await this.installDependencies(tools)
+    await this.fresh(this.installDependencies(tools))
       .withEnvVariable("REQUIRE_NO_SKIPS", "1")
       .withExec(["bun", "run", "test:statechart"])
       .sync()
@@ -132,17 +149,19 @@ export class Mirage {
   @check()
   @func()
   async watchPr(): Promise<void> {
-    await dag
+    const watch = dag
       .container()
-      .from(BUN_IMAGE)
+      .from(images.bun)
       .withMountedCache(
         "/root/.bun/install/cache",
-        dag.cacheVolume("mirage-bun-cache-watch-pr"),
+        dag.cacheVolume(`mirage-watch-pr-bun1.5.0-${await dag.defaultPlatform()}`),
       )
       .withMountedDirectory("/src", this.source)
       .withWorkdir("/src/mirage/skills/mirage-mode/scripts")
+      .withExec(["test", "-f", "bun.lock"])
       .withExec(["bun", "install", "--frozen-lockfile"])
-      .withExec(["bash", "/src/scripts/check-bun-tests.sh", "watch-pr"])
+    await this.fresh(watch)
+      .withExec(["bun", "/src/scripts/check-matrix.mjs", "--profile", "watch-pr"])
       .withExec(["bun", "run", "typecheck"])
       .sync()
   }
@@ -150,12 +169,71 @@ export class Mirage {
   @check()
   @func()
   async pythonTests(): Promise<void> {
-    await dag
-      .container()
-      .from("python:3.14-slim")
-      .withMountedDirectory("/src", this.source)
-      .withWorkdir("/src")
-      .withExec(["python3", "-B", "scripts/check-python-tests.py"])
+    const run = crypto.randomUUID()
+    await this.pythonCoordinator()
+      .withMountedDirectory("/evidence", this.pythonEvidence(run), { readOnly: true })
+      .withExec(["bun", "scripts/check-python-evidence.mjs", "check", run, "/evidence"])
       .sync()
+  }
+
+  @func()
+  pythonEvidence(run: string): Directory {
+    const plan = this.pythonCoordinator()
+      .withExec(["bun", "scripts/check-python-evidence.mjs", "plan", run, "/plan.json"])
+      .file("/plan.json")
+    return dag
+      .container()
+      .from(images.python)
+      .withMountedDirectory("/src", this.source, { readOnly: true })
+      .withWorkdir("/src")
+      .withFile("/plan.json", plan)
+      .withDirectory("/evidence", dag.directory())
+      .withExec(["python3", "-B", "scripts/collect-python-evidence.py", "/plan.json", "/evidence"])
+      .directory("/evidence")
+  }
+
+  private pythonCoordinator(): Container {
+    return dag.container().from(images.bun)
+      .withMountedDirectory("/src", this.source, { readOnly: true })
+      .withWorkdir("/src")
+  }
+
+  @check()
+  @func()
+  async toolRuntime(): Promise<void> {
+    const platform = await dag.defaultPlatform()
+    const architecture = platform.split("/")[1]
+    if (!platform.startsWith("linux/") || !["amd64", "arm64"].includes(architecture)) {
+      throw new Error(`Unexpected tool platform: ${platform}`)
+    }
+    const runtimePlatform = architecture === "amd64" ? "linux-x64" : "linux-arm64"
+    const bun = dag.container().from(images.bun)
+    const node24 = dag.container().from(images.node24)
+    const node26 = dag.container().from(images.node26)
+    const trust = await Promise.all([
+      this.runtimeRecord(bun, "bun", images.bun, "/usr/local/bin/bun", "/usr/local/bin/bun", runtimePlatform),
+      this.runtimeRecord(node24, "node24", images.node24, "/usr/local/bin/node", "/opt/node24/node", runtimePlatform),
+      this.runtimeRecord(node26, "node26", images.node26, "/usr/local/bin/node", "/usr/local/bin/node", runtimePlatform),
+    ])
+    console.log(JSON.stringify({ toolRuntime: Object.fromEntries(trust) }))
+    await this.fresh(node26
+      .withFile("/usr/local/bin/bun", bun.file("/usr/local/bin/bun"))
+      .withFile("/opt/node24/node", node24.file("/usr/local/bin/node"))
+      .withNewFile("/runtime-trust.json", JSON.stringify(Object.fromEntries(trust)))
+      .withMountedDirectory("/src", this.source, { readOnly: true })
+      .withWorkdir("/src"))
+      .withExec(["bun", "scripts/check-matrix.mjs", "--profile", "tools", "--runtimes", "/runtime-trust.json",
+        "--platform", runtimePlatform])
+      .sync()
+  }
+
+  private async runtimeRecord(container: Container, engine: string, provenance: string,
+    source: string, executable: string, platform: string) {
+    const [sha, version] = await Promise.all([
+      container.withExec(["sha256sum", source]).stdout(),
+      container.withExec([source, "--version"]).stdout(),
+    ])
+    return [engine, { executable, platform, provenance, sha256: sha.split(" ")[0],
+      version: version.trim().replace(/^v/, "") }] as const
   }
 }

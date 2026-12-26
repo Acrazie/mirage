@@ -294,3 +294,49 @@ test("AC-15: only genuinely unavailable optional observations can be waived", t 
     assert.match(assessEvidence({ ...unevaluable, now: "2026-02-01T00:00:00Z" }).issues.join(" "), /unevaluable/);
   }
 });
+
+test("AC-34: Python producer challenges are checked separately from digests and exit status", t => {
+  const dir = scratch(t);
+  const slot = join(dir, "slot");
+  const source = "suite.py";
+  mkdirSync(slot);
+  writeFileSync(join(dir, source), "pass\n");
+  const plan = { run: "fixed-current-attempt", platform: "linux-arm64" };
+  const identity = { ...plan, suite: source, challenge: "a".repeat(64) };
+  const executable = "/usr/local/bin/python3.14";
+  const launch = { identity, argv: [executable, "-B", "scripts/check-python-tests.py", "--source", source,
+    "--evidence-dir", "/evidence/1", "--execution", JSON.stringify(identity)], started: 100,
+    runtime: { executable, version: "3.14.1", sha256: "f".repeat(64), platform: plan.platform },
+    sourceSha256: sha256("pass\n") };
+  writeFileSync(join(slot, "launch.json"), JSON.stringify(launch));
+  const program = `import { pythonSlot } from ${JSON.stringify(new URL("./check-python-evidence.mjs", import.meta.url).href)};
+    const { dir, slot, source, plan } = await Bun.stdin.json();
+    try { console.log(JSON.stringify(pythonSlot(dir, slot, source, plan, 1))); }
+    catch (error) { console.error(error.message); process.exitCode = 1; }`;
+  function attempt({ xmlChallenge = identity.challenge, eventChallenge = identity.challenge, exitCode = 0, corrupt = false } = {}) {
+    const xmlIdentity = JSON.stringify({ ...identity, challenge: xmlChallenge }).replaceAll('"', "&quot;");
+    const xml = `<testsuite execution="${xmlIdentity}"><testcase name="passes" file="${source}"/></testsuite>`;
+    const events = JSON.stringify({ execution: { ...identity, challenge: eventChallenge }, completed: true,
+      cases: [{ name: "passes", status: "pass" }] });
+    const files = { "report.xml": xml, "events.json": events, "stdout.log": "", "stderr.log": "" };
+    const digests = Object.fromEntries(Object.entries(files).map(([name, value]) => [name, sha256(value)]));
+    for (const [name, value] of Object.entries(files)) writeFileSync(join(slot, name), value);
+    if (corrupt) writeFileSync(join(slot, "report.xml"), xml + "\n");
+    writeFileSync(join(slot, "process.json"), JSON.stringify({ ...launch, finished: 200, signal: null,
+      exitCode, timedOut: false, digests }));
+    return spawnSync("bun", ["-e", program], { input: JSON.stringify({ dir, slot, source, plan }), encoding: "utf8" });
+  }
+  const clean = attempt();
+  assert.equal(clean.status, 0, clean.stderr);
+  assert.equal(JSON.parse(clean.stdout).cases, 1);
+  for (const [changes, diagnostic] of [
+    [{ xmlChallenge: "b".repeat(64) }, /XML producer execution-binding mismatch: challenge/u],
+    [{ eventChallenge: "b".repeat(64) }, /Native event producer execution-binding mismatch: challenge/u],
+    [{ corrupt: true }, /raw digest mismatch: report.xml/u],
+    [{ exitCode: 2 }, /process outcome mismatch/u],
+  ]) {
+    const result = attempt(changes);
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, diagnostic);
+  }
+});
