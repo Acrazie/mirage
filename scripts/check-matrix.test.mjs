@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
+import { retainEvidence } from "./ci-evidence-files.mjs";
 import { assessEvidence } from "./check-verification-evidence.mjs";
 import { assertCliResult, inspectRuntime, reconcileToolParity, sha256 } from "./check-tool-runtime.mjs";
 import { auditInventory, expectedSuites, reconcileSuites } from "./test-suite-inventory.mjs";
@@ -339,4 +340,20 @@ test("AC-34: Python producer challenges are checked separately from digests and 
     assert.equal(result.status, 1, result.stdout);
     assert.match(result.stderr, diagnostic);
   }
+});
+
+test("AC-34: evidence upload only receives bounded regular proof paths", t => {
+  const dir = scratch(t);
+  const raw = join(dir, "raw");
+  mkdirSync(join(raw, "python", "1"), { recursive: true });
+  writeFileSync(join(dir, "unrelated"), "dummy bytes");
+  writeFileSync(join(raw, "projection.json"), "{}");
+  writeFileSync(join(raw, "python", "1", "unexpected.txt"), "not evidence");
+  const clean = join(dir, "clean");
+  retainEvidence(raw, clean);
+  assert.equal(readFileSync(join(clean, "projection.json"), "utf8"), "{}");
+  assert.throws(() => readFileSync(join(clean, "python", "1", "unexpected.txt")), /ENOENT/u);
+  symlinkSync(join(dir, "unrelated"), join(raw, "python", "1", "report.xml"));
+  assert.throws(() => retainEvidence(raw, join(dir, "rejected")), /Unsafe evidence file: python\/1\/report\.xml/u);
+  assert.throws(() => readFileSync(join(dir, "rejected", "python", "1", "report.xml")), /ENOENT/u);
 });

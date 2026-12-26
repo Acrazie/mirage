@@ -6,6 +6,7 @@ import { dirname, join, relative } from "node:path";
 import { images } from "../.dagger/src/images.ts";
 import { expectedSuites, reconcileSuites } from "./test-suite-inventory.mjs";
 import { pythonSlot } from "./check-python-evidence.mjs";
+import { retainEvidence } from "./ci-evidence-files.mjs";
 
 const scripts = ["lint-shell", "lint-workflows", "python-tests", "repo-checks", "statechart-tests", "tool-runtime", "watch-pr"];
 const architectures = { amd64: "x64", arm64: "arm64" };
@@ -258,8 +259,13 @@ function main(arch) {
     const revision = process.env.GITHUB_SHA;
     const attempt = `${process.env.GITHUB_REPOSITORY}:${process.env.GITHUB_RUN_ID}:${process.env.GITHUB_RUN_ATTEMPT}:${arch}`;
     const evidence = join(process.env.RUNNER_TEMP, `mirage-evidence-${arch}`);
-    run("dagger", ["--progress", "plain", "call", "ci-evidence", "--revision", revision, "--attempt", attempt,
-      "export", "--path", evidence]);
+    const raw = join(scratch, "raw-evidence");
+    try {
+      run("dagger", ["--progress", "plain", "call", "ci-evidence", "--revision", revision, "--attempt", attempt,
+        "export", "--path", raw]);
+    } finally {
+      retainEvidence(raw, evidence);
+    }
     reconcileProof(evidence, { revision, attempt }, files);
     run("dagger", ["--progress", "plain", "check", "mirage:lint-shell", "mirage:lint-workflows"]);
     requireCheck(trackedDigest(process.cwd(), files) === before, "Tracked checkout drift during CI");

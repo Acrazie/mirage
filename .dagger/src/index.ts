@@ -260,24 +260,31 @@ export class Mirage {
     const projection = this.pythonCoordinator()
       .withExec(["bun", "scripts/ci-projection.mjs", "/projection.json"])
       .file("/projection.json")
-    const [results, pythonExit, pythonSummary] = await Promise.all([
+    const [results, pythonResult] = await Promise.all([
       Promise.all(profiles.map(async ([name, base, argv]) => {
-        const executed = (await base).withDirectory("/evidence", dag.directory())
-          .withEnvVariable("MIRAGE_MATRIX_EVIDENCE_ROOT", "/evidence")
-          .withEnvVariable("MIRAGE_MATRIX_REVISION", revision)
-          .withEnvVariable("MIRAGE_MATRIX_ATTEMPT", attempt)
-          .withExec([...argv], { expect: ReturnType.Any })
-        const status = await executed.exitCode()
-        return { name, status, raw: executed.directory("/evidence") }
+        try {
+          const executed = (await base).withDirectory("/evidence", dag.directory())
+            .withEnvVariable("MIRAGE_MATRIX_EVIDENCE_ROOT", "/evidence")
+            .withEnvVariable("MIRAGE_MATRIX_REVISION", revision)
+            .withEnvVariable("MIRAGE_MATRIX_ATTEMPT", attempt)
+            .withExec([...argv], { expect: ReturnType.Any })
+          return { name, status: await executed.exitCode(), raw: executed.directory("/evidence") }
+        } catch (error) {
+          console.error(`${name} unavailable: ${error}`)
+          return { name, status: null, raw: dag.directory() }
+        }
       })),
-      python.exitCode(),
-      python.stdout(),
+      Promise.all([python.exitCode(), python.stdout()]).then(([status, summary]) => ({ status, summary, raw: rawPython }))
+        .catch(error => {
+          console.error(`Python evidence unavailable: ${error}`)
+          return { status: null, summary: "", raw: dag.directory() }
+        }),
     ])
     let proof = dag.directory()
       .withFile("projection.json", projection)
-      .withDirectory("python", rawPython)
-      .withNewFile("python-summary.json", pythonSummary)
-      .withNewFile("outcomes.json", JSON.stringify({ revision, attempt, python: pythonExit,
+      .withDirectory("python", pythonResult.raw)
+      .withNewFile("python-summary.json", pythonResult.summary)
+      .withNewFile("outcomes.json", JSON.stringify({ revision, attempt, python: pythonResult.status,
         profiles: Object.fromEntries(results.map(({ name, status }) => [name, status])) }))
     for (const { name, raw } of results) proof = proof.withDirectory(name, raw)
     return proof

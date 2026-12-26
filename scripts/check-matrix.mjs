@@ -185,9 +185,10 @@ async function main(args) {
         await runSuite(suite, index);
       }
     }));
-    const issues = reconcileSuites(expected, receipts);
+    const observed = receipts.filter(Boolean);
+    const issues = reconcileSuites(expected, observed);
     if (issues.length) failed = true;
-    lanes.push({ engine, runtime, expected, receipts, issues });
+    lanes.push({ engine, runtime, expected, receipts: observed, issues });
   }
   const parityIssues = trust ? reconcileToolParity(inventory.cliCases, toolRuns) : [];
   for (const issue of parityIssues) console.error(issue);
