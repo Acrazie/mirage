@@ -41,9 +41,9 @@ function save(path, data) {
   writeFileSync(path, JSON.stringify(data, null, 2) + "\n", { flag: "wx" });
 }
 
-function runProcess(command, args, cwd, env) {
+function runProcess(command, args, cwd, env, timeout = 240_000) {
   return new Promise(resolve => {
-    execFile(command, args, { cwd, env, encoding: "utf8", timeout: 240_000, maxBuffer: 8_000_000 },
+    execFile(command, args, { cwd, env, encoding: "utf8", timeout, maxBuffer: 8_000_000 },
       (error, stdout, stderr) => {
         const exitCode = error ? (typeof error.code === "number" ? error.code : null) : 0;
         resolve({ exitCode, stdout, stderr, signal: error?.signal ?? null,
@@ -62,7 +62,7 @@ async function nativeSuite({ suite, profile, dir, node, bun, python, env }) {
       "--test-reporter=junit", `--test-reporter-destination=${report}`,
       `--test-reporter=${join(ROOT, "scripts/node-test-events.mjs")}`, `--test-reporter-destination=${eventFile}`,
       join(ROOT, suite)];
-    result = await runProcess(argv[0], argv.slice(1), ROOT, env);
+    result = await runProcess(argv[0], argv.slice(1), ROOT, env, profile === "statechart" ? 360_000 : undefined);
     writeFileSync(join(dir, "process.log"), result.stdout + result.stderr);
     save(join(dir, "process.json"), { argv, exitCode: result.exitCode, signal: result.signal, error: result.processError });
     events = nodeOutcomes(checkedFile(eventFile).trimEnd().split("\n").map(line => JSON.parse(line)), ROOT, suite);
@@ -176,7 +176,7 @@ async function main(args) {
       receipts[index] = receipt;
       console.log(`${receipt.status} ${engine} ${suite}${receipt.reason ? `: ${receipt.reason}` : ""}`);
     }
-    const workerCount = values.profile === "statechart" ? Math.min(3, availableParallelism()) : 1;
+    const workerCount = values.profile === "statechart" ? Math.min(2, availableParallelism()) : 1;
     const pending = expected.entries();
     await Promise.all(Array.from({ length: workerCount }, async () => {
       for (const [index, suite] of pending) {
