@@ -1,7 +1,7 @@
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -41,12 +41,15 @@ function save(path, data) {
   writeFileSync(path, JSON.stringify(data, null, 2) + "\n", { flag: "wx" });
 }
 
-function syncRun(command, args, cwd, env) {
-  const result = spawnSync(command, args, {
-    cwd, env, encoding: "utf8", timeout: 240_000, maxBuffer: 8_000_000,
+function runProcess(command, args, cwd, env) {
+  return new Promise(resolve => {
+    execFile(command, args, { cwd, env, encoding: "utf8", timeout: 240_000, maxBuffer: 8_000_000 },
+      (error, stdout, stderr) => {
+        const exitCode = error ? (typeof error.code === "number" ? error.code : null) : 0;
+        resolve({ exitCode, stdout, stderr, signal: error?.signal ?? null,
+          processError: exitCode === null ? error.message : undefined });
+      });
   });
-  return { exitCode: result.status, signal: result.signal, stdout: result.stdout ?? "", stderr: result.stderr ?? "",
-    processError: result.error?.message };
 }
 
 async function nativeSuite({ suite, profile, dir, node, bun, python, env }) {
@@ -59,7 +62,7 @@ async function nativeSuite({ suite, profile, dir, node, bun, python, env }) {
       "--test-reporter=junit", `--test-reporter-destination=${report}`,
       `--test-reporter=${join(ROOT, "scripts/node-test-events.mjs")}`, `--test-reporter-destination=${eventFile}`,
       join(ROOT, suite)];
-    result = syncRun(argv[0], argv.slice(1), ROOT, env);
+    result = await runProcess(argv[0], argv.slice(1), ROOT, env);
     writeFileSync(join(dir, "process.log"), result.stdout + result.stderr);
     save(join(dir, "process.json"), { argv, exitCode: result.exitCode, signal: result.signal, error: result.processError });
     events = nodeOutcomes(checkedFile(eventFile).trimEnd().split("\n").map(line => JSON.parse(line)), ROOT, suite);
@@ -76,7 +79,7 @@ async function nativeSuite({ suite, profile, dir, node, bun, python, env }) {
   } else {
     runner = "python";
     argv = [python, "-B", join(ROOT, "scripts/check-python-tests.py"), "--evidence-dir", dir, "--source", suite];
-    result = syncRun(argv[0], argv.slice(1), ROOT, env);
+    result = await runProcess(argv[0], argv.slice(1), ROOT, env);
     writeFileSync(join(dir, "process.log"), result.stdout + result.stderr);
     save(join(dir, "process.json"), { argv, exitCode: result.exitCode, signal: result.signal, error: result.processError });
     const parsed = JSON.parse(checkedFile(join(dir, "events.json")));
@@ -138,14 +141,14 @@ async function main(args) {
         runtime = inspectRuntime(engine === "bun" ? process.execPath : locate("node", values.node), engine, { env });
       } else {
         const executable = locate("python3", values.python);
-        const probe = syncRun(executable, ["-I", "--version"], ROOT, env);
+        const probe = await runProcess(executable, ["-I", "--version"], ROOT, env);
         if (probe.exitCode !== 0 || !/^Python 3\./u.test(probe.stdout)) throw new Error("Wrong Python runtime");
         runtime = { executable, version: probe.stdout.trim(), platform };
       }
     } catch (error) {
       prerequisite = error;
     }
-    for (const [index, suite] of expected.entries()) {
+    async function runSuite(suite, index) {
       const dir = join(evidence, `${engine}-${index + 1}`);
       mkdirSync(dir);
       const common = { suite, source: sourceDigestFor(suite), platform, engine, runId: dirname(dir).split("/").at(-1),
@@ -170,9 +173,16 @@ async function main(args) {
       }
       receipt.finished = new Date().toISOString();
       save(join(dir, "receipt.json"), receipt);
-      receipts.push(receipt);
+      receipts[index] = receipt;
       console.log(`${receipt.status} ${engine} ${suite}${receipt.reason ? `: ${receipt.reason}` : ""}`);
     }
+    const workerCount = values.profile === "statechart" ? Math.min(3, availableParallelism()) : 1;
+    const pending = expected.entries();
+    await Promise.all(Array.from({ length: workerCount }, async () => {
+      for (const [index, suite] of pending) {
+        await runSuite(suite, index);
+      }
+    }));
     const issues = reconcileSuites(expected, receipts);
     if (issues.length) failed = true;
     lanes.push({ engine, runtime, expected, receipts, issues });
