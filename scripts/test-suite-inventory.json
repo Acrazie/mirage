@@ -1,0 +1,93 @@
+{
+  "sets": {
+    "repo": [
+      "scripts/check-bun-envs.test.mjs",
+      "scripts/check-distribution-v2.test.mjs",
+      "scripts/check-matrix.test.mjs",
+      "scripts/check-plugin-v2.test.mjs",
+      "scripts/check-procedures-v2.test.mjs",
+      "scripts/check-roles-v2.test.mjs",
+      "scripts/check-spec-integrity-v2.test.mjs",
+      "scripts/check-suites.test.mjs",
+      "scripts/check-watch-pr-v2.test.mjs",
+      "scripts/dx-checks.test.mjs",
+      "scripts/mirage-workflow.test.mjs"
+    ],
+    "statechart": [
+      "mirage/skills/statechart/scripts/test/chart.test.ts",
+      "mirage/skills/statechart/scripts/test/cli.test.ts",
+      "mirage/skills/statechart/scripts/test/config-fuzz.test.ts",
+      "mirage/skills/statechart/scripts/test/corpus.test.ts",
+      "mirage/skills/statechart/scripts/test/differential.test.ts",
+      "mirage/skills/statechart/scripts/test/lean-attribute.test.ts",
+      "mirage/skills/statechart/scripts/test/lean-cli.test.ts",
+      "mirage/skills/statechart/scripts/test/lean-deps.test.ts",
+      "mirage/skills/statechart/scripts/test/lean-live.test.ts",
+      "mirage/skills/statechart/scripts/test/lean-render.test.ts",
+      "mirage/skills/statechart/scripts/test/lean-steps.test.ts",
+      "mirage/skills/statechart/scripts/test/lean-view.test.ts",
+      "mirage/skills/statechart/scripts/test/messages.test.ts",
+      "mirage/skills/statechart/scripts/test/pipeline.test.ts",
+      "mirage/skills/statechart/scripts/test/plain-tlc.test.ts",
+      "mirage/skills/statechart/scripts/test/render.test.ts",
+      "mirage/skills/statechart/scripts/test/tlc-out.test.ts"
+    ],
+    "watch-pr": [
+      "mirage/skills/mirage-mode/scripts/watch-pr/cli.test.ts",
+      "mirage/skills/mirage-mode/scripts/watch-pr/github.test.ts",
+      "mirage/skills/mirage-mode/scripts/watch-pr/policy.test.ts"
+    ],
+    "python": [
+      "harness/mirage-codex/scripts/test_setup_roles.py",
+      "scripts/test_python_outcomes.py"
+    ],
+    "tools": [
+      "mirage-v2/scripts/spec-integrity.mjs",
+      "mirage-v2/scripts/watch-pr.mjs"
+    ]
+  },
+  "platforms": {
+    "darwin-arm64": {
+      "repo": "repo",
+      "statechart": "statechart",
+      "watch-pr": "watch-pr",
+      "python": "python",
+      "tools": "tools"
+    },
+    "darwin-x64": {
+      "repo": "repo",
+      "statechart": "statechart",
+      "watch-pr": "watch-pr",
+      "python": "python",
+      "tools": "tools"
+    },
+    "linux-arm64": {
+      "repo": "repo",
+      "statechart": "statechart",
+      "watch-pr": "watch-pr",
+      "python": "python",
+      "tools": "tools"
+    },
+    "linux-x64": {
+      "repo": "repo",
+      "statechart": "statechart",
+      "watch-pr": "watch-pr",
+      "python": "python",
+      "tools": "tools"
+    }
+  },
+  "cliCases": {
+    "mirage-v2/scripts/spec-integrity.mjs": [
+      "valid-spec",
+      "tampered-source",
+      "invalid-arguments"
+    ],
+    "mirage-v2/scripts/watch-pr.mjs": [
+      "read-only-inspection",
+      "missing-gh",
+      "malformed-gh",
+      "invalid-arguments",
+      "bounded-failing-check"
+    ]
+  }
+}

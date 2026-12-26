@@ -8,18 +8,20 @@
   "scripts": {
     "generate": "node scripts/generate-mirage-harness-trees.mjs",
     "validate:plugins": "node scripts/validate-plugins.mjs",
-    "check:docs": "node scripts/check-mirage-docs.mjs",
+    "check:docs": "bun scripts/check-mirage-docs.mjs",
     "check:yaml": "node scripts/check-github-yaml.mjs",
     "check:envs": "bun scripts/check-bun-envs.ts --scope all",
     "dagger:develop": "bun scripts/check-bun-envs.ts --guard-dagger-develop",
     "hooks:install": "git config core.hooksPath .githooks",
     "check": "bash scripts/check.sh",
     "test": "bash scripts/check.sh",
-    "check:repo": "bun scripts/check-bun-envs.ts --scope root && node scripts/validate-plugins.mjs && node scripts/check-mirage-docs.mjs && node scripts/check-github-yaml.mjs && node scripts/generate-mirage-harness-trees.mjs --check && bash scripts/check-node-tests.sh scripts/*.test.mjs",
-    "test:statechart": "bash scripts/check-node-tests.sh mirage/skills/*/scripts/test/*.test.ts",
-    "test:watch-pr": "bash scripts/check-bun-tests.sh mirage/skills/mirage-mode/scripts/watch-pr && bun run --cwd mirage/skills/mirage-mode/scripts typecheck",
+    "check:repo": "bun scripts/check-bun-envs.ts --scope root && node scripts/validate-plugins.mjs && bun scripts/check-mirage-docs.mjs --dagger-projection && node scripts/check-github-yaml.mjs && node scripts/generate-mirage-harness-trees.mjs --check && bun scripts/check-matrix.mjs --profile repo",
+    "test:statechart": "if [ \"${REQUIRE_NO_SKIPS:-0}\" = \"1\" ]; then bun scripts/check-matrix.mjs --profile statechart; else echo \"Compatibility run: optional formal-tool skips do not certify the strict lane\"; bash scripts/check-node-tests.sh mirage/skills/*/scripts/test/*.test.ts; fi",
+    "test:watch-pr": "bun scripts/check-matrix.mjs --profile watch-pr && bun run --cwd mirage/skills/mirage-mode/scripts typecheck",
     "test:python": "python3 -B scripts/check-python-tests.py",
-    "changelog": "git-cliff -o CHANGELOG.md"
+    "changelog": "git-cliff -o CHANGELOG.md",
+    "check:matrix": "bun scripts/check-matrix.mjs",
+    "check:evidence": "bun scripts/check-verification-evidence.mjs"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",

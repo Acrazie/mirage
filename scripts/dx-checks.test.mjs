@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -5,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { checkGithubYaml } from "./check-github-yaml.mjs";
-import { checkMirageDocs } from "./check-mirage-docs.mjs";
+
 import { walk } from "./generate-mirage-harness-trees.mjs";
 import { validatePlugins } from "./validate-plugins.mjs";
 
@@ -212,6 +213,15 @@ jobs:
   assert.ok(badJobRes.problems.some((p) => p.includes("jobs.validate must use dagger/dagger-for-github@")));
 });
 
+function docsResult(dir, allowDaggerProjection = false) {
+  const moduleUrl = new URL("./check-mirage-docs.mjs", import.meta.url).href;
+  const source = `import { checkMirageDocs } from ${JSON.stringify(moduleUrl)};
+    console.log(JSON.stringify(checkMirageDocs(process.argv[1], { allowDaggerProjection: process.argv[2] === "true" })))`;
+  const result = spawnSync("bun", ["--eval", source, dir, String(allowDaggerProjection)], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout);
+}
+
 test("checkMirageDocs validates root docs, GitHub root anchors, package GitHub links, and tolerates mailto", (t) => {
   const dir = makeTempDir(t, "mirage-docs-");
   writeFiles(dir, {
@@ -220,7 +230,7 @@ test("checkMirageDocs validates root docs, GitHub root anchors, package GitHub l
     "mirage/README.md": `# Mirage\n\n[Root anchor](https://github.com/Acrazie/mirage#missing)\n[Pkg link](https://github.com/Acrazie/mirage/tree/main/mirage)\n[Bad docs file](https://github.com/Acrazie/mirage/blob/main/docs/nope.md)\n[Bad docs anchor](https://github.com/Acrazie/mirage/blob/main/docs/guide.md#missing)\n[Valid docs anchor](https://github.com/Acrazie/mirage/blob/main/docs/guide.md#present)\n`,
   });
 
-  const result = checkMirageDocs(dir);
+  const result = docsResult(dir);
   assert.ok(result.problems.some((p) => p.includes("README.md links to docs/missing.md: missing repository target")));
   assert.ok(result.problems.some((p) => p.includes("README.md links to docs/guide.md#nope: missing heading")));
   assert.ok(!result.problems.some((p) => p.includes("mailto:dev@example.com")));
@@ -229,6 +239,55 @@ test("checkMirageDocs validates root docs, GitHub root anchors, package GitHub l
   assert.ok(result.problems.some((p) => p.includes("https://github.com/Acrazie/mirage/blob/main/docs/nope.md: missing repository target")));
   assert.ok(result.problems.some((p) => p.includes("https://github.com/Acrazie/mirage/blob/main/docs/guide.md#missing: missing heading")));
   assert.ok(!result.problems.some((p) => p.includes("docs/guide.md#present")));
+});
+
+test("parsed links use heading slugs and exact historical or Dagger projection records", t => {
+  const dir = makeTempDir(t, "mirage-doc-projection-");
+  const source = "docs/specs/2026/12/2026-12-25-history.md";
+  const historic = "../../../../.dagger/yarn.lock";
+  const projection = "../../../../.dagger/package.json";
+  const file = `# A heading
+
+## Repeated
+
+## Repeated
+
+[valid][ref]
+
+[ref]: #repeated-1
+
+\`\`\`md
+[ignored](missing.md)
+\`\`\`
+
+[history](${historic})
+
+[projection](${projection})
+
+[broken](bogus.md)
+`;
+  writeFiles(dir, {
+    "mirage/README.md": "# Mirage\n",
+    [source]: file,
+    "docs/specs/2026/12/2026-12-25-current.md": `[unrecorded](${projection})
+`,
+    "scripts/documentation-link-context.json": JSON.stringify({
+      historical: [{ source, link: historic, target: ".dagger/yarn.lock", revision: "a".repeat(40), sha256: "b".repeat(64),
+        sourceSha256: createHash("sha256").update(file).digest("hex") }],
+      projection: [{ source, link: projection, target: ".dagger/package.json" }],
+    }),
+  });
+  const result = docsResult(dir, true);
+  assert.deepEqual(result.projected, [`${source} -> ${projection}`]);
+  assert.equal(result.problems.length, 2);
+  assert.ok(result.problems.some(value => value.includes("bogus.md")));
+  assert.ok(result.problems.some(value => value.includes("2026-12-25-current.md")));
+  assert.equal(docsResult(dir).problems.length, 4);
+  writeFiles(dir, { ".dagger/package.json": "{}" });
+  assert.equal(docsResult(dir).problems.length, 1);
+  writeFiles(dir, { [source]: file + "Changed historical source.\n" });
+  assert.ok(docsResult(dir).problems.some(value => value.includes("Unused or invalid documentation link exception")));
+
 });
 
 test("validatePlugins enforces strict SemVer 2.0.0 and version parity across source and manifests", (t) => {

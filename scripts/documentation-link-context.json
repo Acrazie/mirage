@@ -1,0 +1,39 @@
+{
+  "historical": [
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../.dagger/yarn.lock",
+      "target": ".dagger/yarn.lock",
+      "revision": "f280467f8ea41e64acca3ef9c0abcf7ec1f7a038",
+      "sha256": "baf388614b7c82bb9c2536762ea934f64dae93c6df427db509a9328c8c4c80ef",
+      "sourceSha256": "6b08d9558eca60a5ec74f32edae73124d438d173f0ab2094c20e039b77f3b4bf"
+    }
+  ],
+  "projection": [
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../.dagger/.gitignore",
+      "target": ".dagger/.gitignore"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../.dagger/package.json",
+      "target": ".dagger/package.json"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../.dagger/src/index.ts",
+      "target": ".dagger/src/index.ts"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../.dagger/tsconfig.json",
+      "target": ".dagger/tsconfig.json"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-plugin.md",
+      "link": "../../../../.dagger/src/index.ts",
+      "target": ".dagger/src/index.ts"
+    }
+  ]
+}

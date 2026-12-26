@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+root=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
+if [[ $# -eq 1 && "$1" == watch-pr && "$(pwd -P)" == "$root/mirage/skills/mirage-mode/scripts" ]]; then
+  exec bun "$root/scripts/check-matrix.mjs" --profile watch-pr
+fi
+
 output=""
 status=0
 output=$(NO_COLOR=1 bun test "$@" 2>&1) || status=$?

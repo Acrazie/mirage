@@ -50,6 +50,8 @@ bun run generate
 bash scripts/check.sh
 ```
 
+See the [repository verification scenarios](../tests/scenarios.md) for strict suite profiles, runtime provenance, and evidence checks.
+
 To regenerate the local Dagger TypeScript SDK without drifting tracked files, run:
 
 ```sh
