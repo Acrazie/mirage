@@ -5,6 +5,7 @@ import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { parse } from "yaml";
 import { checkGithubYaml } from "./check-github-yaml.mjs";
 
 import { walk } from "./generate-mirage-harness-trees.mjs";
@@ -12,25 +13,7 @@ import { validatePlugins } from "./validate-plugins.mjs";
 
 const REPO_ROOT = join(import.meta.dirname, "..");
 
-const VALID_WORKFLOW = `name: CI
-on:
-  pull_request:
-  push:
-    branches:
-      - main
-permissions: {}
-concurrency:
-  group: \${{ github.workflow }}-\${{ github.ref }}
-  cancel-in-progress: \${{ github.event_name == 'pull_request' }}
-jobs:
-  validate:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77
-`;
+const VALID_WORKFLOW = readFileSync(join(REPO_ROOT, ".github/workflows/ci.yml"), "utf8");
 
 function makeTempDir(t, prefix) {
   const dir = mkdtempSync(join(tmpdir(), prefix));
@@ -185,7 +168,7 @@ jobs:
   assert.ok(badWfRes.problems.some((p) => p.includes('on.push.branches must be ["main"]')));
   assert.ok(badWfRes.problems.some((p) => p.includes("concurrency.group must be a non-empty string")));
   assert.ok(badWfRes.problems.some((p) => p.includes("concurrency.cancel-in-progress must be")));
-  assert.ok(badWfRes.problems.some((p) => p.includes("jobs.validate must exist with steps")));
+  assert.ok(badWfRes.problems.some((p) => p.includes("expected amd64, arm64 and validate jobs")));
 
   const badValidateJobDir = makeTempDir(t, "mirage-yaml-bad-job-");
   writeFiles(badValidateJobDir, {
@@ -209,8 +192,28 @@ jobs:
 `,
   });
   const badJobRes = checkGithubYaml(badValidateJobDir);
-  assert.ok(badJobRes.problems.some((p) => p.includes('jobs.validate.permissions.contents must be "read"')));
-  assert.ok(badJobRes.problems.some((p) => p.includes("jobs.validate must use dagger/dagger-for-github@")));
+  assert.ok(badJobRes.problems.some((p) => p.includes("jobs.validate must always require both native lanes without permissions")));
+  assert.ok(badJobRes.problems.some((p) => p.includes("jobs.amd64 must be an unconditional native lane")));
+});
+
+test("AC-34: validate accepts only successful native receipts from this attempt", () => {
+  const script = parse(VALID_WORKFLOW).jobs.validate.steps[0].run;
+  const env = {
+    PATH: process.env.PATH,
+    GITHUB_REPOSITORY: "example/mirage", GITHUB_EVENT_NAME: "pull_request",
+    GITHUB_RUN_ID: "12", GITHUB_RUN_ATTEMPT: "2", GITHUB_SHA: "current",
+    AMD64_RESULT: "success", ARM64_RESULT: "success",
+    AMD64_RECEIPT: "amd64:example/mirage:pull_request:12:2:current",
+    ARM64_RECEIPT: "arm64:example/mirage:pull_request:12:2:current",
+  };
+  const evaluate = overrides => spawnSync("bash", ["-c", script], { env: { ...env, ...overrides } }).status;
+  assert.equal(evaluate({}), 0);
+  for (const defect of [
+    { AMD64_RESULT: "failure" }, { ARM64_RESULT: "skipped" },
+    { AMD64_RESULT: "cancelled", ARM64_RESULT: "cancelled" },
+    { ARM64_RECEIPT: "" }, { AMD64_RECEIPT: env.ARM64_RECEIPT },
+    { GITHUB_RUN_ATTEMPT: "3" }, { GITHUB_SHA: "newer" },
+  ]) assert.equal(evaluate(defect), 1, JSON.stringify(defect));
 });
 
 function docsResult(dir, allowDaggerProjection = false) {

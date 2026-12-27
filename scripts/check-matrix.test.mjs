@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
+import { retainEvidence } from "./ci-evidence-files.mjs";
 import { assessEvidence } from "./check-verification-evidence.mjs";
 import { assertCliResult, inspectRuntime, reconcileToolParity, sha256 } from "./check-tool-runtime.mjs";
 import { auditInventory, expectedSuites, reconcileSuites } from "./test-suite-inventory.mjs";
@@ -293,4 +294,66 @@ test("AC-15: only genuinely unavailable optional observations can be waived", t 
     writeDecision(unevaluable.evidenceRoot, unevaluable.authority.decisions[0]);
     assert.match(assessEvidence({ ...unevaluable, now: "2026-02-01T00:00:00Z" }).issues.join(" "), /unevaluable/);
   }
+});
+
+test("AC-34: Python producer challenges are checked separately from digests and exit status", t => {
+  const dir = scratch(t);
+  const slot = join(dir, "slot");
+  const source = "suite.py";
+  mkdirSync(slot);
+  writeFileSync(join(dir, source), "pass\n");
+  const plan = { run: "fixed-current-attempt", platform: "linux-arm64" };
+  const identity = { ...plan, suite: source, challenge: "a".repeat(64) };
+  const executable = "/usr/local/bin/python3.14";
+  const launch = { identity, argv: [executable, "-B", "scripts/check-python-tests.py", "--source", source,
+    "--evidence-dir", "/evidence/1", "--execution", JSON.stringify(identity)], started: 100,
+    runtime: { executable, version: "3.14.1", sha256: "f".repeat(64), platform: plan.platform },
+    sourceSha256: sha256("pass\n") };
+  writeFileSync(join(slot, "launch.json"), JSON.stringify(launch));
+  const program = `import { pythonSlot } from ${JSON.stringify(new URL("./check-python-evidence.mjs", import.meta.url).href)};
+    const { dir, slot, source, plan } = await Bun.stdin.json();
+    try { console.log(JSON.stringify(pythonSlot(dir, slot, source, plan, 1))); }
+    catch (error) { console.error(error.message); process.exitCode = 1; }`;
+  function attempt({ xmlChallenge = identity.challenge, eventChallenge = identity.challenge, exitCode = 0, corrupt = false } = {}) {
+    const xmlIdentity = JSON.stringify({ ...identity, challenge: xmlChallenge }).replaceAll('"', "&quot;");
+    const xml = `<testsuite execution="${xmlIdentity}"><testcase name="passes" file="${source}"/></testsuite>`;
+    const events = JSON.stringify({ execution: { ...identity, challenge: eventChallenge }, completed: true,
+      cases: [{ name: "passes", status: "pass" }] });
+    const files = { "report.xml": xml, "events.json": events, "stdout.log": "", "stderr.log": "" };
+    const digests = Object.fromEntries(Object.entries(files).map(([name, value]) => [name, sha256(value)]));
+    for (const [name, value] of Object.entries(files)) writeFileSync(join(slot, name), value);
+    if (corrupt) writeFileSync(join(slot, "report.xml"), xml + "\n");
+    writeFileSync(join(slot, "process.json"), JSON.stringify({ ...launch, finished: 200, signal: null,
+      exitCode, timedOut: false, digests }));
+    return spawnSync("bun", ["-e", program], { input: JSON.stringify({ dir, slot, source, plan }), encoding: "utf8" });
+  }
+  const clean = attempt();
+  assert.equal(clean.status, 0, clean.stderr);
+  assert.equal(JSON.parse(clean.stdout).cases, 1);
+  for (const [changes, diagnostic] of [
+    [{ xmlChallenge: "b".repeat(64) }, /XML producer execution-binding mismatch: challenge/u],
+    [{ eventChallenge: "b".repeat(64) }, /Native event producer execution-binding mismatch: challenge/u],
+    [{ corrupt: true }, /raw digest mismatch: report.xml/u],
+    [{ exitCode: 2 }, /process outcome mismatch/u],
+  ]) {
+    const result = attempt(changes);
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, diagnostic);
+  }
+});
+
+test("AC-34: evidence upload only receives bounded regular proof paths", t => {
+  const dir = scratch(t);
+  const raw = join(dir, "raw");
+  mkdirSync(join(raw, "python", "1"), { recursive: true });
+  writeFileSync(join(dir, "unrelated"), "dummy bytes");
+  writeFileSync(join(raw, "projection.json"), "{}");
+  writeFileSync(join(raw, "python", "1", "unexpected.txt"), "not evidence");
+  const clean = join(dir, "clean");
+  retainEvidence(raw, clean);
+  assert.equal(readFileSync(join(clean, "projection.json"), "utf8"), "{}");
+  assert.throws(() => readFileSync(join(clean, "python", "1", "unexpected.txt")), /ENOENT/u);
+  symlinkSync(join(dir, "unrelated"), join(raw, "python", "1", "report.xml"));
+  assert.throws(() => retainEvidence(raw, join(dir, "rejected")), /Unsafe evidence file: python\/1\/report\.xml/u);
+  assert.throws(() => readFileSync(join(dir, "rejected", "python", "1", "report.xml")), /ENOENT/u);
 });
