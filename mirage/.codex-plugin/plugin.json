@@ -3,6 +3,8 @@
   "version": "2.0.0",
   "description": "Plan, build, review, and deliver software with independent checks and explicit human approval.",
   "interface": {
-    "displayName": "Mirage"
+    "displayName": "Mirage",
+    "logo": "./assets/logo.png",
+    "composerIcon": "./assets/logo.png"
   }
 }

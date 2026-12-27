@@ -14,7 +14,7 @@ This guide covers prerequisites, repository layout during the Mirage 2.0.0 migra
 
 ## Repository Layout
 
-- `mirage/`: Mirage 2.0.0 single-source plugin (24 functional files, 4 native manifests, `README.md`, `LICENSE`).
+- `mirage/`: Mirage 2.0.0 single-source plugin (24 functional files, 4 native manifests, `assets/logo.png`, `README.md`, `LICENSE`).
 - `.claude-plugin/`, `.cursor-plugin/`, `.agents/plugins/`: Root marketplace manifests pointing directly to `mirage`.
 - `docs/`: Active 10-page Mirage 2.0.0 documentation, `docs/diagrams/v2/`, and versioned specifications under `docs/specs/YYYY/MM/`.
 - `scripts/`: Validators, JUnit/event test runners, `test-suite-inventory.json`, `documentation-link-context.json`, and `*.test.mjs` suites.

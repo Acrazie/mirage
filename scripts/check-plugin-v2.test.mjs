@@ -88,7 +88,7 @@ const MANIFESTS = {
   claude: ".claude-plugin/plugin.json",
   codex: ".codex-plugin/plugin.json",
 };
-const EXPECTED_FILES = [...FUNCTIONAL_FILES, ...Object.values(MANIFESTS), "LICENSE", "README.md"].sort();
+const EXPECTED_FILES = [...FUNCTIONAL_FILES, ...Object.values(MANIFESTS), "LICENSE", "README.md", "assets/logo.png"].sort();
 const readJson = path => JSON.parse(readFileSync(path, "utf8"));
 
 function validateRegistry(mode, errors) {

@@ -41,7 +41,7 @@ test("AC-27.1: single-source mirage/ cutover complete with zero v1 generator, ha
   assert.equal(rootDiagrams.length, 0, "Legacy v1 SVGs under docs/diagrams/*.svg must be removed");
 
   const mirageFiles = walkFiles(path.join(REPO_ROOT, "mirage"));
-  assert.equal(mirageFiles.length, 30, `Expected strictly 30 files in mirage/, got ${mirageFiles.length}`);
+  assert.equal(mirageFiles.length, 31, `Expected strictly 31 files in mirage/, got ${mirageFiles.length}`);
   assert.equal(
     mirageFiles.some((f) => /(?:^|\/)(package\.json|bun\.lock|yarn\.lock|package-lock\.json|pnpm-lock\.yaml|tsconfig\.json)$/.test(f)),
     false,
