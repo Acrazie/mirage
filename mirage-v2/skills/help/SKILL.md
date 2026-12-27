@@ -40,7 +40,7 @@ Mirage 2.0.0 exposes strictly three public commands. All three require explicit 
 Mirage 2.0.0 replaces the 59 v1 public skills with `mode`, `setup`, and `help` and does **not** reintroduce the 56 removed or merged commands as aliases.
 
 - **Kept (3 public entries, renamed):** `mirage-mode` → `mode`, `setup-mirage` → `setup`, `mirage-help` → `help`.
-- **Merged into internal `Mode` procedures and references (16 commands + 24 principles, no standalone commands):**
+- **Merged into internal `Mode` procedures and references (42 skills: 18 commands + 24 principles, no standalone commands):**
   - `how`, `why`, `teach` → `Investigation`
   - `architect`, `blast-radius`, `reframe`, `sharpen`, `in-your-own-words` → `Design` and `Architecture`
   - `tdd`, `typescript-best-practices`, `no-comments` → `Development` and `Engineering`
@@ -50,7 +50,7 @@ Mirage 2.0.0 replaces the 59 v1 public skills with `mode`, `setup`, and `help` a
   - `create-verification-skill`, `maintain-verification-skill` → `project-verification`
   - All 24 `principle-*` skills → embedded in behavior, procedures, and checks without default citation
   - Playbooks `babysit`, `shipping`, `opening-a-pr` → `Delivery`; `bug-fix`, `runtime-forensics`, `trace-forensics` → `Debugging`; `multi-phase-plan` → `Planning`; `visual-parity` → `visual-verification`; `prototype` → `Prototyping`
-- **Retired (16 commands and legacy mechanisms removed, not aliased):** `swarm`, `arena`, `interrogate`, `figure-it-out`, `autonomous-run`, `autopilot-full`, `autopilot-stack`, `/loop` overnight runs, `show-me-your-work`, `statechart`, `create-formal-verification-skill`, `maintain-formal-verification-skill`, `ketchup-video`, `bro`, `automate-me`, `reflect`, `correct`, `no-prose`, per-role model budgets and panels, automatic merging, Origin CLI integrations, and persistent project managers.
+- **Retired (14 v1 skill directories plus legacy playbooks and mechanisms removed, not aliased):** `swarm`, `arena`, `interrogate`, `figure-it-out`, `show-me-your-work`, `statechart`, `create-formal-verification-skill`, `maintain-formal-verification-skill`, `ketchup-video`, `bro`, `automate-me`, `reflect`, `correct`, `no-prose`, plus legacy playbooks/mechanisms `autonomous-run`, `autopilot-full`, `autopilot-stack`, `/loop` overnight runs, per-role model budgets and panels, automatic merging, Origin CLI integrations, and persistent project managers.
 
 **Preserved boundaries.** The Git remote named `origin` remains usable, and existing user-owned formal verification assets remain untouched.
 

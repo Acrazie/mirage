@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 270" role="img" aria-label="Mirage 2.0.0 Overview">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="880" height="270" rx="14" fill="#020617"/>
+  <text x="28" y="36" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700">Mirage 2.0.0 Overview</text>
+  <text x="28" y="58" fill="#94a3b8" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13">Single-source plugin: 3 public entries, 8 internal procedures, 2 independent roles, 2 ESM tools</text>
+  
+  <rect x="28" y="82" width="189" height="122" rx="10" fill="#162033" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="42" y="110" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">1. Public Entries</text>
+  <text x="42" y="138" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">mode (workflow)</text><text x="42" y="156" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">setup (read-only/cleanup)</text><text x="42" y="174" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">help (offline guide)</text><line x1="221" y1="143" x2="233" y2="143" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="239" y="82" width="189" height="122" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="253" y="110" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">2. Internal Procedures</text>
+  <text x="253" y="138" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Investigation &amp; Design</text><text x="253" y="156" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Development &amp; Debug</text><text x="253" y="174" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Verification &amp; Delivery</text><line x1="432" y1="143" x2="444" y2="143" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="450" y="82" width="189" height="122" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="464" y="110" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">3. Independent Roles</text>
+  <text x="464" y="138" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Reviewer (frozen spec)</text><text x="464" y="156" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Verifier (fresh proof)</text><text x="464" y="174" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Zero workers / swarms</text><line x1="643" y1="143" x2="655" y2="143" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="661" y="82" width="189" height="122" rx="10" fill="#162033" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="675" y="110" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">4. Local ESM Tools</text>
+  <text x="675" y="138" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">spec-integrity.mjs</text><text x="675" y="156" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">watch-pr.mjs</text><text x="675" y="174" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Zero dependencies</text>
+  <text x="28" y="242" fill="#94a3b8" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Read-only requests stay read-only; every product change waits for human spec approval and implementation go.</text>
+</svg>
