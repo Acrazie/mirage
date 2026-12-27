@@ -11,9 +11,6 @@
   "include": ["scripts/check-bun-envs.ts"],
   "exclude": [
     "node_modules",
-    ".dagger",
-    "harness/mirage",
-    "mirage/skills/*/scripts",
-    "scripts/verify-queue-completion.ts"
+    ".dagger"
   ]
 }

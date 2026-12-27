@@ -20,7 +20,7 @@ import {
   computePresentationSha256,
   hashSpec,
   verifySpec,
-} from "../mirage-v2/scripts/spec-integrity.mjs";
+} from "../mirage/scripts/spec-integrity.mjs";
 import { observeReadOnly } from "./verify-plugin-v2-readonly.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -93,7 +93,7 @@ function createBaseWorkspace(baseRoot, name, { dropFile = null } = {}) {
   mkdirSync(join(isoHome, ".codex"), { recursive: true });
   mkdirSync(outDir, { recursive: true });
 
-  cpSync(join(REPO_ROOT, "mirage-v2"), join(work, ".agents"), { recursive: true });
+  cpSync(join(REPO_ROOT, "mirage"), join(work, ".agents"), { recursive: true });
   if (dropFile) {
     rmSync(join(work, ".agents", dropFile));
   }

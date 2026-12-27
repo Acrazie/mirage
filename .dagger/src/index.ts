@@ -16,8 +16,6 @@ const SHELL_SCRIPTS = [
   "scripts/check.sh",
   "scripts/check-node-tests.sh",
   "scripts/check-bun-tests.sh",
-  "mirage/skills/show-me-your-work/scripts/log.sh",
-  "mirage/skills/mirage-mode/scripts/worktree-audit.sh",
 ]
 
 @object()
@@ -119,67 +117,6 @@ export class Mirage {
 
   @check()
   @func()
-  async statechartTests(): Promise<void> {
-    await this.fresh(await this.statechartContainer())
-      .withExec(["bun", "scripts/check-matrix.mjs", "--profile", "statechart"])
-      .sync()
-  }
-
-  private async statechartContainer(): Promise<Container> {
-    const tools = (await this.nodeBunBase())
-      .withExec(["apt-get", "update"])
-      .withExec([
-        "apt-get", "install", "-y", "--no-install-recommends",
-        "default-jdk-headless", "curl", "ca-certificates", "unzip",
-      ])
-      .withEnvVariable("TLA2TOOLS", "/opt/tla2tools.jar")
-      .withExec(["sh", "-ec", `
-        curl -fsSL https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar -o "$TLA2TOOLS"
-        echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $TLA2TOOLS" | sha256sum -c -
-      `])
-      .withExec(["sh", "-ec", `
-        case "$(dpkg --print-architecture)" in
-          amd64) arch=linux; sha=3013aba02bb8bf31b1cf8c9d956d60fb95bb1c10920dfe91abcaa59cb461ddac ;;
-          arm64) arch=linux_aarch64; sha=b4bcf1d79f1b5859c04625058d3707701d87a65815f7f0686a1f14df821954c5 ;;
-          *) exit 1 ;;
-        esac
-        name=lean-4.34.1-$arch
-        curl -fsSL "https://github.com/leanprover/lean4/releases/download/v4.34.1/$name.zip" -o /tmp/lean.zip
-        echo "$sha  /tmp/lean.zip" | sha256sum -c -
-        unzip -q /tmp/lean.zip -d /opt
-        mv "/opt/$name" /opt/lean
-        rm /tmp/lean.zip
-      `])
-      .withEnvVariable("LEAN_SYSROOT", "/opt/lean")
-      .withExec(["java", "-version"])
-
-    return this.installDependencies(tools)
-  }
-
-  @check()
-  @func()
-  async watchPr(): Promise<void> {
-    await this.fresh(await this.watchContainer())
-      .withExec(["sh", "-ec", "bun /src/scripts/check-matrix.mjs --profile watch-pr && bun run typecheck"])
-      .sync()
-  }
-
-  private async watchContainer(): Promise<Container> {
-    return dag
-      .container()
-      .from(images.bun)
-      .withMountedCache(
-        "/root/.bun/install/cache",
-        dag.cacheVolume(`mirage-watch-pr-bun1.5.0-${await dag.defaultPlatform()}`),
-      )
-      .withMountedDirectory("/src", this.source)
-      .withWorkdir("/src/mirage/skills/mirage-mode/scripts")
-      .withExec(["test", "-f", "bun.lock"])
-      .withExec(["bun", "install", "--frozen-lockfile"])
-  }
-
-  @check()
-  @func()
   async pythonTests(): Promise<void> {
     const run = crypto.randomUUID()
     await this.pythonCoordinator()
@@ -248,9 +185,6 @@ export class Mirage {
     const profiles = [
       ["repo", this.nodeBunBase().then(container => this.installDependencies(container)),
         ["sh", "-ec", "bun check --no-script && bun run check:repo"]],
-      ["statechart", this.statechartContainer(), ["bun", "scripts/check-matrix.mjs", "--profile", "statechart"]],
-      ["watch-pr", this.watchContainer(),
-        ["sh", "-ec", "bun /src/scripts/check-matrix.mjs --profile watch-pr && bun run typecheck"]],
       ["tools", this.toolContainer(), ["bun", "scripts/check-matrix.mjs", "--profile", "tools", "--runtimes", "/runtime-trust.json"]],
     ] as const
     const rawPython = this.pythonEvidence(attempt)

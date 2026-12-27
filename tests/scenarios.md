@@ -8,10 +8,8 @@ Use the approved revision and [suite inventory](../scripts/test-suite-inventory.
 | --- | --- | --- |
 | Repository | `bun run check:repo` | Existing static checks plus one fresh JUnit report and event stream per repository suite under Node 26. The reduced Dagger projection reports exact excluded link targets. |
 | Full checkout documentation | `bun run check:docs` | Bun-parsed links and GitHub-style heading anchors, including specifications and the staged package. Only recorded historical targets can be absent. |
-| Tools | `bun run check:matrix --profile tools --runtimes /absolute/path/runtime-trust.json --revision <commit>` | Both staged tools in each verified engine, exact case outcomes and fake GitHub CLI requests. |
-| Legacy Statechart | `REQUIRE_NO_SKIPS=1 bun run test:statechart` | Exact suite inventory under Node 26. TLC and Lean are required in the strict lane. The default local command reports compatibility results, with optional skips visible. |
-| Legacy Watch PR | `bun run test:watch-pr` | Strict Bun inspector events and JUnit, then legacy TypeScript validation. The existing Dagger launcher dispatches this same test lane from the legacy scripts directory. |
-| Codex role Python tests | `bun run check:matrix --profile python` | Strict unittest event and JUnit evidence, including the adapter outcome fixtures. The existing Python-only Dagger command also rejects non-passing outcomes. |
+| Tools | `bun run check:matrix --profile tools --runtimes /absolute/path/runtime-trust.json --revision <commit>` | Both Mirage 2.0.0 tools (`mirage/scripts/spec-integrity.mjs`, `mirage/scripts/watch-pr.mjs`) in each verified engine, exact case outcomes and fake GitHub CLI requests. |
+| Python runner tests | `bun run check:matrix --profile python` | Strict unittest event and JUnit evidence (`scripts/test_python_outcomes.py`). The Python-only Dagger command also rejects non-passing outcomes. |
 
 The platform is measured by the coordinator. `--platform linux-arm64` or `--platform linux-x64` can assert an expected runner platform. Use `--node /absolute/path/node` or `--python /absolute/path/python3` where the default explicit command does not resolve to the intended runtime. The runner checks the actual runtime identity. A switch between matching architecture names alone does not provide execution evidence.
 
@@ -42,7 +40,7 @@ The expectations file is supplied independently from the approved criterion plan
 
 | Control | Run or rehearsal | Expected result and evidence |
 | --- | --- | --- |
-| Metadata-only Labels (`AC-35`) | `scripts/check-github-yaml.mjs` and `scripts/dx-checks.test.mjs` | Strictly `ci.yml` and `labels.yml` exist under `.github/workflows/`. `labels.yml` runs on `ubuntu-24.04` with `permissions: {}`, zero `actions/checkout`, zero shell `run:` steps, zero `contents: write`, pinned Labeler 7.0.0 and `github-script`, and `mirage-v2/**` in `.github/labeler.yml`. |
+| Metadata-only Labels (`AC-35`) | `scripts/check-github-yaml.mjs` and `scripts/dx-checks.test.mjs` | Strictly `ci.yml` and `labels.yml` exist under `.github/workflows/`. `labels.yml` runs on `ubuntu-24.04` with `permissions: {}`, zero `actions/checkout`, zero shell `run:` steps, zero `contents: write`, pinned Labeler 7.0.0 and `github-script`, and `mirage/**` (without retired `mirage-v2/**`) in `.github/labeler.yml`. |
 | Historical link preservation | `scripts/check-mirage-docs.mjs` and `scripts/documentation-link-context.json` | Recorded historical `automerge.yml` links pass while an unrelated newly broken workflow link still fails. |
 | Proposal-only Renovate (`AC-36`) | `scripts/check-automation-policy.mjs` and controlled-clock tests in `scripts/dx-checks.test.mjs` | `platformAutomerge: false`, `automerge: false` everywhere (including `vulnerabilityAlerts` and `lockFileMaintenance`), 7 exact groups, Monday `<08:00` Europe/Paris (CET and CEST), 3-day age, 3 concurrent / 2 hourly caps, security alert bypassing schedule/age/caps below 3 days without automerge, major approval tied to exact dependency and version, and fork-only actor enforcement. |
 | Auto-merge neutralization (`AC-36`) | `evaluateAutomationPreflight` in `scripts/dx-checks.test.mjs` | Armed `autoMergeRequest`, active `mergeQueueEntry`, `automerge` label, active `automerge.yml`, rearming workflow, `CLEAN` direct-merge, and failed-enable fallback each block until owner authorization, neutralization, and fresh recheck confirm zero active merge paths. |
@@ -50,7 +48,7 @@ The expectations file is supplied independently from the approved criterion plan
 
 ## 11B migration scenarios (`MIG-01` to `MIG-23`)
 
-All 23 migration, cleanup, in-flight preservation, and rollback scenarios (`AC-40`, `AC-41`, `AC-42.2`, `AC-43`, `AC-44`, and the Lot 01 global minor reserve) are verified deterministically in `scripts/check-migration-v2.test.mjs` (invoking real `mirage-v2/scripts/spec-integrity.mjs`, `mirage-v2/scripts/watch-pr.mjs`, and `scripts/verify-plugin-v2-readonly.mjs`), paired with non-CI live Codex CLI proofs in `scripts/verify-migration-v2-live.mjs` inside disposable `/private/tmp/` `CODEX_HOME` profiles.
+All 23 migration, cleanup, in-flight preservation, and rollback scenarios (`AC-40`, `AC-41`, `AC-42.2`, `AC-43`, `AC-44`, and the Lot 01 global minor reserve) are verified deterministically in `scripts/check-migration-v2.test.mjs` (invoking real `mirage/scripts/spec-integrity.mjs`, `mirage/scripts/watch-pr.mjs`, and `scripts/verify-plugin-v2-readonly.mjs`), paired with non-CI live Codex CLI proofs in `scripts/verify-migration-v2-live.mjs` inside disposable `/private/tmp/` `CODEX_HOME` profiles.
 
 ### Scenario Definitions and Expected Outcomes
 

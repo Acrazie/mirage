@@ -180,8 +180,8 @@ export function evaluateVerificationReport(report, expected) {
 
 function withTempPackage(fn) {
   const base = mkdtempSync(join(realpathSync(tmpdir()), "mirage-roles-v2-"));
-  const pkg = join(base, "mirage-v2");
-  cpSync(join(REPO_ROOT, "mirage-v2"), pkg, { recursive: true });
+  const pkg = join(base, "mirage");
+  cpSync(join(REPO_ROOT, "mirage"), pkg, { recursive: true });
   try {
     return fn(pkg);
   } finally {
@@ -190,7 +190,7 @@ function withTempPackage(fn) {
 }
 
 test("AC-07.1 / AC-13.1 / AC-14.1: shipped role and template documents pass all structural contracts", () => {
-  assert.deepEqual(validateRoleDocuments(join(REPO_ROOT, "mirage-v2")), []);
+  assert.deepEqual(validateRoleDocuments(join(REPO_ROOT, "mirage")), []);
 });
 
 test("AC-07.1 / AC-13.1 / AC-14.1: mutating shipped reviewer.md, verifier.md, and pull-request-template.md fails non-zero", () => {

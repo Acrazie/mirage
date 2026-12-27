@@ -6,11 +6,11 @@
   "plugins": [
     {
       "name": "mirage",
-      "source": "./harness/mirage/claude-code",
-      "description": "Plan, delegate and verify software changes with host-specific skills and review workflows."
+      "source": "./mirage",
+      "description": "Single-source workflow plugin with spec-gated changes, independent review, and independent verification."
     }
   ],
   "metadata": {
-    "description": "Mirage for Claude Code."
+    "description": "Mirage 2.0.0 for Claude Code."
   }
 }

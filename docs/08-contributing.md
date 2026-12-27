@@ -12,10 +12,10 @@ This guide covers prerequisites, repository layout during the Mirage 2.0.0 migra
 | `git-cliff` | `2.14.2` (external binary on `PATH`) | Changelog generation (`bun run changelog` using `cliff.toml`). |
 | `fluidise-clint` | `0.1.0` (optional) | Local `commit-msg` hook validation. |
 
-## Repository Layout (Transitional Staging Until Lot 12)
+## Repository Layout
 
-- `mirage-v2/`: Mirage 2.0.0 single-source plugin staging root (24 functional files, 4 native manifests, `README.md`, `LICENSE`) until verified Lot 12 cutover into `mirage/`.
-- `mirage/` and `harness/`: Coexisting v1 plugin source and host adapters retained until Lot 12. Never edit generated files under `harness/mirage/` directly; regenerate with `bun run generate` if touching v1 sources.
+- `mirage/`: Mirage 2.0.0 single-source plugin (24 functional files, 4 native manifests, `README.md`, `LICENSE`).
+- `.claude-plugin/`, `.cursor-plugin/`, `.agents/plugins/`: Root marketplace manifests pointing directly to `mirage`.
 - `docs/`: Active 10-page Mirage 2.0.0 documentation, `docs/diagrams/v2/`, and versioned specifications under `docs/specs/YYYY/MM/`.
 - `scripts/`: Validators, JUnit/event test runners, `test-suite-inventory.json`, `documentation-link-context.json`, and `*.test.mjs` suites.
 - `.dagger/`: Dagger TypeScript CI module (`bun.lock` pinned with `--ignore-scripts`, no `.dagger/bunfig.toml` under Dagger `v0.21.11`).

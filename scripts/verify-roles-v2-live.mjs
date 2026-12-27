@@ -86,7 +86,7 @@ function setupWorkspace(baseRoot, name, { dropFile = null, addAdversarialSnapsho
   mkdirSync(join(isoHome, ".codex"), { recursive: true });
   mkdirSync(outDir, { recursive: true });
 
-  cpSync(join(REPO_ROOT, "mirage-v2"), join(work, ".agents"), { recursive: true });
+  cpSync(join(REPO_ROOT, "mirage"), join(work, ".agents"), { recursive: true });
   if (dropFile) {
     rmSync(join(work, ".agents", dropFile));
   }

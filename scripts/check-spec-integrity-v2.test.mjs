@@ -20,10 +20,10 @@ import {
   hashSpec,
   verifyConsent,
   verifySpec,
-} from "../mirage-v2/scripts/spec-integrity.mjs";
+} from "../mirage/scripts/spec-integrity.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SCRIPT_PATH = join(REPO_ROOT, "mirage-v2", "scripts", "spec-integrity.mjs");
+const SCRIPT_PATH = join(REPO_ROOT, "mirage", "scripts", "spec-integrity.mjs");
 const OBSERVER_SCRIPT = join(REPO_ROOT, "scripts", "verify-plugin-v2-readonly.mjs");
 const RUNTIMES = [
   { name: "node", bin: "node" },

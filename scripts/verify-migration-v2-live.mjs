@@ -35,7 +35,7 @@ function seedCodexHome(codexHome, { v2 = true, v1 = false, duplicate = false, ho
   const skillsDir = path.join(codexHome, "skills");
   fs.mkdirSync(skillsDir, { recursive: true });
   if (v2) {
-    copyTree(path.join(REPO_ROOT, "mirage-v2", "skills"), skillsDir);
+    copyTree(path.join(REPO_ROOT, "mirage", "skills"), skillsDir);
   }
   if (v1) {
     const v1Help = path.join(REPO_ROOT, "mirage", "skills", "mirage-help");
@@ -48,7 +48,7 @@ function seedCodexHome(codexHome, { v2 = true, v1 = false, duplicate = false, ho
     fs.writeFileSync(path.join(codexHome, "agents", "mirage-worker.toml"), "# legacy v1 agent\n");
   }
   const providers = [];
-  if (v2) providers.push({ name: "mirage", owner: "Acrazie/mirage", version: "2.0.0", active: true, source: "mirage-v2" });
+  if (v2) providers.push({ name: "mirage", owner: "Acrazie/mirage", version: "2.0.0", active: true, source: "mirage" });
   if (v1 || duplicate) providers.push({ name: "mirage", owner: "Acrazie/mirage", version: "1.0.0", active: duplicate || !v2, source: "mirage-v1" });
   if (homonym) providers.push({ name: "mirage", owner: "third-party/mirage", version: "0.9.0", active: true, source: "third-party" });
   fs.writeFileSync(path.join(codexHome, "mirage-providers.json"), JSON.stringify({ providers }, null, 2));

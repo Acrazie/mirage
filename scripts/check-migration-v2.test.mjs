@@ -6,12 +6,12 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { assessTransition, runCli as runWatchPr } from "../mirage-v2/scripts/watch-pr.mjs";
+import { assessTransition, runCli as runWatchPr } from "../mirage/scripts/watch-pr.mjs";
 import { delivery, depend, hazard, pullRequest, repo } from "./verify-watch-pr-v2-live.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OBSERVER_SCRIPT = path.join(REPO_ROOT, "scripts", "verify-plugin-v2-readonly.mjs");
-const SPEC_INTEGRITY_SCRIPT = path.join(REPO_ROOT, "mirage-v2", "scripts", "spec-integrity.mjs");
+const SPEC_INTEGRITY_SCRIPT = path.join(REPO_ROOT, "mirage", "scripts", "spec-integrity.mjs");
 
 function makeTmp(prefix) {
   return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));

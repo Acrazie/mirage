@@ -5,11 +5,11 @@ import { linkSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assessTransition, assertReadOnlyGh, runCli } from "../mirage-v2/scripts/watch-pr.mjs";
+import { assessTransition, assertReadOnlyGh, runCli } from "../mirage/scripts/watch-pr.mjs";
 import { base, check, commit, connection, delivery, depend, hazard, head, installFakeGh, pullRequest, repo } from "./verify-watch-pr-v2-live.mjs";
 
 const observerUrl = new URL("./verify-plugin-v2-readonly.mjs", import.meta.url).href;
-const script = fileURLToPath(new URL("../mirage-v2/scripts/watch-pr.mjs", import.meta.url));
+const script = fileURLToPath(new URL("../mirage/scripts/watch-pr.mjs", import.meta.url));
 const inspectArgs = ["inspect", "--repo", repo, "--pr", "101"];
 const mergedFields = { state: "MERGED", mergedAt: "2026-12-25T00:00:00Z", mergeCommit: { oid: commit } };
 const pending = { ...check(null), status: "IN_PROGRESS" };

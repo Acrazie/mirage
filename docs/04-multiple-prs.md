@@ -19,9 +19,9 @@ Mirage 2.0.0 bundles a zero-dependency ESM monitor (`scripts/watch-pr.mjs`) with
 
 | Mode | Command | Behavior |
 | --- | --- | --- |
-| One-shot inspect | `node mirage-v2/scripts/watch-pr.mjs inspect --pr <N>` | Queries PR state, draft status, required checks, and auto-merge state via `gh` GraphQL; exits immediately with structured JSON. |
-| Bounded watch | `node mirage-v2/scripts/watch-pr.mjs watch --pr <N> --until checks\|ready\|merged --max-polls <K>` | Polls within explicit bounds until checks complete, PR is ready, or PR is merged, failing closed on missing/malformed `gh` output or timeout. |
-| Transition assessment | `node mirage-v2/scripts/watch-pr.mjs assess-transition --root <DIR> --target-pr <N>` | Evaluates local worktree/branch alignment, stack bases, and armed auto-merge/queue state before authorizing a transition. |
+| One-shot inspect | `node mirage/scripts/watch-pr.mjs inspect --pr <N>` | Queries PR state, draft status, required checks, and auto-merge state via `gh` GraphQL; exits immediately with structured JSON. |
+| Bounded watch | `node mirage/scripts/watch-pr.mjs watch --pr <N> --until checks\|ready\|merged --max-polls <K>` | Polls within explicit bounds until checks complete, PR is ready, or PR is merged, failing closed on missing/malformed `gh` output or timeout. |
+| Transition assessment | `node mirage/scripts/watch-pr.mjs assess-transition --root <DIR> --target-pr <N>` | Evaluates local worktree/branch alignment, stack bases, and armed auto-merge/queue state before authorizing a transition. |
 
 ## Human Authority Over Ready and Merge
 

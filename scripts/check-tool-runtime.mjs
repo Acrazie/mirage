@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative } from "node:path";
-import { assertReadOnlyGh } from "../mirage-v2/scripts/watch-pr.mjs";
+import { assertReadOnlyGh } from "../mirage/scripts/watch-pr.mjs";
 import { check, installFakeGh, pullRequest, repo } from "./verify-watch-pr-v2-live.mjs";
 
 export const expectedEngines = ["bun", "node24", "node26"];
@@ -167,7 +167,7 @@ export function runToolSuite(root, source, suppliedRuntime, dir, engine, expecte
   const installed = join(dir, "installed");
   mkdirSync(project);
   mkdirSync(home);
-  cpSync(join(root, "mirage-v2"), installed, { recursive: true });
+  cpSync(join(root, "mirage"), installed, { recursive: true });
   const files = [];
   for (const file of readdirSync(installed, { recursive: true, withFileTypes: true })) {
     requireProof(!file.isSymbolicLink() && !["package.json", "node_modules", "bun.lock", "bun.lockb",

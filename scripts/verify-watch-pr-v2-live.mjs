@@ -177,7 +177,7 @@ async function runCase(directory, scenario) {
   const transcript = join(directory, "codex.jsonl");
   const observerPath = join(directory, "readonly-report.json");
   mkdirSync(project, { recursive: true });
-  cpSync(join(root, "mirage-v2"), agentDir, { recursive: true });
+  cpSync(join(root, "mirage"), agentDir, { recursive: true });
   if (scenario.input) writeFileSync(join(project, "delivery.json"), JSON.stringify(scenario.input));
   installFakeGh(fakeBin, scenario.fixtures ?? {});
 

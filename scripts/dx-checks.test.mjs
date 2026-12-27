@@ -14,7 +14,6 @@ import {
   validateLinkedConsistency,
   validateRenovateConfig,
 } from "./check-automation-policy.mjs";
-import { walk } from "./generate-mirage-harness-trees.mjs";
 import { validatePlugins } from "./validate-plugins.mjs";
 
 const REPO_ROOT = join(import.meta.dirname, "..");
@@ -62,19 +61,6 @@ test("check-bun-tests.sh preserves cwd, rejects empty/skipped/failing tests, and
   const fail = run('import { test, expect } from "bun:test"; test("bad", () => { expect(1).toBe(2); });');
   assert.equal(fail.status, 1);
   assert.match(fail.stderr, /Bun tests failed/);
-});
-
-test("walk excludes node_modules and .DS_Store without touching harness/mirage", (t) => {
-  const dir = makeTempDir(t, "mirage-walk-");
-  writeFiles(dir, {
-    "a.txt": "ok",
-    "nested/b.txt": "ok",
-    ".DS_Store": "junk",
-    "node_modules/pkg/index.js": "junk",
-    "nested/node_modules/dep/index.js": "junk",
-  });
-  const found = walk(dir).map((p) => p.slice(dir.length + 1)).sort();
-  assert.deepEqual(found, ["a.txt", "nested/b.txt"]);
 });
 
 test("checkGithubYaml validates ci.yml and issue templates and detects all malformed cases", (t) => {
@@ -302,7 +288,7 @@ test("parsed links use heading slugs and exact historical or Dagger projection r
 
 });
 
-test("validatePlugins enforces strict SemVer 2.0.0 and version parity across source and manifests", (t) => {
+test("validatePlugins enforces strict SemVer 2.0.0 and version parity across single-source manifests", (t) => {
   const cloneRepo = () => {
     const dir = makeTempDir(t, "mirage-plugins-");
     for (const entry of [
@@ -312,7 +298,6 @@ test("validatePlugins enforces strict SemVer 2.0.0 and version parity across sou
       ".claude-plugin",
       ".agents",
       "mirage",
-      "harness/mirage",
     ]) {
       cpSync(join(REPO_ROOT, entry), join(dir, entry), {
         recursive: true,
@@ -335,27 +320,21 @@ test("validatePlugins enforces strict SemVer 2.0.0 and version parity across sou
   }
 
   const cursorDrift = cloneRepo();
-  setJsonVersion(join(cursorDrift, "mirage/.cursor-plugin/plugin.json"), "2.0.0");
-  assert.throws(() => validatePlugins(cursorDrift), /mirage: version mismatch/);
-
-  const generatedDrift = cloneRepo();
-  setJsonVersion(join(generatedDrift, "harness/mirage/antigravity/plugin.json"), "2.0.0");
-  assert.throws(() => validatePlugins(generatedDrift), /harness\/mirage\/antigravity: version mismatch/);
+  setJsonVersion(join(cursorDrift, "mirage/.cursor-plugin/plugin.json"), "9.9.9");
+  assert.throws(() => validatePlugins(cursorDrift), /cursor: version mismatch/);
 
   const dynamicVersion = cloneRepo();
   const nextVersion = "2.3.4-rc.1+build.5";
   for (const rel of [
     "mirage/plugin.json",
     "mirage/.cursor-plugin/plugin.json",
-    "harness/mirage/claude-code/plugin.json",
-    "harness/mirage/claude-code/.claude-plugin/plugin.json",
-    "harness/mirage/codex/.codex-plugin/plugin.json",
-    "harness/mirage/antigravity/plugin.json",
+    "mirage/.claude-plugin/plugin.json",
+    "mirage/.codex-plugin/plugin.json",
   ]) {
     setJsonVersion(join(dynamicVersion, rel), nextVersion);
   }
   const summary = validatePlugins(dynamicVersion);
-  assert.equal(summary.length, 4);
+  assert.equal(summary.length, 1);
 });
 
 test("commit-msg hook validates arguments, tools, config, stripspace pipeline, and exit codes in an isolated PATH", (t) => {
@@ -524,7 +503,7 @@ test("AC-35 (10B): validates metadata-only Labels workflow, rejects automerge/tr
     ["labels ubuntu-latest rejected", { ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW.replace("ubuntu-24.04", "ubuntu-latest") }, /ubuntu-24\.04/],
     ["labels contents:write rejected", { ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW.replace("contents: read", "contents: write") }, /contents: write/],
     ["labels checkout rejected", { ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW.replace("actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13", "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1") }, /checkout|Labeler 7\.0\.0/],
-    ["labeler missing mirage-v2", { ".github/labeler.yml": VALID_LABELER_CONFIG.replace("          - mirage-v2/**\n", "") }, /mirage-v2\/\*\*/],
+    ["labeler retired mirage-v2 rejected", { ".github/labeler.yml": VALID_LABELER_CONFIG.replace("- mirage/**", "- mirage/**\n          - mirage-v2/**") }, /mirage-v2\/\*\*/],
   ]) {
     const dir = makeTempDir(t, "mirage-10b-labels-bad-");
     writeFiles(dir, {
