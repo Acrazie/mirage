@@ -480,9 +480,11 @@ test("AC-25 / AC-29: distribution metadata, root marketplaces, and version parit
   assert.equal(validatePlugins(REPO_ROOT).length, 1);
   assert.deepEqual(readFileSync(join(root, "LICENSE")), readFileSync(join(REPO_ROOT, "LICENSE")));
   const manifests = Object.values(MANIFESTS).map(rel => readJson(join(root, rel)));
+  const expectedVersion = manifests[0].version;
+  assert.match(expectedVersion, /^2\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
   for (const manifest of manifests) {
     assert.equal(manifest.name, "mirage");
-    assert.equal(manifest.version, "2.0.0");
+    assert.equal(manifest.version, expectedVersion);
   }
   assert.equal(readJson(join(REPO_ROOT, ".claude-plugin/marketplace.json")).plugins[0].source, "./mirage");
   assert.equal(readJson(join(REPO_ROOT, ".cursor-plugin/marketplace.json")).plugins[0].source, "mirage");
