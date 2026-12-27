@@ -19,6 +19,14 @@ ci:
           - .githooks/**
           - dagger.json
           - scripts/**
+          - tests/**
+          - package.json
+          - bun.lock
+          - bunfig.toml
+          - tsconfig.json
+          - cliff.toml
+          - fluidise.toml
+          - .node-version
 
 documentation:
   - changed-files:

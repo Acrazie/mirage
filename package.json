@@ -18,7 +18,8 @@
     "test:python": "python3 -B scripts/check-python-tests.py",
     "changelog": "git-cliff -o CHANGELOG.md",
     "check:matrix": "bun scripts/check-matrix.mjs",
-    "check:evidence": "bun scripts/check-verification-evidence.mjs"
+    "check:evidence": "bun scripts/check-verification-evidence.mjs",
+    "check:pr": "node scripts/check-pr-ready.mjs"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",

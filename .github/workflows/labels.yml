@@ -1,17 +1,24 @@
 name: Labels
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
   issues:
     types: [opened]
 
 permissions: {}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.event.issue.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   label:
     name: label
-    if: github.event_name == 'pull_request_target'
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action != 'edited' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -26,10 +33,9 @@ jobs:
   assign-pr:
     name: assign-pr
     if: >-
-      github.event_name == 'pull_request_target' &&
-      github.event.action == 'opened' &&
-      github.event.pull_request.user.login == 'Acrazie' &&
-      github.event.pull_request.author_association == 'OWNER'
+      github.event_name == 'pull_request' &&
+      (github.event.action == 'opened' || github.event.action == 'reopened') &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -70,3 +76,28 @@ jobs:
               issue_number: issue.number,
               assignees: ["Acrazie"],
             });
+
+  pr-title:
+    name: pr-title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const ALLOWED_TYPES = ["feat", "fix", "docs", "style", "refactor", "perf", "test", "build", "ci", "chore", "revert", "security"];
+            const MAX_TITLE_LENGTH = 72;
+            const title = context.payload.pull_request?.title ?? "";
+            if (/^Merge\b/u.test(title) || /^Revert\s+".+"/u.test(title)) {
+              return;
+            }
+            if (title.length === 0 || title.length > MAX_TITLE_LENGTH) {
+              core.setFailed(`PR title must be 1..${MAX_TITLE_LENGTH} chars (got ${title.length}): ${title}`);
+              return;
+            }
+            const pattern = new RegExp(`^(?:${ALLOWED_TYPES.join("|")})(?:\\([a-z0-9][a-z0-9._/-]*\\))?!?: .+`, "u");
+            if (!pattern.test(title)) {
+              core.setFailed(`PR title must follow Conventional Commits (${ALLOWED_TYPES.join(", ")}): ${title}`);
+            }

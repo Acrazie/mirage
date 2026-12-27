@@ -8,7 +8,7 @@ Scope, changes and relevant tradeoffs:
 
 ## Verification
 
-Spec: [approved revision](URL) · Body SHA-256:
+Spec: [approved revision](URL) · Body SHA-256: · Manifest SHA-256:
 
 | Criterion | Check | Expected | Observed | Status | Revision tested | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
