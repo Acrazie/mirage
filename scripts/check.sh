@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+bun run check:envs
 bun run check:repo
-bun run test:statechart
-bun run test:watch-pr
+bun check --no-script
 bun run test:python

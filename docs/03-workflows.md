@@ -1,65 +1,44 @@
 # Workflows
 
-Use the entry command for your client and state the goal plus how to check it. Mirage routes your request to the matching playbook and invokes supporting skills as needed.
+Mirage `mode` classifies your request and loads only the internal procedures and on-demand references needed for the task.
 
-The examples below use `$mirage:<skill>` syntax. Use `/mirage:<skill>` in Claude Code. In Antigravity and Cursor, use `/<skill>` for shared names such as `/how`. For mode, help and setup, use the [client command table](02-first-task.md#command-syntax-by-client).
+![Mode routes requests to Investigation, Design, Development, Debugging, Verification, Catch Up, or Delivery.](diagrams/v2/routing.svg)
 
-[See how mode routes requests](06-how-mirage-works.md#route-a-request) or [browse all commands, principles and playbooks](07-reference.md).
+## Understanding a Codebase (Investigation)
 
-## Common tasks
+Use a plain question when you want analysis without edits:
 
-| Goal | Supporting skills | Example prompt |
-| --- | --- | --- |
-| Understand a subsystem | `how`, `why`, `teach`, `recall` | `$mirage:how How does job cancellation work in this repo?` |
-| Design before coding | `architect`, `arena`, `swarm`, `interrogate` | `$mirage:architect Settle the types and module boundary for the cache layer.` |
-| Build or fix behavior | `tdd`, `unslop`, `no-comments` | `$mirage:mode Export drops UTF-8 names. Reproduce with a test, then fix and verify.` |
-| Verify and ship | `benchmark-checklist`, `show-me-your-work` | `$mirage:mode Verify the CLI fix on a safe fixture and prepare a draft PR.` |
-| Pick the right skill | `help` (`mirage-help`) | `$mirage:help Which skill should I use to compare two designs?` |
+```text
+$mirage:mode Trace how configuration files are loaded and where validation errors are raised.
+```
 
-## Understand a codebase
+Mirage stays strictly read-only, cites real files and observed behavior, and distinguishes observed facts from inferences.
 
-Start with read-only skills before editing unfamiliar code.
+## Designing and Planning a Change (Design)
 
-- Use `how` for a walkthrough of a subsystem.
-- Use `why` to trace why a change exists from commits and PR history.
-- Use `teach` to combine `how` and `why` into one guided explanation.
-- Use `recall` to rebuild recent context from scoped history and project records.
+For non-trivial changes, Mirage drafts a specification before touching product code:
 
-## Design a change
+![Design inspects the base, authors the spec, runs independent read-only review, and waits for human go.](diagrams/v2/design.svg)
 
-Use design skills when a change crosses module boundaries or carries architectural risk.
+- **Clarifying questions:** Asked only when repository evidence cannot resolve a material product, spec, or architecture ambiguity.
+- **Cryptographic binding:** `spec-integrity.mjs` hashes the specification body and input manifest so post-approval drift is detected immediately.
+- **Independent review:** The `Reviewer` inspects a frozen read-only snapshot in a fresh context with zero parent history.
 
-- Use `architect` to settle caller usage, types, and module shape before writing code.
-- Use `arena` to compare parallel proposals for the same problem.
-- Use `swarm` to split independent slices across parallel workers and collect one report.
-- Use `interrogate` to stress-test a diff and keep only findings backed by a run.
+## Building and Debugging (Development & Debugging)
 
-## Build and clean
+Once you approve the specification and authorize implementation, Mirage applies the smallest complete change:
 
-Give the mode command a clear target and verification check.
+![Development confirms consent, reproduces first, enforces a 2-failure premise check, and runs local checks.](diagrams/v2/build.svg)
 
-- For bugs with a local test path, ask for `tdd` so the agent writes a failing test before the fix.
-- Before opening a PR, run `no-comments` to review comments in the diff and `unslop` to tighten prose and docs.
+- **Reproduce first:** When safe and practical, write or run a cheap local check that fails for the expected reason before applying the fix.
+- **2-failure premise check:** After two failed attempts on the same problem, Mirage stops patching symptoms, re-evaluates its root premise, and reports findings instead of looping blindly.
+- **No workers or swarms:** Work stays sequential and reviewable with zero autonomous background loops.
 
-## Verify and ship
+## Verifying and Catching Up (Verification & Catch Up)
 
-Mirage checks results against the real artifact instead of trusting a build alone.
-
-- For CLI or UI changes, run the real command or app flow on a safe fixture and record the output.
-- Use `benchmark-checklist` before reporting or acting on a measured speedup or regression.
-- Ask the mode command to prepare a PR or check PR status when your client has an authorized forge tool.
-
-## Host-specific limits
-
-Some features in the Cursor guide are Cursor-only. Codex, Claude Code, and Antigravity do not ship Cursor `/loop`, custom modes, Cursor Automations, or Bugbot setup. When a playbook step needs an unavailable Cursor feature, those clients skip it or stop if the step is required.
-
-Check your client's guide for exact tool mapping and limits:
-
-- [Mirage in Codex](../harness/mirage/codex/docs/harness/codex.md)
-- [Mirage in Claude Code](../harness/mirage/claude-code/docs/harness/claude-code.md)
-- [Mirage in Google Antigravity](../harness/mirage/antigravity/docs/harness/antigravity.md)
-- [The mirage guide](../mirage/docs/guide/README.md) for Cursor
+- **Verification:** Before delivery, a fresh `Verifier` checks every acceptance criterion against the clean commit and explicitly declares any `Unverified` host or external limit.
+- **Catch Up:** When resuming a branch or PR after an interruption, ask `$mirage:mode Catch up on this branch and its open PRs.` Mirage inspects git state, open PRs, and active checks without mutating files or arming merges.
 
 ---
 
-[← Previous](02-first-task.md) · [Index](README.md) · **Next →** [04. Configure Mirage](04-migration.md)
+[← Your first task](02-first-task.md) · [Index](README.md) · [Next: Multiple PRs →](04-multiple-prs.md)

@@ -1,0 +1,62 @@
+{
+  "sets": {
+    "repo": [
+      "scripts/check-bun-envs.test.mjs",
+      "scripts/check-cutover-v2.test.mjs",
+      "scripts/check-distribution-v2.test.mjs",
+      "scripts/check-docs-v2.test.mjs",
+      "scripts/check-matrix.test.mjs",
+      "scripts/check-migration-v2.test.mjs",
+      "scripts/check-plugin-v2.test.mjs",
+      "scripts/check-procedures-v2.test.mjs",
+      "scripts/check-roles-v2.test.mjs",
+      "scripts/check-spec-integrity-v2.test.mjs",
+      "scripts/check-suites.test.mjs",
+      "scripts/check-watch-pr-v2.test.mjs",
+      "scripts/dx-checks.test.mjs"
+    ],
+    "python": [
+      "scripts/test_python_outcomes.py"
+    ],
+    "tools": [
+      "mirage/scripts/spec-integrity.mjs",
+      "mirage/scripts/watch-pr.mjs"
+    ]
+  },
+  "platforms": {
+    "darwin-arm64": {
+      "repo": "repo",
+      "python": "python",
+      "tools": "tools"
+    },
+    "darwin-x64": {
+      "repo": "repo",
+      "python": "python",
+      "tools": "tools"
+    },
+    "linux-arm64": {
+      "repo": "repo",
+      "python": "python",
+      "tools": "tools"
+    },
+    "linux-x64": {
+      "repo": "repo",
+      "python": "python",
+      "tools": "tools"
+    }
+  },
+  "cliCases": {
+    "mirage/scripts/spec-integrity.mjs": [
+      "valid-spec",
+      "tampered-source",
+      "invalid-arguments"
+    ],
+    "mirage/scripts/watch-pr.mjs": [
+      "read-only-inspection",
+      "missing-gh",
+      "malformed-gh",
+      "invalid-arguments",
+      "bounded-failing-check"
+    ]
+  }
+}

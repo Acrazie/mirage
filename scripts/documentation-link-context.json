@@ -1,0 +1,423 @@
+{
+  "historical": [
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../.dagger/yarn.lock",
+      "target": ".dagger/yarn.lock",
+      "revision": "f280467f8ea41e64acca3ef9c0abcf7ec1f7a038",
+      "sha256": "baf388614b7c82bb9c2536762ea934f64dae93c6df427db509a9328c8c4c80ef",
+      "sourceSha256": "6b08d9558eca60a5ec74f32edae73124d438d173f0ab2094c20e039b77f3b4bf"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../.github/workflows/automerge.yml",
+      "target": ".github/workflows/automerge.yml",
+      "revision": "f280467f8ea41e64acca3ef9c0abcf7ec1f7a038",
+      "sha256": "9f20ca9e9ce28f2474d1672ab76d896880ed2b621bd5382890775fa43ae15a77",
+      "sourceSha256": "6b08d9558eca60a5ec74f32edae73124d438d173f0ab2094c20e039b77f3b4bf"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-plugin.md",
+      "link": "../../../../.github/workflows/automerge.yml",
+      "target": ".github/workflows/automerge.yml",
+      "revision": "65c023a86faf94f975d7ab934f552a7dcb21e227",
+      "sha256": "9f20ca9e9ce28f2474d1672ab76d896880ed2b621bd5382890775fa43ae15a77",
+      "sourceSha256": "c058cdc4b1584499face51c92048d8a94bdbddecfdd3d37a25a2c724b81304c4"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../05-contributing.md",
+      "target": "docs/05-contributing.md",
+      "revision": "b815ba91a7a9ed4d42c4a9f7776b8f30447a0ac7",
+      "sha256": "b0cfdc86b627bf190b446a97d916d7b7172d847e839d1c49b380713494db7935",
+      "sourceSha256": "6b08d9558eca60a5ec74f32edae73124d438d173f0ab2094c20e039b77f3b4bf"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../mirage/skills/mirage-mode/scripts/package.json",
+      "target": "mirage/skills/mirage-mode/scripts/package.json",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "fc525c8aec15ebd25540212d7d2e32bb69838a15c774c31e7caca96cca78a4b8",
+      "sourceSha256": "6b08d9558eca60a5ec74f32edae73124d438d173f0ab2094c20e039b77f3b4bf"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../mirage/skills/mirage-mode/scripts/bun.lock",
+      "target": "mirage/skills/mirage-mode/scripts/bun.lock",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "1981d78d402460a715314f0c4eeda42f16e7c512976e782cd0f36d2cad71937f",
+      "sourceSha256": "6b08d9558eca60a5ec74f32edae73124d438d173f0ab2094c20e039b77f3b4bf"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../mirage/skills/statechart/scripts/package.json",
+      "target": "mirage/skills/statechart/scripts/package.json",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "2c36842f391275b0f343a38947560adee155fab4a744eacef1e595e9f07c4e3d",
+      "sourceSha256": "6b08d9558eca60a5ec74f32edae73124d438d173f0ab2094c20e039b77f3b4bf"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../scripts/verify-queue-completion.ts",
+      "target": "scripts/verify-queue-completion.ts",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "c0edcdcaf71864155a5e4ed8ac980a1785aae6fa6cf8fd3da7de34b1455fa783",
+      "sourceSha256": "6b08d9558eca60a5ec74f32edae73124d438d173f0ab2094c20e039b77f3b4bf"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../mirage/skills/mirage-mode/scripts/watch-pr/cli.ts",
+      "target": "mirage/skills/mirage-mode/scripts/watch-pr/cli.ts",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "89c08863089181a232be782c4b2ed90a1552f44aeecb0dcb7aac2c623620e680",
+      "sourceSha256": "6b08d9558eca60a5ec74f32edae73124d438d173f0ab2094c20e039b77f3b4bf"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../mirage/skills/mirage-mode/scripts/bootstrap.ts",
+      "target": "mirage/skills/mirage-mode/scripts/bootstrap.ts",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "fa6d400daf77afb109d365df2687f885af8dc81bc4c47f4793d9697c93c9e0c4",
+      "sourceSha256": "6b08d9558eca60a5ec74f32edae73124d438d173f0ab2094c20e039b77f3b4bf"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../mirage/skills/mirage-mode/scripts/watch-pr/watch-pr",
+      "target": "mirage/skills/mirage-mode/scripts/watch-pr/watch-pr",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "d955603be6cc0e8b8ffcec722f635192b2261410b1f2929abea94480e47eb5d4",
+      "sourceSha256": "6b08d9558eca60a5ec74f32edae73124d438d173f0ab2094c20e039b77f3b4bf"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../mirage/skills/mirage-mode/scripts/watch-pr/tsconfig.json",
+      "target": "mirage/skills/mirage-mode/scripts/watch-pr/tsconfig.json",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "1ecccc72320b086c63ce3f73c959896fd747363e63553b3b1136296ea4069e45",
+      "sourceSha256": "6b08d9558eca60a5ec74f32edae73124d438d173f0ab2094c20e039b77f3b4bf"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../.agents/skills/verify-queue-completion/SKILL.md",
+      "target": ".agents/skills/verify-queue-completion/SKILL.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "1ec32968043e9d8d402c62bdca1e4ae7bea2e7c5ebdcfcc98bb400e40620c4ea",
+      "sourceSha256": "6b08d9558eca60a5ec74f32edae73124d438d173f0ab2094c20e039b77f3b4bf"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../scripts/generate-mirage-harness-trees.mjs",
+      "target": "scripts/generate-mirage-harness-trees.mjs",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "7c4ae5ac361d14150e607c4260abf95e452433b4da98faf44f40768aa6854be6",
+      "sourceSha256": "6b08d9558eca60a5ec74f32edae73124d438d173f0ab2094c20e039b77f3b4bf"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-plugin.md",
+      "link": "../../../../mirage/skills/mirage-mode/SKILL.md",
+      "target": "mirage/skills/mirage-mode/SKILL.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "3ea183475d9ee6ad4fdaaaad873a6b009eeb774c4bbcda1f0859d168c474b846",
+      "sourceSha256": "c058cdc4b1584499face51c92048d8a94bdbddecfdd3d37a25a2c724b81304c4"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-plugin.md",
+      "link": "../../../../harness/mirage-design-phase.md",
+      "target": "harness/mirage-design-phase.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "dc770fc61b1df68356b1474725f51158365b3306ff0b9ba4b535e345b475737f",
+      "sourceSha256": "c058cdc4b1584499face51c92048d8a94bdbddecfdd3d37a25a2c724b81304c4"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-plugin.md",
+      "link": "../../../../scripts/generate-mirage-harness-trees.mjs",
+      "target": "scripts/generate-mirage-harness-trees.mjs",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "7c4ae5ac361d14150e607c4260abf95e452433b4da98faf44f40768aa6854be6",
+      "sourceSha256": "c058cdc4b1584499face51c92048d8a94bdbddecfdd3d37a25a2c724b81304c4"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-plugin.md",
+      "link": "../../../../mirage/skills/setup-mirage/SKILL.md",
+      "target": "mirage/skills/setup-mirage/SKILL.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "6154674edc2acd9be70cf71a70e463c6e89a61854264e6f3ea317beb0a5d5085",
+      "sourceSha256": "c058cdc4b1584499face51c92048d8a94bdbddecfdd3d37a25a2c724b81304c4"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-plugin.md",
+      "link": "../../../../harness/mirage-codex/setup-mirage.md",
+      "target": "harness/mirage-codex/setup-mirage.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "ad26b51b8661c1c5af3e8534567e5da8748be83368935b6570cfc6f8a4dd73a0",
+      "sourceSha256": "c058cdc4b1584499face51c92048d8a94bdbddecfdd3d37a25a2c724b81304c4"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-plugin.md",
+      "link": "../../../../harness/mirage-claude-code/setup-mirage.md",
+      "target": "harness/mirage-claude-code/setup-mirage.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "2bb0f4a2cf4889af8505c5835d61689d4287d38a305114375320e9c75f078df3",
+      "sourceSha256": "c058cdc4b1584499face51c92048d8a94bdbddecfdd3d37a25a2c724b81304c4"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-plugin.md",
+      "link": "../../../../harness/mirage-antigravity/setup-mirage.md",
+      "target": "harness/mirage-antigravity/setup-mirage.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "feee96cfd92429134fe28c8abf42a74ee497667c4b3fb86ebe7598d49e1a7c25",
+      "sourceSha256": "c058cdc4b1584499face51c92048d8a94bdbddecfdd3d37a25a2c724b81304c4"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-plugin.md",
+      "link": "../../../../harness/mirage-codex/scripts/setup-roles.py",
+      "target": "harness/mirage-codex/scripts/setup-roles.py",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "2f6e27c7476e96cd87a399b7ea48cf994bcff1df676d64e762bb5beba90cd99f",
+      "sourceSha256": "c058cdc4b1584499face51c92048d8a94bdbddecfdd3d37a25a2c724b81304c4"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-plugin.md",
+      "link": "../../../../mirage/skills/mirage-help/SKILL.md",
+      "target": "mirage/skills/mirage-help/SKILL.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "22c1bb6770606f866ffd619feee5e0027ba41550ba04139d26cfcac408d5e355",
+      "sourceSha256": "c058cdc4b1584499face51c92048d8a94bdbddecfdd3d37a25a2c724b81304c4"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-procedures.md",
+      "link": "../../../../mirage-v2/skills/mode/SKILL.md",
+      "target": "mirage-v2/skills/mode/SKILL.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "e292cf766a3dcdec64541264571458bea42d50df96d57bb6f4af8916d05b6d7e",
+      "sourceSha256": "31260f4c949fded26a2f058b55f5462edbc24803810e4cd1f63ccbecea47b8e1"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-procedures.md",
+      "link": "../../../../mirage-v2/skills/setup/SKILL.md",
+      "target": "mirage-v2/skills/setup/SKILL.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "56dc1b88720fc3bf35483332fa6e0b05492fdd5544d36a75053089190f2ee0bc",
+      "sourceSha256": "31260f4c949fded26a2f058b55f5462edbc24803810e4cd1f63ccbecea47b8e1"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-procedures.md",
+      "link": "../../../../mirage-v2/skills/help/SKILL.md",
+      "target": "mirage-v2/skills/help/SKILL.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "f07924692ebb0a9bf1f4cdf01aba85301c4c12ebc8eae1805160f64f61aaab90",
+      "sourceSha256": "31260f4c949fded26a2f058b55f5462edbc24803810e4cd1f63ccbecea47b8e1"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-references-roles.md",
+      "link": "../../../../mirage-v2/skills/mode/SKILL.md",
+      "target": "mirage-v2/skills/mode/SKILL.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "e292cf766a3dcdec64541264571458bea42d50df96d57bb6f4af8916d05b6d7e",
+      "sourceSha256": "9dc30b31eb28119c1dd2c826c0ae936a9bbc9a42e10c8866add0739c9e7cbdbc"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-references-roles.md",
+      "link": "../../../../mirage-v2/procedures/design.md",
+      "target": "mirage-v2/procedures/design.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "4d54c3eb5df7f408ac714d79713b969261f978b2700cfde142350e6c37017527",
+      "sourceSha256": "9dc30b31eb28119c1dd2c826c0ae936a9bbc9a42e10c8866add0739c9e7cbdbc"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-references-roles.md",
+      "link": "../../../../mirage-v2/procedures/development.md",
+      "target": "mirage-v2/procedures/development.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "4569654942d2b747c1be42a24bd7c395fa625d007d4293f5ddfe8d15bdfdabe2",
+      "sourceSha256": "9dc30b31eb28119c1dd2c826c0ae936a9bbc9a42e10c8866add0739c9e7cbdbc"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-references-roles.md",
+      "link": "../../../../mirage-v2/procedures/debugging.md",
+      "target": "mirage-v2/procedures/debugging.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "3cb3e3b7d368c399e4f2cdbfafd5fc16a843f63155a82b7105ac5d7ada289e0f",
+      "sourceSha256": "9dc30b31eb28119c1dd2c826c0ae936a9bbc9a42e10c8866add0739c9e7cbdbc"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-references-roles.md",
+      "link": "../../../../mirage-v2/procedures/verification.md",
+      "target": "mirage-v2/procedures/verification.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "86664141954356073710220fd8b0deb68096e186421cdd22ad54883e33b136eb",
+      "sourceSha256": "9dc30b31eb28119c1dd2c826c0ae936a9bbc9a42e10c8866add0739c9e7cbdbc"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-references-roles.md",
+      "link": "../../../../mirage-v2/procedures/delivery.md",
+      "target": "mirage-v2/procedures/delivery.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "5fcdc92d681ccd83c288b23f4d14402749c09d5e784e7d977b1ddaddaf317b08",
+      "sourceSha256": "9dc30b31eb28119c1dd2c826c0ae936a9bbc9a42e10c8866add0739c9e7cbdbc"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-references-roles.md",
+      "link": "../../../../mirage/agents/mirage-agent.md",
+      "target": "mirage/agents/mirage-agent.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "85b766463bf608f37133326257caf4be4fe19da0c689e3a15951367a7cfee0a8",
+      "sourceSha256": "9dc30b31eb28119c1dd2c826c0ae936a9bbc9a42e10c8866add0739c9e7cbdbc"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-references-roles.md",
+      "link": "../../../../mirage/agents/comment-sicko.md",
+      "target": "mirage/agents/comment-sicko.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "0fb37221ab2a9159714d38f1528898e82b9758b5750f244bbe2e575bb593a1de",
+      "sourceSha256": "9dc30b31eb28119c1dd2c826c0ae936a9bbc9a42e10c8866add0739c9e7cbdbc"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-references-roles.md",
+      "link": "../../../../harness/mirage-antigravity/agents/mirage-design-reviewer.md",
+      "target": "harness/mirage-antigravity/agents/mirage-design-reviewer.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "04945d64f7a3f9d19ec85f0ffa60e58673ed60df40ed40695bee66dac1156931",
+      "sourceSha256": "9dc30b31eb28119c1dd2c826c0ae936a9bbc9a42e10c8866add0739c9e7cbdbc"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-references-roles.md",
+      "link": "../../../../harness/mirage-claude-code/agents/design-reviewer.md",
+      "target": "harness/mirage-claude-code/agents/design-reviewer.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "85f605677133105b11358c33bdeaca0dacd45a1b946c2d14c53b48e45b17b90f",
+      "sourceSha256": "9dc30b31eb28119c1dd2c826c0ae936a9bbc9a42e10c8866add0739c9e7cbdbc"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-25-mirage-2-spec-integrity.md",
+      "link": "../../../../mirage-v2/skills/mode/SKILL.md",
+      "target": "mirage-v2/skills/mode/SKILL.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "e292cf766a3dcdec64541264571458bea42d50df96d57bb6f4af8916d05b6d7e",
+      "sourceSha256": "8e3882fbd0aadf56e80826becfae6a136f41b95d2da070b8623d6d3e0837d58a"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-25-mirage-2-spec-integrity.md",
+      "link": "../../../../mirage-v2/procedures/design.md",
+      "target": "mirage-v2/procedures/design.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "4d54c3eb5df7f408ac714d79713b969261f978b2700cfde142350e6c37017527",
+      "sourceSha256": "8e3882fbd0aadf56e80826becfae6a136f41b95d2da070b8623d6d3e0837d58a"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-25-mirage-2-spec-integrity.md",
+      "link": "../../../../mirage-v2/procedures/development.md",
+      "target": "mirage-v2/procedures/development.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "4569654942d2b747c1be42a24bd7c395fa625d007d4293f5ddfe8d15bdfdabe2",
+      "sourceSha256": "8e3882fbd0aadf56e80826becfae6a136f41b95d2da070b8623d6d3e0837d58a"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-25-mirage-2-spec-integrity.md",
+      "link": "../../../../mirage-v2/procedures/catch-up.md",
+      "target": "mirage-v2/procedures/catch-up.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "519023396e11357b664aeac040ac4d122add17af134f75eba30ce8a4d6cb6132",
+      "sourceSha256": "8e3882fbd0aadf56e80826becfae6a136f41b95d2da070b8623d6d3e0837d58a"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-25-mirage-2-validators.md",
+      "link": "../../../../mirage-v2/procedures/verification.md",
+      "target": "mirage-v2/procedures/verification.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "86664141954356073710220fd8b0deb68096e186421cdd22ad54883e33b136eb",
+      "sourceSha256": "7efcd0319c48c8df89d3b304993c73b3d079b86e93d8be5a509a36a4abfce481"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-25-mirage-2-validators.md",
+      "link": "../../../../mirage-v2/roles/verifier.md",
+      "target": "mirage-v2/roles/verifier.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "2260a30811e175f1d9db0a2cfc426ef2f89108dfba5a49a66ce66189d30aa3ea",
+      "sourceSha256": "7efcd0319c48c8df89d3b304993c73b3d079b86e93d8be5a509a36a4abfce481"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-25-mirage-2-watch-pr.md",
+      "link": "../../../../mirage-v2/skills/mode/SKILL.md",
+      "target": "mirage-v2/skills/mode/SKILL.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "e292cf766a3dcdec64541264571458bea42d50df96d57bb6f4af8916d05b6d7e",
+      "sourceSha256": "38ab79f5675472d1feda27b02f7d46d1f7380ed8a9fa0526ad0884d30eb9f5c6"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-25-mirage-2-watch-pr.md",
+      "link": "../../../../mirage-v2/procedures/delivery.md",
+      "target": "mirage-v2/procedures/delivery.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "5fcdc92d681ccd83c288b23f4d14402749c09d5e784e7d977b1ddaddaf317b08",
+      "sourceSha256": "38ab79f5675472d1feda27b02f7d46d1f7380ed8a9fa0526ad0884d30eb9f5c6"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-25-mirage-2-watch-pr.md",
+      "link": "../../../../mirage/skills/mirage-mode/scripts/watch-pr/policy.ts",
+      "target": "mirage/skills/mirage-mode/scripts/watch-pr/policy.ts",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "2d4823aeea788acab258ec60eb52e7b9e3a23a6649850af128d6ada5c33d7778",
+      "sourceSha256": "38ab79f5675472d1feda27b02f7d46d1f7380ed8a9fa0526ad0884d30eb9f5c6"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-25-mirage-2-watch-pr.md",
+      "link": "../../../../mirage/skills/mirage-mode/scripts/watch-pr/github.ts",
+      "target": "mirage/skills/mirage-mode/scripts/watch-pr/github.ts",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "7ba193190d488c8ce0982c85234ebea026e9a595703e99a3c3df0fcd640ddd18",
+      "sourceSha256": "38ab79f5675472d1feda27b02f7d46d1f7380ed8a9fa0526ad0884d30eb9f5c6"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-26-mirage-2-dagger-ci.md",
+      "link": "../../../../mirage-v2/procedures/verification.md",
+      "target": "mirage-v2/procedures/verification.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "86664141954356073710220fd8b0deb68096e186421cdd22ad54883e33b136eb",
+      "sourceSha256": "abedcd50d812096f9083e2a082a21b97c73367f0edc86650ed8494c38e123329"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-26-mirage-2-dagger-ci.md",
+      "link": "../../../../mirage-v2/procedures/delivery.md",
+      "target": "mirage-v2/procedures/delivery.md",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "5fcdc92d681ccd83c288b23f4d14402749c09d5e784e7d977b1ddaddaf317b08",
+      "sourceSha256": "abedcd50d812096f9083e2a082a21b97c73367f0edc86650ed8494c38e123329"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-plugin.md",
+      "link": "../../../../scripts/mirage-workflow.test.mjs",
+      "target": "scripts/mirage-workflow.test.mjs",
+      "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
+      "sha256": "7cef25c7c3fdd4398ea551f997118c4ff2924cc6cbbedaf3f64fb2765416cfb5",
+      "sourceSha256": "c058cdc4b1584499face51c92048d8a94bdbddecfdd3d37a25a2c724b81304c4"
+    }
+  ],
+  "projection": [
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../.dagger/.gitignore",
+      "target": ".dagger/.gitignore"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../.dagger/package.json",
+      "target": ".dagger/package.json"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../.dagger/src/index.ts",
+      "target": ".dagger/src/index.ts"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../../.dagger/tsconfig.json",
+      "target": ".dagger/tsconfig.json"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-plugin.md",
+      "link": "../../../../.dagger/src/index.ts",
+      "target": ".dagger/src/index.ts"
+    }
+  ]
+}

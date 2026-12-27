@@ -6,7 +6,6 @@ mirage:
 harness:
   - changed-files:
       - any-glob-to-any-file:
-          - harness/**
           - .claude-plugin/**
           - .cursor-plugin/**
           - .agents/**
