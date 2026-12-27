@@ -1,6 +1,6 @@
 # Repository instructions
 
-This file lists the repository contracts and pitfalls that matter before you edit code or documentation. For prerequisites and optional Git hooks, read [docs/05-contributing.md](docs/05-contributing.md).
+This file lists the repository contracts and pitfalls that matter before you edit code or documentation. For prerequisites and optional Git hooks, read [docs/08-contributing.md](docs/08-contributing.md).
 
 ## Source layout and manifests
 

@@ -23,6 +23,14 @@
       "revision": "65c023a86faf94f975d7ab934f552a7dcb21e227",
       "sha256": "9f20ca9e9ce28f2474d1672ab76d896880ed2b621bd5382890775fa43ae15a77",
       "sourceSha256": "c058cdc4b1584499face51c92048d8a94bdbddecfdd3d37a25a2c724b81304c4"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-24-mirage-2-engineering.md",
+      "link": "../../../05-contributing.md",
+      "target": "docs/05-contributing.md",
+      "revision": "b815ba91a7a9ed4d42c4a9f7776b8f30447a0ac7",
+      "sha256": "b0cfdc86b627bf190b446a97d916d7b7172d847e839d1c49b380713494db7935",
+      "sourceSha256": "6b08d9558eca60a5ec74f32edae73124d438d173f0ab2094c20e039b77f3b4bf"
     }
   ],
   "projection": [

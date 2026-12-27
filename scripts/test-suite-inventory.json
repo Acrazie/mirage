@@ -3,6 +3,7 @@
     "repo": [
       "scripts/check-bun-envs.test.mjs",
       "scripts/check-distribution-v2.test.mjs",
+      "scripts/check-docs-v2.test.mjs",
       "scripts/check-matrix.test.mjs",
       "scripts/check-plugin-v2.test.mjs",
       "scripts/check-procedures-v2.test.mjs",

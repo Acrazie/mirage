@@ -1,68 +1,33 @@
-# Run your first task
+# Your First Task
 
-Start with a read-only request so you can observe Mirage without editing any project files.
+Start with a read-only question to confirm Mirage respects file boundaries, then try a small spec-gated fix.
 
-## Command syntax by client
+![Read-only questions end with an explanation; changes wait for spec approval and implementation authorization.](first-task.svg)
 
-Each client uses its own prefix for Mirage commands. Start a new session after installation before running these commands.
+## Step 1: Run a Read-Only Consultation
 
-| Client | Start a task | Get help | Check or configure setup |
-| --- | --- | --- | --- |
-| Codex | `$mirage:mode` | `$mirage:help` | `$mirage:setup` |
-| Claude Code | `/mirage:mode` | `/mirage:help` | `/mirage:setup` |
-| Antigravity | `/mirage-mode` | `/mirage-help` | `/setup-mirage` |
-| Cursor | `/mirage-mode` | `/mirage-help` | `/setup-mirage` |
+In a fresh session, ask Mirage to explain part of your codebase without modifying files:
 
-## How Mirage handles your request
+- **Codex:** `$mirage:mode Explain how authentication middleware is wired in this repository. Do not edit files.`
+- **Claude Code / Cursor / Antigravity:** `/mirage:mode Explain how authentication middleware is wired in this repository. Do not edit files.`
 
-In Codex, Claude Code, and Antigravity, compare asking how a request travels through your project with asking Mirage to fix a CSV parser crash.
+Mirage routes this to its internal **Investigation** procedure, reads the relevant files, and answers directly with zero file edits.
 
-![Mirage answers a read-only question with file references. For a fix, it waits for you to approve the spec and authorize implementation before editing and testing the code.](first-task.svg)
+## Step 2: Request a Small Change
 
-[Cursor follows its own workflow](#how-cursor-differs).
+When you ask for a code or documentation change, Mirage follows the spec-gated lifecycle:
 
-## Run a read-only request
+1. **Design:** Mirage inspects the real files, surfaces any material ambiguity, and drafts a concise specification with acceptance criteria, counterexamples, and a rollback path.
+2. **Independent Review:** A fresh read-only **Reviewer** audits the frozen specification snapshot until 0 blockers remain.
+3. **Human Approval & Go:** Mirage presents the exact specification body SHA-256 and waits for both your approval of the specification and your explicit authorization to implement.
+4. **Development:** Mirage reproduces the issue when practical, applies the smallest complete root-cause fix, and runs local checks.
+5. **Independent Verification:** A fresh **Verifier** executes the acceptance criteria against the clean revision and reports `Pass`, `Fail`, `Unverified`, or `Not executed`.
+6. **Delivery:** Mirage opens a Draft PR with the specification link, SHA-256 digest, and per-criterion evidence. You decide when to mark it Ready and merge.
 
-Open a project and send a question that explicitly forbids edits. Replace the command prefix for your client.
+## Step 3: Check Help Anytime
 
-```text
-$mirage:mode Explain the request path in this project. Do not edit files.
-```
-
-Mirage treats a read-only question as an investigation. It inspects the relevant files, explains how the path works, and cites the files it read without modifying your repository.
-
-If you want to verify which skill fits before starting a task, ask the help command instead.
-
-```text
-$mirage:help Which skill should I use to review this branch?
-```
-
-The help command suggests a prompt and names the matching skill. It does not start the work.
-
-## Run your first code change
-
-Describe the outcome you want and how to verify it. You do not need to name an internal playbook.
-
-```text
-$mirage:mode Fix the empty-input crash in the CSV parser. Reproduce it with a local test first, then fix and verify.
-```
-
-[Follow the CSV crash through diagnosis, correction and verification](06-how-mirage-works.md#follow-a-bug-fix).
-
-### How Codex, Claude Code, and Antigravity gate changes
-
-In Codex, Claude Code, and Antigravity, every code or file change passes through a design checkpoint before any project edit happens.
-
-1. The agent writes one dated specification for the objective and clarifies open choices with you.
-2. You review the specification and grant explicit approval.
-3. You grant implementation authorization before the agent edits project files or delegates writers.
-
-For higher-risk changes, the workflow also runs a fresh read-only design review before implementation.
-
-### How Cursor differs
-
-Cursor does not use the design checkpoint from Codex, Claude Code, and Antigravity. Cursor keeps its own workflow, where `/mirage-mode` matches your request to a playbook, opens a todo list, and routes to supporting skills as each step runs. See [The mirage guide](../mirage/docs/guide/README.md) for the Cursor flow.
+Use `$mirage:help` (Codex) or `/mirage:help` (Claude Code, Cursor, Antigravity) for offline guidance or v1-to-v2 command lookup. `help` never executes work or writes files.
 
 ---
 
-[← Previous](01-install.md) · [Index](README.md) · **Next →** [03. Workflows](03-workflows.md)
+[← Install](01-install.md) · [Index](README.md) · [Next: Workflows →](03-workflows.md)

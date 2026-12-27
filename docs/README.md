@@ -1,37 +1,41 @@
-# Mirage documentation
+# Mirage Documentation
 
-Task guides for installing, running, and maintaining Mirage across Codex, Claude Code, Antigravity, and Cursor.
+Mirage 2.0.0 is a single-source workflow plugin for Codex, Claude Code, Cursor, and Antigravity. It exposes three public entries (`mode`, `setup`, `help`) and enforces spec-gated changes, independent review, and independent verification.
 
-## Pages
+![Mirage 2.0.0 overview: 3 public entries, 8 internal procedures, 2 independent roles, and 2 zero-dependency ESM tools.](diagrams/v2/overview.svg)
 
-| Page | Goal |
+## Reading Paths
+
+| Goal | Start here |
 | --- | --- |
-| [01. Install Mirage](01-install.md) | Install and verify Mirage in Codex, Claude Code, Antigravity, or Cursor. |
-| [02. Run your first task](02-first-task.md) | Run a read-only check first, then understand how changes move from spec to code. |
-| [03. Workflows](03-workflows.md) | Pick prompts and skills for reading code, designing, building, verifying, and shipping. |
-| [04. Configure Mirage](04-migration.md) | Find your setup command and see which settings it changes. |
-| [05. Contribute to Mirage](05-contributing.md) | Edit shared or host sources, regenerate packages, and run repository checks. |
-| [06. How Mirage works](06-how-mirage-works.md) | Follow the decisions, handoffs and checks behind a task. |
-| [07. Visual reference](07-reference.md) | Find every command, principle and playbook by purpose. |
+| New user installing Mirage | [Install](01-install.md) → [Your first task](02-first-task.md) → [Workflows](03-workflows.md) |
+| Coordinating stacked or parallel PRs | [Multiple PRs](04-multiple-prs.md) → [Verification](09-verification.md) |
+| Migrating from Mirage 1.x | [Migration from v1](07-migration.md) → [Reference & v1 map](06-reference.md) |
+| Contributing to `Acrazie/mirage` | [Contributing](08-contributing.md) → [Verification](09-verification.md) |
 
-## Where to start
+## All Guides
 
-1. Install Mirage for your client in [01. Install Mirage](01-install.md).
-2. Run a read-only request in [02. Run your first task](02-first-task.md).
-3. Use [03. Workflows](03-workflows.md) when you are ready to design, build, or verify real changes.
-4. See [04. Configure Mirage](04-migration.md) before running setup.
+| # | Guide | Summary |
+| --- | --- | --- |
+| 1 | [Install](01-install.md) | Install Mirage 2.0.0 natively on Codex, Claude Code, Cursor, and Antigravity. |
+| 2 | [Your first task](02-first-task.md) | Run a read-only consultation, then a small spec-gated fix. |
+| 3 | [Workflows](03-workflows.md) | Understand, design, plan, build, debug, verify, and catch up. |
+| 4 | [Multiple PRs](04-multiple-prs.md) | Manage dependent stacks (`A–B` + `C`) with `watch-pr.mjs` and human merge authority. |
+| 5 | [How Mirage works](05-how-mirage-works.md) | Architecture of the 3 entries, 8 procedures, 9 references, 2 roles, and 2 ESM tools. |
+| 6 | [Reference](06-reference.md) | Client syntax, host limits, and the exhaustive 59-command v1-to-v2 map. |
+| 7 | [Migration from v1](07-migration.md) | Safe v1→v2 switchover, homonym protection, confined `setup` cleanup, and rollback. |
+| 8 | [Contributing](08-contributing.md) | Repository layout, Bun 1.5.0, Dagger CI, hooks, `git-cliff 2.14.2`, and Renovate. |
+| 9 | [Verification](09-verification.md) | Local checks, CI suite inventory, `spec-integrity.mjs`, `watch-pr.mjs`, and `tests/scenarios.md`. |
 
-## Host reference guides
+## Client Entry Commands
 
-Each client package includes a reference guide for host-specific tools, paths, and limits.
-
-| Environment | Reference guide |
-| --- | --- |
-| Codex | [Mirage in Codex](../harness/mirage/codex/docs/harness/codex.md) |
-| Claude Code | [Mirage in Claude Code](../harness/mirage/claude-code/docs/harness/claude-code.md) |
-| Antigravity | [Mirage in Google Antigravity](../harness/mirage/antigravity/docs/harness/antigravity.md) |
-| Cursor | [The mirage guide](../mirage/docs/guide/README.md) |
+| Client | Mode | Setup | Help |
+| --- | --- | --- | --- |
+| Codex | `$mirage:mode` | `$mirage:setup` | `$mirage:help` |
+| Claude Code | `/mirage:mode` | `/mirage:setup` | `/mirage:help` |
+| Cursor | `/mirage:mode` | `/mirage:setup` | `/mirage:help` |
+| Antigravity | `/mirage:mode` | `/mirage:setup` | `/mirage:help` |
 
 ---
 
-**Next →** [01. Install Mirage](01-install.md)
+[Next: Install →](01-install.md)

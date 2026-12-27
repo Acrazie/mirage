@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 270" role="img" aria-label="Safe v1 to v2 Migration and Rollback">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="880" height="270" rx="14" fill="#020617"/>
+  <text x="28" y="36" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700">Safe v1 to v2 Migration and Rollback</text>
+  <text x="28" y="58" fill="#94a3b8" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13">Provenance tracing, homonym protection, and confined cleanup</text>
+  
+  <rect x="28" y="82" width="189" height="122" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="42" y="110" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">1. Trace Provenance</text>
+  <text x="42" y="138" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Active provider vs</text><text x="42" y="156" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">inactive cache</text><text x="42" y="174" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Detect duplicates</text><line x1="221" y1="143" x2="233" y2="143" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="239" y="82" width="189" height="122" rx="10" fill="#162033" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="253" y="110" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">2. Protect Homonyms</text>
+  <text x="253" y="138" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Third-party mirage</text><text x="253" y="156" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">blocks with 0 writes</text><text x="253" y="174" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Continuous observer</text><line x1="432" y1="143" x2="444" y2="143" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="450" y="82" width="189" height="122" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="464" y="110" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">3. Confined Setup</text>
+  <text x="464" y="138" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Preview v1 remnants</text><text x="464" y="156" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Explicit user approval</text><text x="464" y="174" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Reject symlinks/inodes</text><line x1="643" y1="143" x2="655" y2="143" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="661" y="82" width="189" height="122" rx="10" fill="#162033" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="675" y="110" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">4. Verified Rollback</text>
+  <text x="675" y="138" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Confirm new inactive</text><text x="675" y="156" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Restore old source</text><text x="675" y="174" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Verify fresh session</text>
+  <text x="28" y="242" fill="#94a3b8" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">In-flight branches, specs, proofs, and PR stacks remain untouched across switchover and rollback.</text>
+</svg>
