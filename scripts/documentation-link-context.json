@@ -20,7 +20,7 @@
       "source": "docs/specs/2026/12/2026-12-24-mirage-2-plugin.md",
       "link": "../../../../.github/workflows/automerge.yml",
       "target": ".github/workflows/automerge.yml",
-      "revision": "65c023a830240562675a69506a273665d18c7d2f",
+      "revision": "65c023a86faf94f975d7ab934f552a7dcb21e227",
       "sha256": "9f20ca9e9ce28f2474d1672ab76d896880ed2b621bd5382890775fa43ae15a77",
       "sourceSha256": "c058cdc4b1584499face51c92048d8a94bdbddecfdd3d37a25a2c724b81304c4"
     }
