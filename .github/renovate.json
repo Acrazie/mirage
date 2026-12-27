@@ -4,57 +4,133 @@
     "config:recommended",
     "helpers:pinGitHubActionDigests"
   ],
-  "dependencyDashboard": {
-    "enabled": true
-  },
+  "timezone": "Europe/Paris",
+  "schedule": [
+    "before 8am on monday"
+  ],
+  "prConcurrentLimit": 3,
+  "prHourlyLimit": 2,
+  "minimumReleaseAge": "3 days",
+  "platformAutomerge": false,
+  "automerge": false,
+  "dependencyDashboard": true,
   "labels": [
     "dependencies"
   ],
   "assignees": [
     "Acrazie"
   ],
-  "platformAutomerge": true,
-  "automergeStrategy": "merge-commit",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "automerge": false,
+    "schedule": [
+      "before 8am on the first day of the month"
+    ]
+  },
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "automerge": false,
+    "schedule": [
+      "at any time"
+    ],
+    "minimumReleaseAge": null,
+    "prConcurrentLimit": 0,
+    "prHourlyLimit": 0,
+    "labels": [
+      "dependencies",
+      "security"
+    ]
+  },
   "packageRules": [
+    {
+      "matchPackageNames": [
+        "*"
+      ],
+      "automerge": false
+    },
+    {
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    },
+    {
+      "groupName": "bun",
+      "matchPackageNames": [
+        "@types/bun",
+        "oven/bun"
+      ],
+      "automerge": false
+    },
+    {
+      "groupName": "javascript-libraries",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchFileNames": [
+        "package.json"
+      ],
+      "excludePackageNames": [
+        "@types/bun"
+      ],
+      "automerge": false
+    },
+    {
+      "groupName": "node-compatibility",
+      "matchPackageNames": [
+        "node"
+      ],
+      "matchCurrentVersion": "/^24/",
+      "allowedVersions": "<25",
+      "automerge": false
+    },
+    {
+      "groupName": "node-compatibility",
+      "matchPackageNames": [
+        "node"
+      ],
+      "matchCurrentVersion": "/^26/",
+      "allowedVersions": "<27",
+      "automerge": false
+    },
+    {
+      "groupName": "dagger-cli-and-engine",
+      "matchPackageNames": [
+        "dagger/dagger"
+      ],
+      "automerge": false
+    },
+    {
+      "groupName": "dagger-typescript",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchFileNames": [
+        ".dagger/package.json"
+      ],
+      "matchPackageNames": [
+        "typescript"
+      ],
+      "automerge": false
+    },
     {
       "groupName": "github-actions",
       "matchManagers": [
         "github-actions"
       ],
-      "matchUpdateTypes": [
-        "minor",
-        "patch",
-        "pin",
-        "pinDigest",
-        "digest"
-      ],
-      "automerge": true
+      "automerge": false
     },
     {
-      "groupName": "npm-bun-dependencies",
-      "matchManagers": [
-        "npm"
-      ],
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ],
-      "automerge": true
-    },
-    {
-      "groupName": "dagger",
+      "groupName": "ci-tools",
       "matchPackageNames": [
-        "dagger/dagger"
-      ]
-    },
-    {
-      "matchPackageNames": [
-        "dagger/dagger"
+        "koalaman/shellcheck-alpine",
+        "rhysd/actionlint",
+        "python",
+        "tlaplus/tlaplus",
+        "leanprover/lean4"
       ],
-      "matchUpdateTypes": [
-        "patch"
-      ],
-      "automerge": true
+      "automerge": false
     }
   ],
   "customManagers": [
@@ -73,7 +149,7 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^\\.github/workflows/ci\\.yml$/"
+        "/^\\.github/actions/native-ci/action\\.yml$/"
       ],
       "matchStrings": [
         "uses:\\s*dagger/dagger-for-github@[0-9a-f]{40}[^\\n]*\\n\\s*with:\\s*\\n\\s*version:\\s*\"(?<currentValue>v\\d+\\.\\d+\\.\\d+)\""
@@ -81,6 +157,51 @@
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "dagger/dagger",
       "extractVersionTemplate": "^(?<version>v\\d+\\.\\d+\\.\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.dagger/src/images\\.ts$/",
+        "/^\\.dagger/package\\.json$/"
+      ],
+      "matchStrings": [
+        "\"(?<depName>oven/bun|node|koalaman/shellcheck-alpine|rhysd/actionlint|python):(?<currentValue>[^@\"\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})\""
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.dagger/package\\.json$/"
+      ],
+      "matchStrings": [
+        "\"runtime\"\\s*:\\s*\"bun@(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "datasourceTemplate": "docker",
+      "depNameTemplate": "oven/bun",
+      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+\\.\\d+)-slim$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.dagger/src/index\\.ts$/"
+      ],
+      "matchStrings": [
+        "https://github\\.com/tlaplus/tlaplus/releases/download/(?<currentValue>v\\d+\\.\\d+\\.\\d+)/tla2tools\\.jar"
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "tlaplus/tlaplus"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.dagger/src/index\\.ts$/"
+      ],
+      "matchStrings": [
+        "https://github\\.com/leanprover/lean4/releases/download/(?<currentValue>v\\d+\\.\\d+\\.\\d+)/"
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "leanprover/lean4"
     }
   ]
 }

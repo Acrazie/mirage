@@ -6,6 +6,10 @@ import { parse } from "yaml";
 
 const DEFAULT_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const REQUIRED_WORKFLOW = ".github/workflows/ci.yml";
+const LABELS_WORKFLOW = ".github/workflows/labels.yml";
+const LABELER_CONFIG = ".github/labeler.yml";
+const PINNED_LABELER = "actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13";
+const PINNED_GITHUB_SCRIPT = "actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3";
 
 const ISSUE_FORM_ITEM_KEYS = new Set(["type", "id", "attributes", "validations"]);
 const ISSUE_FORM_TYPES = {
@@ -146,14 +150,91 @@ function validateCiWorkflow(relPath, doc, problems) {
   }
 }
 
+function validateLabelsWorkflow(relPath, doc, problems) {
+  if (!isPlainObject(doc)) {
+    problems.push(`${relPath}: workflow must be a YAML mapping`);
+    return;
+  }
+  if (doc.name !== "Labels") {
+    problems.push(`${relPath}: workflow name must be "Labels"`);
+  }
+  if (!isPlainObject(doc.permissions) || Object.keys(doc.permissions).length !== 0) {
+    problems.push(`${relPath}: top-level permissions must be {}`);
+  }
+  if (!isPlainObject(doc.on) || !isPlainObject(doc.on.pull_request_target) || !isPlainObject(doc.on.issues)) {
+    problems.push(`${relPath}: must trigger on pull_request_target and issues`);
+  }
+  if (Object.keys(doc.jobs ?? {}).sort().join() !== "assign-issue,assign-pr,label") {
+    problems.push(`${relPath}: expected label, assign-pr and assign-issue jobs`);
+    return;
+  }
+  for (const [jobName, job] of Object.entries(doc.jobs)) {
+    if (job?.["runs-on"] !== "ubuntu-24.04" || job?.["timeout-minutes"] !== 5) {
+      problems.push(`${relPath}: jobs.${jobName} must run on ubuntu-24.04 with timeout-minutes: 5`);
+    }
+    if (job?.permissions?.contents === "write") {
+      problems.push(`${relPath}: jobs.${jobName} must not grant contents: write`);
+    }
+    const steps = Array.isArray(job?.steps) ? job.steps : [];
+    if (steps.length !== 1) {
+      problems.push(`${relPath}: jobs.${jobName} must have exactly one pinned step`);
+      continue;
+    }
+    const step = steps[0];
+    if (step?.run !== undefined || /^actions\/checkout@/u.test(step?.uses ?? "")) {
+      problems.push(`${relPath}: jobs.${jobName} must not checkout or execute shell code`);
+    }
+  }
+  const labelJob = doc.jobs.label;
+  if (labelJob?.if !== "github.event_name == 'pull_request_target'" ||
+      labelJob?.permissions?.contents !== "read" ||
+      labelJob?.permissions?.["pull-requests"] !== "write" ||
+      Object.keys(labelJob?.permissions ?? {}).length !== 2 ||
+      labelJob?.steps?.[0]?.uses !== PINNED_LABELER ||
+      labelJob?.steps?.[0]?.with?.["sync-labels"] !== false ||
+      labelJob?.steps?.[0]?.with?.dot !== true) {
+    problems.push(`${relPath}: jobs.label must use pinned Labeler 7.0.0 with contents: read and pull-requests: write`);
+  }
+  const assignPr = doc.jobs["assign-pr"];
+  if (assignPr?.permissions?.["pull-requests"] !== "write" ||
+      Object.keys(assignPr?.permissions ?? {}).length !== 1 ||
+      assignPr?.steps?.[0]?.uses !== PINNED_GITHUB_SCRIPT) {
+    problems.push(`${relPath}: jobs.assign-pr must use pinned github-script with pull-requests: write only`);
+  }
+  const assignIssue = doc.jobs["assign-issue"];
+  if (assignIssue?.if !== "github.event_name == 'issues'" ||
+      assignIssue?.permissions?.issues !== "write" ||
+      Object.keys(assignIssue?.permissions ?? {}).length !== 1 ||
+      assignIssue?.steps?.[0]?.uses !== PINNED_GITHUB_SCRIPT) {
+    problems.push(`${relPath}: jobs.assign-issue must use pinned github-script with issues: write only`);
+  }
+}
+
+function validateLabelerConfig(relPath, doc, problems) {
+  if (!isPlainObject(doc)) {
+    problems.push(`${relPath}: labeler config must be a YAML mapping`);
+    return;
+  }
+  const mirageRules = Array.isArray(doc.mirage) ? doc.mirage : [];
+  const globs = mirageRules.flatMap((entry) =>
+    (Array.isArray(entry?.["changed-files"]) ? entry["changed-files"] : [])
+      .flatMap((rule) => (Array.isArray(rule?.["any-glob-to-any-file"]) ? rule["any-glob-to-any-file"] : [])),
+  );
+  if (!globs.includes("mirage/**") || !globs.includes("mirage-v2/**")) {
+    problems.push(`${relPath}: mirage label must include both mirage/** and mirage-v2/**`);
+  }
+}
+
 export function checkGithubYaml(rootDir = DEFAULT_ROOT) {
   const githubDir = join(rootDir, ".github");
   const files = collectYamlFiles(githubDir, rootDir);
   const problems = [];
   let hasRequiredWorkflow = false;
+  const workflowFiles = [];
 
   for (const relPath of files) {
     if (relPath === REQUIRED_WORKFLOW) hasRequiredWorkflow = true;
+    if (relPath.startsWith(".github/workflows/")) workflowFiles.push(relPath);
     const raw = readFileSync(join(rootDir, relPath), "utf8");
     let doc;
     try {
@@ -169,11 +250,19 @@ export function checkGithubYaml(rootDir = DEFAULT_ROOT) {
       validateIssueForm(relPath, doc, problems);
     } else if (relPath === REQUIRED_WORKFLOW) {
       validateCiWorkflow(relPath, doc, problems);
+    } else if (relPath === LABELS_WORKFLOW) {
+      validateLabelsWorkflow(relPath, doc, problems);
+    } else if (relPath === LABELER_CONFIG) {
+      validateLabelerConfig(relPath, doc, problems);
     }
   }
 
   if (!hasRequiredWorkflow) {
     problems.push(`missing required workflow ${REQUIRED_WORKFLOW}`);
+  }
+  const forbiddenWorkflows = workflowFiles.filter((w) => w !== REQUIRED_WORKFLOW && w !== LABELS_WORKFLOW);
+  for (const wf of forbiddenWorkflows) {
+    problems.push(`${wf}: unexpected or retired workflow forbidden (only ci.yml and labels.yml are allowed)`);
   }
 
   return { filesChecked: files.length, problems };

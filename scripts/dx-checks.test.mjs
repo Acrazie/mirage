@@ -7,13 +7,22 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { parse } from "yaml";
 import { checkGithubYaml } from "./check-github-yaml.mjs";
-
+import {
+  DEFAULT_TRUSTED_EXPECTATIONS,
+  evaluateAutomationPreflight,
+  evaluateRenovateProposal,
+  validateLinkedConsistency,
+  validateRenovateConfig,
+} from "./check-automation-policy.mjs";
 import { walk } from "./generate-mirage-harness-trees.mjs";
 import { validatePlugins } from "./validate-plugins.mjs";
 
 const REPO_ROOT = join(import.meta.dirname, "..");
 
 const VALID_WORKFLOW = readFileSync(join(REPO_ROOT, ".github/workflows/ci.yml"), "utf8");
+const VALID_LABELS_WORKFLOW = readFileSync(join(REPO_ROOT, ".github/workflows/labels.yml"), "utf8");
+const VALID_LABELER_CONFIG = readFileSync(join(REPO_ROOT, ".github/labeler.yml"), "utf8");
+const VALID_RENOVATE_CONFIG = JSON.parse(readFileSync(join(REPO_ROOT, ".github/renovate.json"), "utf8"));
 
 function makeTempDir(t, prefix) {
   const dir = mkdtempSync(join(tmpdir(), prefix));
@@ -497,5 +506,228 @@ process.exit(${exitCode});
     makeClintStub(sigpipeBin, { exitCode: code });
     const res = runHook(hookPath, [msgFile], { binDir: sigpipeBin });
     assert.equal(res.status, code);
+  }
+});
+
+test("AC-35 (10B): validates metadata-only Labels workflow, rejects automerge/triage/unsafe pull_request_target, and preserves broken workflow link detection", async (t) => {
+  const validDir = makeTempDir(t, "mirage-10b-labels-valid-");
+  writeFiles(validDir, {
+    ".github/workflows/ci.yml": VALID_WORKFLOW,
+    ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW,
+    ".github/labeler.yml": VALID_LABELER_CONFIG,
+  });
+  assert.deepEqual(checkGithubYaml(validDir).problems, []);
+
+  for (const [label, extraFiles, pattern] of [
+    ["automerge.yml forbidden", { ".github/workflows/automerge.yml": "name: Auto-merge\n" }, /unexpected or retired workflow/],
+    ["triage.yml forbidden", { ".github/workflows/triage.yml": "name: Triage\n" }, /unexpected or retired workflow/],
+    ["labels ubuntu-latest rejected", { ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW.replace("ubuntu-24.04", "ubuntu-latest") }, /ubuntu-24\.04/],
+    ["labels contents:write rejected", { ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW.replace("contents: read", "contents: write") }, /contents: write/],
+    ["labels checkout rejected", { ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW.replace("actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13", "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1") }, /checkout|Labeler 7\.0\.0/],
+    ["labeler missing mirage-v2", { ".github/labeler.yml": VALID_LABELER_CONFIG.replace("          - mirage-v2/**\n", "") }, /mirage-v2\/\*\*/],
+  ]) {
+    const dir = makeTempDir(t, "mirage-10b-labels-bad-");
+    writeFiles(dir, {
+      ".github/workflows/ci.yml": VALID_WORKFLOW,
+      ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW,
+      ".github/labeler.yml": VALID_LABELER_CONFIG,
+      ...extraFiles,
+    });
+    const res = checkGithubYaml(dir);
+    assert.ok(res.problems.some((p) => pattern.test(p)), `${label}: ${JSON.stringify(res.problems)}`);
+  }
+
+  const parsedLabels = parse(VALID_LABELS_WORKFLOW);
+  const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+  const assignPrScript = new AsyncFunction("github", "context", parsedLabels.jobs["assign-pr"].steps[0].with.script);
+  const calls = [];
+  const fakeGithub = { rest: { issues: { addAssignees: async (arg) => calls.push(arg) } } };
+  await assignPrScript(fakeGithub, { repo: { owner: "Acrazie", repo: "mirage" }, payload: { pull_request: { number: 45, assignees: [] } } });
+  await assignPrScript(fakeGithub, { repo: { owner: "Acrazie", repo: "mirage" }, payload: { pull_request: { number: 46, assignees: [{ login: "Acrazie" }] } } });
+  assert.deepEqual(calls, [{ owner: "Acrazie", repo: "mirage", issue_number: 45, assignees: ["Acrazie"] }]);
+
+  const docDir = makeTempDir(t, "mirage-10b-docs-broken-");
+  writeFiles(docDir, {
+    "README.md": "# Root\n\nSee [missing](.github/workflows/nonexistent.yml).\n",
+    "mirage/README.md": "# Mirage\n",
+  });
+  const docRes = spawnSync(
+    "bun",
+    [
+      "-e",
+      `import { checkMirageDocs } from ${JSON.stringify(join(REPO_ROOT, "scripts/check-mirage-docs.mjs"))}; const r = checkMirageDocs(process.argv[1]); console.log(JSON.stringify(r.problems)); process.exit(r.problems.length ? 1 : 0);`,
+      docDir,
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(docRes.status, 1);
+  assert.match(docRes.stdout, /nonexistent\.yml.*missing repository target/);
+});
+
+test("AC-36 (10B): validates proposal-only Renovate 7 groups, controlled-clock CET/CEST/age/caps/security/major gates, and auto-merge neutralization preflight", () => {
+  assert.deepEqual(validateRenovateConfig(VALID_RENOVATE_CONFIG), []);
+
+  for (const mutate of [
+    (c) => { c.platformAutomerge = true; },
+    (c) => { c.automerge = true; },
+    (c) => { c.vulnerabilityAlerts.automerge = true; },
+    (c) => { c.lockFileMaintenance.automerge = true; },
+    (c) => { c.labels.push("automerge"); },
+    (c) => { c.extends.push("config:automergeAll"); },
+    (c) => { c.packageRules[2].automerge = true; },
+    (c) => { c.packageRules = c.packageRules.filter((r) => r.groupName !== "ci-tools"); },
+    (c) => { c.packageRules.push({ groupName: "bun", matchPackageNames: ["dagger/dagger"], automerge: false }); },
+  ]) {
+    const copy = structuredClone(VALID_RENOVATE_CONFIG);
+    mutate(copy);
+    assert.ok(validateRenovateConfig(copy).length > 0);
+  }
+
+  assert.equal(
+    evaluateRenovateProposal(VALID_RENOVATE_CONFIG, { now: "2026-01-05T06:59:00Z", kind: "ordinary", dependency: "yaml", targetVersion: "2.9.2", releaseAgeDays: 2.9 }, {}).decision,
+    "wait",
+  );
+  assert.equal(
+    evaluateRenovateProposal(VALID_RENOVATE_CONFIG, { now: "2026-01-05T06:59:00Z", kind: "ordinary", dependency: "yaml", targetVersion: "2.9.2", releaseAgeDays: 3 }, {}).decision,
+    "propose",
+  );
+  assert.equal(
+    evaluateRenovateProposal(VALID_RENOVATE_CONFIG, { now: "2026-01-05T07:00:00Z", kind: "ordinary", dependency: "yaml", targetVersion: "2.9.2", releaseAgeDays: 5 }, {}).decision,
+    "wait",
+  );
+  assert.equal(
+    evaluateRenovateProposal(VALID_RENOVATE_CONFIG, { now: "2026-07-06T05:59:00Z", kind: "ordinary", dependency: "yaml", targetVersion: "2.9.2", releaseAgeDays: 3 }, {}).decision,
+    "propose",
+  );
+  assert.equal(
+    evaluateRenovateProposal(VALID_RENOVATE_CONFIG, { now: "2026-07-06T06:00:00Z", kind: "ordinary", dependency: "yaml", targetVersion: "2.9.2", releaseAgeDays: 5 }, {}).decision,
+    "wait",
+  );
+
+  assert.equal(
+    evaluateRenovateProposal(VALID_RENOVATE_CONFIG, { now: "2026-01-05T06:59:00Z", kind: "ordinary", dependency: "yaml", targetVersion: "2.9.2", releaseAgeDays: 4 }, { openOrdinaryPrs: 3 }).decision,
+    "wait",
+  );
+  assert.equal(
+    evaluateRenovateProposal(VALID_RENOVATE_CONFIG, { now: "2026-01-05T06:59:00Z", kind: "ordinary", dependency: "yaml", targetVersion: "2.9.2", releaseAgeDays: 4 }, { createdThisHour: 2 }).decision,
+    "wait",
+  );
+
+  assert.equal(
+    evaluateRenovateProposal(VALID_RENOVATE_CONFIG, { now: "2026-01-05T06:59:00Z", kind: "ordinary", dependency: "ajv", targetVersion: "9.0.0", isMajor: true, releaseAgeDays: 10 }, {}).decision,
+    "hold-major",
+  );
+  assert.equal(
+    evaluateRenovateProposal(VALID_RENOVATE_CONFIG, { now: "2026-01-05T06:59:00Z", kind: "ordinary", dependency: "ajv", targetVersion: "9.0.0", isMajor: true, releaseAgeDays: 10, approval: { dependency: "ajv", targetVersion: "9.0.1" } }, {}).decision,
+    "hold-major",
+  );
+  assert.equal(
+    evaluateRenovateProposal(VALID_RENOVATE_CONFIG, { now: "2026-01-05T06:59:00Z", kind: "ordinary", dependency: "ajv", targetVersion: "9.0.0", isMajor: true, releaseAgeDays: 10, approval: { dependency: "ajv", targetVersion: "9.0.0" } }, {}).decision,
+    "propose",
+  );
+
+  const secBypass = evaluateRenovateProposal(
+    VALID_RENOVATE_CONFIG,
+    { now: "2026-01-07T14:00:00Z", kind: "security", dependency: "yaml", targetVersion: "2.9.3", releaseAgeDays: 0.5 },
+    { openOrdinaryPrs: 3, createdThisHour: 2 },
+  );
+  assert.equal(secBypass.decision, "propose");
+  assert.equal(secBypass.automerge, false);
+
+  assert.equal(
+    evaluateRenovateProposal(
+      VALID_RENOVATE_CONFIG,
+      { now: "2026-01-07T14:00:00Z", kind: "security", dependency: "ajv", targetVersion: "9.0.0", isMajor: true, releaseAgeDays: 0.2 },
+      { openOrdinaryPrs: 3, createdThisHour: 2 },
+    ).decision,
+    "alert-hold-major",
+  );
+  assert.equal(
+    evaluateRenovateProposal(
+      VALID_RENOVATE_CONFIG,
+      { now: "2026-01-07T14:00:00Z", kind: "ordinary", dependency: "yaml", targetVersion: "2.9.2", releaseAgeDays: 5 },
+      { botHasUpstreamWrite: true },
+    ).decision,
+    "reject",
+  );
+  assert.equal(
+    evaluateRenovateProposal(VALID_RENOVATE_CONFIG, { now: "2026-02-01T06:30:00Z", kind: "lockfile-maintenance", dependency: "lockfiles", targetVersion: "monthly" }, {}).decision,
+    "propose",
+  );
+  assert.equal(
+    evaluateRenovateProposal(VALID_RENOVATE_CONFIG, { now: "2026-02-02T06:30:00Z", kind: "lockfile-maintenance", dependency: "lockfiles", targetVersion: "monthly" }, {}).decision,
+    "wait",
+  );
+
+  for (const hazardous of [
+    { autoMergeRequest: true },
+    { mergeQueueEntry: true },
+    { labels: ["automerge"] },
+    { activeAutoMergeWorkflow: true },
+    { rearmDetected: true, neutralizationAuthorized: true, neutralized: true, recheckConfirmed: true },
+    { cleanDirectMergePath: true, mergeAuthorized: false },
+    { enableFallbackTriggered: true, mergeAuthorized: false },
+  ]) {
+    assert.equal(evaluateAutomationPreflight(hazardous).blocked, true);
+  }
+  assert.equal(
+    evaluateAutomationPreflight({
+      autoMergeRequest: true,
+      neutralizationAuthorized: true,
+      neutralized: true,
+      recheckConfirmed: true,
+      rearmDetected: false,
+    }).ok,
+    true,
+  );
+});
+
+test("AC-37 (10B): validates linked-surface consistency against trusted expectations and detects partial/SHA/arch/Node-major drift", (t) => {
+  const mkFixture = (overrides = {}) => {
+    const dir = makeTempDir(t, "mirage-10b-linked-");
+    const bunVer = overrides.bunVer ?? "1.5.0";
+    const daggerVer = overrides.daggerVer ?? "v0.21.11";
+    const node24Ref = overrides.node24Ref ?? "node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202";
+    const node26Ref = overrides.node26Ref ?? "node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e";
+    const bunImg = `oven/bun:${bunVer}-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d`;
+    const sdkBunVer = overrides.sdkBunVer ?? bunVer;
+    const actionDaggerVer = overrides.actionDaggerVer ?? daggerVer;
+    const checkoutSha = overrides.checkoutSha ?? "3d3c42e5aac5ba805825da76410c181273ba90b1";
+
+    writeFiles(dir, {
+      "package.json": JSON.stringify({ engines: { bun: ">=1.5.0" }, devDependencies: { "@types/bun": bunVer } }),
+      ".dagger/package.json": JSON.stringify({ dependencies: { typescript: "5.9.3" }, dagger: { runtime: `bun@${sdkBunVer}`, baseImage: bunImg } }),
+      "dagger.json": JSON.stringify({ engineVersion: daggerVer }),
+      ".node-version": "26\n",
+      ".dagger/src/images.ts": [
+        "export const images = {",
+        `  bun: "${bunImg}",`,
+        `  sdk: "${bunImg}",`,
+        `  node24: "${node24Ref}",`,
+        `  node26: "${node26Ref}",`,
+        '  shellcheck: "koalaman/shellcheck-alpine:v0.12.0@sha256:6c27438a73fe4eefccc8ec6043f212f3fa13c29d7588abc24338ecd11c4245dd",',
+        '  actionlint: "rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667",',
+        '  python: "python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0",',
+        "} as const;\n",
+      ].join("\n"),
+      ".dagger/src/index.ts": 'const t = "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar"; const l = "https://github.com/leanprover/lean4/releases/download/v4.29.0/lean.tar.zst";\n',
+      "scripts/check-ci-native.mjs": `if (Bun.version === "${bunVer}") {}\n`,
+      ".github/workflows/ci.yml": VALID_WORKFLOW.replaceAll("3d3c42e5aac5ba805825da76410c181273ba90b1", checkoutSha),
+      ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW,
+      ".github/actions/native-ci/action.yml": readFileSync(join(REPO_ROOT, ".github/actions/native-ci/action.yml"), "utf8").replace("v0.21.11", actionDaggerVer),
+    });
+    return dir;
+  };
+
+  assert.equal(validateLinkedConsistency(mkFixture({ bunVer: "1.5.1" }), { ...DEFAULT_TRUSTED_EXPECTATIONS, bunVersion: "1.5.1" }).ok, true);
+  assert.equal(validateLinkedConsistency(mkFixture({ daggerVer: "v0.21.12" }), { ...DEFAULT_TRUSTED_EXPECTATIONS, daggerVersion: "v0.21.12" }).ok, true);
+  assert.equal(validateLinkedConsistency(mkFixture({ bunVer: "1.5.1", sdkBunVer: "1.5.0" }), { ...DEFAULT_TRUSTED_EXPECTATIONS, bunVersion: "1.5.1" }).ok, false);
+  assert.equal(validateLinkedConsistency(mkFixture({ daggerVer: "v0.21.12", actionDaggerVer: "v0.21.11" }), { ...DEFAULT_TRUSTED_EXPECTATIONS, daggerVersion: "v0.21.12" }).ok, false);
+  assert.equal(validateLinkedConsistency(mkFixture({ checkoutSha: "0".repeat(40) }), DEFAULT_TRUSTED_EXPECTATIONS).ok, false);
+  assert.equal(validateLinkedConsistency(mkFixture({ node24Ref: "node:22-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202" }), DEFAULT_TRUSTED_EXPECTATIONS).ok, false);
+  assert.equal(validateLinkedConsistency(mkFixture(), DEFAULT_TRUSTED_EXPECTATIONS, { bun: ["amd64"] }).ok, false);
+
+  if (readFileSync && statSync(join(REPO_ROOT, ".dagger"), { throwIfNoEntry: false })) {
+    assert.deepEqual(validateLinkedConsistency(REPO_ROOT, DEFAULT_TRUSTED_EXPECTATIONS).problems, []);
   }
 });
