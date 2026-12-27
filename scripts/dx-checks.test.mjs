@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { parse } from "yaml";
 import { checkGithubYaml } from "./check-github-yaml.mjs";
+import { parseFluidiseConfig, validateCommitTitle } from "./check-pr-ready.mjs";
 import {
   DEFAULT_TRUSTED_EXPECTATIONS,
   evaluateAutomationPreflight,
@@ -21,6 +22,7 @@ const REPO_ROOT = join(import.meta.dirname, "..");
 const VALID_WORKFLOW = readFileSync(join(REPO_ROOT, ".github/workflows/ci.yml"), "utf8");
 const VALID_LABELS_WORKFLOW = readFileSync(join(REPO_ROOT, ".github/workflows/labels.yml"), "utf8");
 const VALID_LABELER_CONFIG = readFileSync(join(REPO_ROOT, ".github/labeler.yml"), "utf8");
+const VALID_FLUIDISE_CONFIG = readFileSync(join(REPO_ROOT, "fluidise.toml"), "utf8");
 const VALID_RENOVATE_CONFIG = JSON.parse(readFileSync(join(REPO_ROOT, ".github/renovate.json"), "utf8"));
 
 function makeTempDir(t, prefix) {
@@ -488,9 +490,10 @@ process.exit(${exitCode});
   }
 });
 
-test("AC-35 (10B): validates metadata-only Labels workflow, rejects automerge/triage/unsafe pull_request_target, and preserves broken workflow link detection", async (t) => {
+test("AC-35 (10B): validates metadata-only Labels workflow, rejects automerge/triage/pull_request_target/pr-title drift, and preserves broken workflow link detection", async (t) => {
   const validDir = makeTempDir(t, "mirage-10b-labels-valid-");
   writeFiles(validDir, {
+    "fluidise.toml": VALID_FLUIDISE_CONFIG,
     ".github/workflows/ci.yml": VALID_WORKFLOW,
     ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW,
     ".github/labeler.yml": VALID_LABELER_CONFIG,
@@ -500,13 +503,19 @@ test("AC-35 (10B): validates metadata-only Labels workflow, rejects automerge/tr
   for (const [label, extraFiles, pattern] of [
     ["automerge.yml forbidden", { ".github/workflows/automerge.yml": "name: Auto-merge\n" }, /unexpected or retired workflow/],
     ["triage.yml forbidden", { ".github/workflows/triage.yml": "name: Triage\n" }, /unexpected or retired workflow/],
+    ["pull_request_target rejected", { ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW.replace("pull_request:", "pull_request_target:") }, /pull_request_target is forbidden/],
+    ["labels concurrency rejected when missing", { ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW.replace("cancel-in-progress: true", "cancel-in-progress: false") }, /concurrency/],
+    ["labels non-fork guard rejected when missing", { ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW.replace("github.event.pull_request.head.repo.full_name == github.repository", "true") }, /non-fork pull_request/],
     ["labels ubuntu-latest rejected", { ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW.replace("ubuntu-24.04", "ubuntu-latest") }, /ubuntu-24\.04/],
     ["labels contents:write rejected", { ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW.replace("contents: read", "contents: write") }, /contents: write/],
     ["labels checkout rejected", { ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW.replace("actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13", "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1") }, /checkout|Labeler 7\.0\.0/],
+    ["pr-title expression interpolation rejected", { ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW.replace("context.payload.pull_request?.title", "${{ github.event.pull_request.title }}") }, /must not interpolate/],
+    ["pr-title fluidise drift rejected", { ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW.replace("const MAX_TITLE_LENGTH = 72;", "const MAX_TITLE_LENGTH = 80;") }, /must match fluidise\.toml/],
     ["labeler retired mirage-v2 rejected", { ".github/labeler.yml": VALID_LABELER_CONFIG.replace("- mirage/**", "- mirage/**\n          - mirage-v2/**") }, /mirage-v2\/\*\*/],
   ]) {
     const dir = makeTempDir(t, "mirage-10b-labels-bad-");
     writeFiles(dir, {
+      "fluidise.toml": VALID_FLUIDISE_CONFIG,
       ".github/workflows/ci.yml": VALID_WORKFLOW,
       ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW,
       ".github/labeler.yml": VALID_LABELER_CONFIG,
@@ -524,6 +533,23 @@ test("AC-35 (10B): validates metadata-only Labels workflow, rejects automerge/tr
   await assignPrScript(fakeGithub, { repo: { owner: "Acrazie", repo: "mirage" }, payload: { pull_request: { number: 45, assignees: [] } } });
   await assignPrScript(fakeGithub, { repo: { owner: "Acrazie", repo: "mirage" }, payload: { pull_request: { number: 46, assignees: [{ login: "Acrazie" }] } } });
   assert.deepEqual(calls, [{ owner: "Acrazie", repo: "mirage", issue_number: 45, assignees: ["Acrazie"] }]);
+
+  const prTitleScript = new AsyncFunction("core", "context", parsedLabels.jobs["pr-title"].steps[0].with.script);
+  const runPrTitle = async (title) => {
+    const failed = [];
+    await prTitleScript({ setFailed: (msg) => failed.push(msg) }, { payload: { pull_request: { title } } });
+    return failed;
+  };
+  assert.deepEqual(await runPrTitle("feat(ci): harden labels workflow"), []);
+  assert.deepEqual(await runPrTitle("Merge pull request #53 from Acrazie/chore/release-2.1.0"), []);
+  assert.deepEqual(await runPrTitle('Revert "feat(ci): harden labels workflow"'), []);
+  assert.equal((await runPrTitle("Update stuff")).length, 1);
+  assert.equal((await runPrTitle(`feat(ci): ${"a".repeat(70)}`)).length, 1);
+
+  const parsedFluidise = parseFluidiseConfig(VALID_FLUIDISE_CONFIG);
+  assert.equal(validateCommitTitle("fix(pr): validate commit titles", parsedFluidise).ok, true);
+  assert.equal(validateCommitTitle("bad commit title", parsedFluidise).ok, false);
+  assert.equal(validateCommitTitle(`docs(pr): ${"x".repeat(70)}`, parsedFluidise).ok, false);
 
   const docDir = makeTempDir(t, "mirage-10b-docs-broken-");
   writeFiles(docDir, {

@@ -1,6 +1,6 @@
 # Contributing to Mirage
 
-This guide covers prerequisites, repository layout during the Mirage 2.0.0 migration, local checks, optional Git hooks, changelog generation, and dependency updates.
+This guide covers prerequisites, repository layout, local checks, optional Git hooks, changelog generation, and dependency updates.
 
 ## Prerequisites
 
@@ -27,6 +27,7 @@ Run from the repository root:
 ```sh
 bun run check:docs
 bun run check:repo
+bun run check:pr
 bun check --no-script
 dagger check
 ```
@@ -37,9 +38,9 @@ dagger check
 
 ## Optional Git Hooks, Changelog, and Renovate
 
-- **Optional Git hooks:** Enable the repository's paired `pre-commit` and `commit-msg` hooks (`fluidise-clint 0.1.0`) when desired; hooks remain opt-in and non-destructive.
+- **Optional Git hooks:** Run `bun run hooks:install` (`git config core.hooksPath .githooks`) to enable the repository's `commit-msg` (`fluidise-clint 0.1.0` + `fluidise.toml`) and `pre-push` (`scripts/check.sh`) hooks; hooks remain opt-in and non-destructive. Use `bun run check:pr` (with optional `--spec <path>`) to verify branch commit subjects, manifest parity, and specification hashes before opening a PR.
 - **Changelog (`cliff.toml`):** `CHANGELOG.md` preserves published v1.0.0 entries byte-for-byte. Generate new release notes with external `git-cliff 2.14.2` (`bun run changelog`); never hardcode PR numbers or tokens in `cliff.toml`.
-- **Renovate (`.github/renovate.json`):** Configured as **proposal-only** across 7 dependency groups with `platformAutomerge: false` and `automerge: false` everywhere. Metadata-only PR labeling runs in `.github/workflows/labels.yml` with `permissions: {}` and zero auto-merge workflows.
+- **Renovate (`.github/renovate.json`):** Configured as **proposal-only** across 7 dependency groups with `platformAutomerge: false` and `automerge: false` everywhere. PR labeling, non-fork auto-assignment, and PR title validation (`fluidise.toml`) run in `.github/workflows/labels.yml` on `pull_request` with top-level `permissions: {}` and zero auto-merge workflows.
 
 ---
 

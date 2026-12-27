@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
+import { parseFluidiseConfig } from "./check-pr-ready.mjs";
 
 const DEFAULT_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const REQUIRED_WORKFLOW = ".github/workflows/ci.yml";
@@ -150,7 +151,7 @@ function validateCiWorkflow(relPath, doc, problems) {
   }
 }
 
-function validateLabelsWorkflow(relPath, doc, problems) {
+function validateLabelsWorkflow(relPath, doc, rootDir, problems) {
   if (!isPlainObject(doc)) {
     problems.push(`${relPath}: workflow must be a YAML mapping`);
     return;
@@ -161,11 +162,20 @@ function validateLabelsWorkflow(relPath, doc, problems) {
   if (!isPlainObject(doc.permissions) || Object.keys(doc.permissions).length !== 0) {
     problems.push(`${relPath}: top-level permissions must be {}`);
   }
-  if (!isPlainObject(doc.on) || !isPlainObject(doc.on.pull_request_target) || !isPlainObject(doc.on.issues)) {
-    problems.push(`${relPath}: must trigger on pull_request_target and issues`);
+  if (Object.hasOwn(doc.on ?? {}, "pull_request_target")) {
+    problems.push(`${relPath}: pull_request_target is forbidden (use pull_request instead)`);
   }
-  if (Object.keys(doc.jobs ?? {}).sort().join() !== "assign-issue,assign-pr,label") {
-    problems.push(`${relPath}: expected label, assign-pr and assign-issue jobs`);
+  const prTypes = doc.on?.pull_request?.types;
+  if (!isPlainObject(doc.on) || !Array.isArray(prTypes) || !prTypes.includes("opened") ||
+      !prTypes.includes("synchronize") || !prTypes.includes("reopened") || !prTypes.includes("edited") ||
+      !isPlainObject(doc.on.issues)) {
+    problems.push(`${relPath}: must trigger on pull_request (opened, synchronize, reopened, edited) and issues`);
+  }
+  if (!isNonEmptyString(doc.concurrency?.group) || doc.concurrency?.["cancel-in-progress"] !== true) {
+    problems.push(`${relPath}: concurrency.group and cancel-in-progress: true are required`);
+  }
+  if (Object.keys(doc.jobs ?? {}).sort().join() !== "assign-issue,assign-pr,label,pr-title") {
+    problems.push(`${relPath}: expected assign-issue, assign-pr, label and pr-title jobs`);
     return;
   }
   for (const [jobName, job] of Object.entries(doc.jobs)) {
@@ -185,21 +195,25 @@ function validateLabelsWorkflow(relPath, doc, problems) {
       problems.push(`${relPath}: jobs.${jobName} must not checkout or execute shell code`);
     }
   }
+  const nonForkGuard = "github.event.pull_request.head.repo.full_name == github.repository";
   const labelJob = doc.jobs.label;
-  if (labelJob?.if !== "github.event_name == 'pull_request_target'" ||
+  if (typeof labelJob?.if !== "string" || !labelJob.if.includes("github.event_name == 'pull_request'") ||
+      !labelJob.if.includes(nonForkGuard) ||
       labelJob?.permissions?.contents !== "read" ||
       labelJob?.permissions?.["pull-requests"] !== "write" ||
       Object.keys(labelJob?.permissions ?? {}).length !== 2 ||
       labelJob?.steps?.[0]?.uses !== PINNED_LABELER ||
       labelJob?.steps?.[0]?.with?.["sync-labels"] !== false ||
       labelJob?.steps?.[0]?.with?.dot !== true) {
-    problems.push(`${relPath}: jobs.label must use pinned Labeler 7.0.0 with contents: read and pull-requests: write`);
+    problems.push(`${relPath}: jobs.label must use pinned Labeler 7.0.0 on non-fork pull_request with contents: read and pull-requests: write`);
   }
   const assignPr = doc.jobs["assign-pr"];
-  if (assignPr?.permissions?.["pull-requests"] !== "write" ||
+  if (typeof assignPr?.if !== "string" || !assignPr.if.includes("github.event_name == 'pull_request'") ||
+      !assignPr.if.includes(nonForkGuard) ||
+      assignPr?.permissions?.["pull-requests"] !== "write" ||
       Object.keys(assignPr?.permissions ?? {}).length !== 1 ||
       assignPr?.steps?.[0]?.uses !== PINNED_GITHUB_SCRIPT) {
-    problems.push(`${relPath}: jobs.assign-pr must use pinned github-script with pull-requests: write only`);
+    problems.push(`${relPath}: jobs.assign-pr must use pinned github-script on non-fork pull_request with pull-requests: write only`);
   }
   const assignIssue = doc.jobs["assign-issue"];
   if (assignIssue?.if !== "github.event_name == 'issues'" ||
@@ -207,6 +221,29 @@ function validateLabelsWorkflow(relPath, doc, problems) {
       Object.keys(assignIssue?.permissions ?? {}).length !== 1 ||
       assignIssue?.steps?.[0]?.uses !== PINNED_GITHUB_SCRIPT) {
     problems.push(`${relPath}: jobs.assign-issue must use pinned github-script with issues: write only`);
+  }
+  const prTitle = doc.jobs["pr-title"];
+  const prTitleScript = prTitle?.steps?.[0]?.with?.script ?? "";
+  if (prTitle?.if !== "github.event_name == 'pull_request'" ||
+      !isPlainObject(prTitle?.permissions) || Object.keys(prTitle.permissions).length !== 0 ||
+      prTitle?.steps?.[0]?.uses !== PINNED_GITHUB_SCRIPT ||
+      !isNonEmptyString(prTitleScript)) {
+    problems.push(`${relPath}: jobs.pr-title must use pinned github-script on pull_request with permissions: {}`);
+    return;
+  }
+  if (prTitleScript.includes("${{")) {
+    problems.push(`${relPath}: jobs.pr-title script must not interpolate GitHub expressions (\${{)`);
+  }
+  const fluidisePath = join(rootDir, "fluidise.toml");
+  if (!existsSync(fluidisePath)) {
+    problems.push(`${relPath}: missing fluidise.toml at ${rootDir} to verify jobs.pr-title parity`);
+    return;
+  }
+  const fluidise = parseFluidiseConfig(readFileSync(fluidisePath, "utf8"));
+  const expectedTypesLiteral = JSON.stringify(fluidise.allowedTypes).replaceAll(",", ", ");
+  if (!prTitleScript.includes(`const ALLOWED_TYPES = ${expectedTypesLiteral};`) ||
+      !prTitleScript.includes(`const MAX_TITLE_LENGTH = ${fluidise.maxTitleLength};`)) {
+    problems.push(`${relPath}: jobs.pr-title rules must match fluidise.toml (allowed-types and max-title-length)`);
   }
 }
 
@@ -251,7 +288,7 @@ export function checkGithubYaml(rootDir = DEFAULT_ROOT) {
     } else if (relPath === REQUIRED_WORKFLOW) {
       validateCiWorkflow(relPath, doc, problems);
     } else if (relPath === LABELS_WORKFLOW) {
-      validateLabelsWorkflow(relPath, doc, problems);
+      validateLabelsWorkflow(relPath, doc, rootDir, problems);
     } else if (relPath === LABELER_CONFIG) {
       validateLabelerConfig(relPath, doc, problems);
     }
