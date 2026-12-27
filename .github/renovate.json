@@ -126,9 +126,7 @@
       "matchPackageNames": [
         "koalaman/shellcheck-alpine",
         "rhysd/actionlint",
-        "python",
-        "tlaplus/tlaplus",
-        "leanprover/lean4"
+        "python"
       ],
       "automerge": false
     }
@@ -180,28 +178,6 @@
       "datasourceTemplate": "docker",
       "depNameTemplate": "oven/bun",
       "extractVersionTemplate": "^(?<version>\\d+\\.\\d+\\.\\d+)-slim$"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^\\.dagger/src/index\\.ts$/"
-      ],
-      "matchStrings": [
-        "https://github\\.com/tlaplus/tlaplus/releases/download/(?<currentValue>v\\d+\\.\\d+\\.\\d+)/tla2tools\\.jar"
-      ],
-      "datasourceTemplate": "github-releases",
-      "depNameTemplate": "tlaplus/tlaplus"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^\\.dagger/src/index\\.ts$/"
-      ],
-      "matchStrings": [
-        "https://github\\.com/leanprover/lean4/releases/download/(?<currentValue>v\\d+\\.\\d+\\.\\d+)/"
-      ],
-      "datasourceTemplate": "github-releases",
-      "depNameTemplate": "leanprover/lean4"
     }
   ]
 }

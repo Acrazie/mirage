@@ -8,7 +8,7 @@ import { expectedSuites, reconcileSuites } from "./test-suite-inventory.mjs";
 import { pythonSlot } from "./check-python-evidence.mjs";
 import { retainEvidence } from "./ci-evidence-files.mjs";
 
-const scripts = ["lint-shell", "lint-workflows", "python-tests", "repo-checks", "statechart-tests", "tool-runtime", "watch-pr"];
+const scripts = ["lint-shell", "lint-workflows", "python-tests", "repo-checks", "tool-runtime"];
 const architectures = { amd64: "x64", arm64: "arm64" };
 const digest = value => createHash("sha256").update(value).digest("hex");
 const config = path => JSON.parse(readFileSync(path, "utf8"));
@@ -168,7 +168,7 @@ function reconcileProof(path, binding, files) {
   const platform = `linux-${process.arch}`;
   requireCheck(outcomes.revision === revision && outcomes.attempt === attempt, "Wrong exported Dagger attempt");
   const inventory = config("scripts/test-suite-inventory.json");
-  const profiles = { repo: ["node26"], statechart: ["node26"], "watch-pr": ["bun"], tools: ["bun", "node24", "node26"] };
+  const profiles = { repo: ["node26"], tools: ["bun", "node24", "node26"] };
   const failures = [];
   for (const [profile, engines] of Object.entries(profiles)) {
     try {

@@ -55,28 +55,17 @@ function runProcess(command, args, cwd, env, timeout = 240_000) {
 async function nativeSuite({ suite, profile, dir, node, bun, python, env }) {
   const report = join(dir, "report.xml");
   let result, argv, runner, events;
-  if (profile === "repo" || profile === "statechart") {
+  if (profile === "repo") {
     const eventFile = join(dir, "node-events.jsonl");
     runner = "node";
     argv = [node, "--disable-warning=ExperimentalWarning", "--test",
       "--test-reporter=junit", `--test-reporter-destination=${report}`,
       `--test-reporter=${join(ROOT, "scripts/node-test-events.mjs")}`, `--test-reporter-destination=${eventFile}`,
       join(ROOT, suite)];
-    const statechartTimeout = process.platform === "linux" ? 600_000 : 360_000;
-    result = await runProcess(argv[0], argv.slice(1), ROOT, env, profile === "statechart" ? statechartTimeout : undefined);
+    result = await runProcess(argv[0], argv.slice(1), ROOT, env);
     writeFileSync(join(dir, "process.log"), result.stdout + result.stderr);
     save(join(dir, "process.json"), { argv, exitCode: result.exitCode, signal: result.signal, error: result.processError });
     events = nodeOutcomes(checkedFile(eventFile).trimEnd().split("\n").map(line => JSON.parse(line)), ROOT, suite);
-  } else if (profile === "watch-pr") {
-    runner = "bun";
-    const args = ["--reporter=junit", `--reporter-outfile=${report}`, join(ROOT, suite)];
-    argv = [bun, ...bunInspectorArgs(args)];
-    result = await inspectBun(bun, args, { cwd: ROOT, env });
-    writeFileSync(join(dir, "process.log"), result.stdout + result.stderr);
-    save(join(dir, "process.json"), { argv, exitCode: result.exitCode, protocolError: result.protocolError });
-    save(join(dir, "bun-events.json"), result.records);
-    if (!result.completed) throw new Error(result.protocolError ?? "Incomplete Bun inspector handshake or disconnect");
-    events = bunOutcomes(result.records, ROOT, suite, result.stderr);
   } else {
     runner = "python";
     argv = [python, "-B", join(ROOT, "scripts/check-python-tests.py"), "--evidence-dir", dir, "--source", suite];
@@ -113,8 +102,8 @@ async function main(args) {
     profile: { type: "string" }, platform: { type: "string" }, node: { type: "string" },
     python: { type: "string" }, runtimes: { type: "string" }, revision: { type: "string" },
   } });
-  if (!["repo", "tools", "statechart", "watch-pr", "python"].includes(values.profile)) {
-    throw new Error("Select --profile repo|tools|statechart|watch-pr|python");
+  if (!["repo", "tools", "python"].includes(values.profile)) {
+    throw new Error("Select --profile repo|tools|python");
   }
   const platform = `${process.platform}-${process.arch}`;
   if (values.platform && values.platform !== platform) throw new Error(`Observed platform is ${platform}`);
@@ -128,7 +117,7 @@ async function main(args) {
   const sourceSha256 = sourceDigest(ROOT);
   const env = cleanRuntimeEnv();
   console.log(`Matrix ${values.profile}/${platform}: ${evidence}`);
-  const nativeEngine = { repo: "node26", statechart: "node26", "watch-pr": "bun" }[values.profile];
+  const nativeEngine = { repo: "node26" }[values.profile];
   const engines = values.profile === "tools" ? expectedEngines : [nativeEngine ?? "python"];
   const trust = values.profile === "tools" && loadRuntimeTrust(values.runtimes, ROOT);
   let failed = false;
@@ -179,7 +168,7 @@ async function main(args) {
       receipts[index] = receipt;
       console.log(`${receipt.status} ${engine} ${suite}${receipt.reason ? `: ${receipt.reason}` : ""}`);
     }
-    const workerCount = values.profile === "statechart" ? Math.min(2, availableParallelism()) : 1;
+    const workerCount = 1;
     const pending = expected.entries();
     await Promise.all(Array.from({ length: workerCount }, async () => {
       for (const [index, suite] of pending) {

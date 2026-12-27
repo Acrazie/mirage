@@ -15,7 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assertDistributionMetadata, assertPreviewCatalog, CATALOGS, MANIFESTS } from "./validate-distribution.mjs";
+import { validatePlugins } from "./validate-plugins.mjs";
 import GithubSlugger from "github-slugger";
 import YAML from "yaml";
 import {
@@ -82,8 +82,13 @@ const LINKED_RESOURCES = [
   "Watch PR",
 ];
 const FUNCTIONAL_FILES = [...SKILL_FILES, ...CANONICAL_RESOURCE_PATHS.map(path => path.slice(6))];
+const MANIFESTS = {
+  antigravity: "plugin.json",
+  cursor: ".cursor-plugin/plugin.json",
+  claude: ".claude-plugin/plugin.json",
+  codex: ".codex-plugin/plugin.json",
+};
 const EXPECTED_FILES = [...FUNCTIONAL_FILES, ...Object.values(MANIFESTS), "LICENSE", "README.md"].sort();
-const CATALOG_ROOT = join(REPO_ROOT, "scripts", "fixtures", "mirage-v2-marketplace");
 const readJson = path => JSON.parse(readFileSync(path, "utf8"));
 
 function validateRegistry(mode, errors) {
@@ -455,9 +460,9 @@ export function validatePluginV2(packageRoot) {
 
 function withTempCopy(fn) {
   const dir = join(tmpdir(), `mirage-v2-test-${Date.now()}-${Math.random().toString(16).slice(2)}`);
-  const target = join(dir, "mirage-v2");
+  const target = join(dir, "mirage");
   mkdirSync(dir, { recursive: true });
-  cpSync(join(REPO_ROOT, "mirage-v2"), target, { recursive: true });
+  cpSync(join(REPO_ROOT, "mirage"), target, { recursive: true });
   try {
     return fn(target, dir);
   } finally {
@@ -466,40 +471,24 @@ function withTempCopy(fn) {
 }
 
 test("AC-01.1 / AC-04.1 / AC-05.1 / AC-06.1 / AC-09.1: candidate mirage-v2 passes all structural invariants", () => {
-  const errors = validatePluginV2(join(REPO_ROOT, "mirage-v2"));
+  const errors = validatePluginV2(join(REPO_ROOT, "mirage"));
   assert.deepEqual(errors, []);
 });
 
-test("AC-25 / AC-29: distribution metadata, preview sources, and version parity", () => {
-  const root = join(REPO_ROOT, "mirage-v2");
-  assertDistributionMetadata(root);
+test("AC-25 / AC-29: distribution metadata, root marketplaces, and version parity", () => {
+  const root = join(REPO_ROOT, "mirage");
+  assert.equal(validatePlugins(REPO_ROOT).length, 1);
   assert.deepEqual(readFileSync(join(root, "LICENSE")), readFileSync(join(REPO_ROOT, "LICENSE")));
-  for (const [path, source] of CATALOGS) {
-    const catalog = readJson(join(CATALOG_ROOT, path));
-    assertPreviewCatalog(path, catalog, source);
-    assert.throws(() => assertPreviewCatalog(path, { ...catalog, name: "mirage" }, source), /catalog ID/);
-    const [entry] = catalog.plugins;
-    const mutations = ["../mirage-v2", "./harness/mirage/codex"];
-    if (typeof source === "object") {
-      mutations.push("./mirage-v2", { ...source, source: "git-subdir" });
-    }
-    for (const wrongSource of mutations) {
-      const wrongCatalog = { ...catalog, plugins: [{ ...entry, source: wrongSource }] };
-      assert.throws(() => assertPreviewCatalog(path, wrongCatalog, source), /source format or path/);
-    }
+  const manifests = Object.values(MANIFESTS).map(rel => readJson(join(root, rel)));
+  for (const manifest of manifests) {
+    assert.equal(manifest.name, "mirage");
+    assert.equal(manifest.version, "2.0.0");
   }
-  withTempCopy(pkg => {
-    const path = join(pkg, MANIFESTS.claude);
-    const manifest = readJson(path);
-    for (const version of ["2.0", "2.0.1"]) {
-      writeFileSync(path, JSON.stringify({ ...manifest, version }));
-      assert.throws(() => assertDistributionMetadata(pkg), /claude: plugin SemVer/);
-    }
-    writeFileSync(path, JSON.stringify(manifest));
-    const portablePath = join(pkg, MANIFESTS.antigravity);
-    const portable = readJson(portablePath);
-    writeFileSync(portablePath, JSON.stringify({ ...portable, displayName: "Mirage" }));
-    assert.throws(() => assertDistributionMetadata(pkg), /antigravity: manifest fields/);
+  assert.equal(readJson(join(REPO_ROOT, ".claude-plugin/marketplace.json")).plugins[0].source, "./mirage");
+  assert.equal(readJson(join(REPO_ROOT, ".cursor-plugin/marketplace.json")).plugins[0].source, "mirage");
+  assert.deepEqual(readJson(join(REPO_ROOT, ".agents/plugins/marketplace.json")).plugins[0].source, {
+    source: "local",
+    path: "./mirage",
   });
 });
 

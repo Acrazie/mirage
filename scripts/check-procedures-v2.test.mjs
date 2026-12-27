@@ -11,7 +11,7 @@ import {
   hashSpec,
   verifyConsent,
   verifySpec,
-} from "../mirage-v2/scripts/spec-integrity.mjs";
+} from "../mirage/scripts/spec-integrity.mjs";
 import { completeFixtureTrace, observeReadOnly } from "./verify-plugin-v2-readonly.mjs";
 
 const draft = { path: "docs/specs/2026/12/2026-12-24-fix.md", content: "# Small fix\n" };

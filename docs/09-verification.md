@@ -11,7 +11,7 @@ Mirage treats verification as an independent proof stage backed by strict suite 
 | `bun run check:docs` | Validates links, heading anchors, and historical link records (`scripts/documentation-link-context.json`). |
 | `bun run check:repo` | Runs every suite in `scripts/test-suite-inventory.json` (`sets.repo`) under Node 26 with strict JUnit/event validation. |
 | `bun check --no-script` | Root TypeScript typecheck (distinct from `bun run check`). |
-| `dagger check` | Runs containerized ShellCheck, GitHub workflow lint, Python tests, repo checks, tool runtime checks, and transitional v1 checks. |
+| `dagger check` | Runs containerized ShellCheck, GitHub workflow lint, Python tests, repo checks, and multi-engine tool runtime checks. |
 
 ## Mandatory Suite Inventory and Zero-Skip Rules
 
@@ -20,8 +20,8 @@ Mirage treats verification as an independent proof stage backed by strict suite 
 
 ## Built-In Verification Tools
 
-- **`mirage-v2/scripts/spec-integrity.mjs`:** Verifies specification body SHA-256, manifest SHA-256, root path confinement (`check-path`), and consent evidence (`verify-consent`) across Node and Bun with zero dependencies.
-- **`mirage-v2/scripts/watch-pr.mjs`:** Inspects PR status, required checks, stacked bases, and armed auto-merge state (`inspect`, `watch`, `assess-transition`).
+- **`mirage/scripts/spec-integrity.mjs`:** Verifies specification body SHA-256, manifest SHA-256, root path confinement (`check-path`), and consent evidence (`verify-consent`) across Node and Bun with zero dependencies.
+- **`mirage/scripts/watch-pr.mjs`:** Inspects PR status, required checks, stacked bases, and armed auto-merge state (`inspect`, `watch`, `assess-transition`).
 - **`scripts/verify-plugin-v2-readonly.mjs`:** Observes filesystem operations continuously during read-only diagnostics and refusal windows, detecting transient writes and returning `NOT_VERIFIED` if observation is interrupted.
 
 ## Independent Verifier and Migration Matrix

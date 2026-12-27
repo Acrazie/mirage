@@ -6,7 +6,6 @@
     "bun": ">=1.5.0"
   },
   "scripts": {
-    "generate": "node scripts/generate-mirage-harness-trees.mjs",
     "validate:plugins": "node scripts/validate-plugins.mjs",
     "check:docs": "bun scripts/check-mirage-docs.mjs",
     "check:yaml": "node scripts/check-github-yaml.mjs",
@@ -15,9 +14,7 @@
     "hooks:install": "git config core.hooksPath .githooks",
     "check": "bash scripts/check.sh",
     "test": "bash scripts/check.sh",
-    "check:repo": "bun scripts/check-bun-envs.ts --scope root && node scripts/validate-plugins.mjs && bun scripts/check-mirage-docs.mjs --dagger-projection && node scripts/check-github-yaml.mjs && node scripts/generate-mirage-harness-trees.mjs --check && bun scripts/check-matrix.mjs --profile repo",
-    "test:statechart": "if [ \"${REQUIRE_NO_SKIPS:-0}\" = \"1\" ]; then bun scripts/check-matrix.mjs --profile statechart; else echo \"Compatibility run: optional formal-tool skips do not certify the strict lane\"; bash scripts/check-node-tests.sh mirage/skills/*/scripts/test/*.test.ts; fi",
-    "test:watch-pr": "bun scripts/check-matrix.mjs --profile watch-pr && bun run --cwd mirage/skills/mirage-mode/scripts typecheck",
+    "check:repo": "bun scripts/check-bun-envs.ts --scope root && node scripts/validate-plugins.mjs && bun scripts/check-mirage-docs.mjs --dagger-projection && node scripts/check-github-yaml.mjs && bun scripts/check-matrix.mjs --profile repo",
     "test:python": "python3 -B scripts/check-python-tests.py",
     "changelog": "git-cliff -o CHANGELOG.md",
     "check:matrix": "bun scripts/check-matrix.mjs",
@@ -28,7 +25,6 @@
     "@types/node": "26.6.12",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
-    "fast-check": "4.5.3",
     "github-slugger": "2.0.0",
     "yaml": "2.9.1"
   }

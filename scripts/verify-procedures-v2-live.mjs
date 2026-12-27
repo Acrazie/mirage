@@ -103,8 +103,8 @@ function setupWorkspace(baseRoot, name, { includePlugin = true, dropInvestigatio
 
   const loadedHashes = {};
   if (includePlugin) {
-    cpSync(join(REPO_ROOT, "mirage-v2", "skills"), join(work, ".agents", "skills"), { recursive: true });
-    cpSync(join(REPO_ROOT, "mirage-v2", "procedures"), join(work, ".agents", "procedures"), { recursive: true });
+    cpSync(join(REPO_ROOT, "mirage", "skills"), join(work, ".agents", "skills"), { recursive: true });
+    cpSync(join(REPO_ROOT, "mirage", "procedures"), join(work, ".agents", "procedures"), { recursive: true });
     if (dropInvestigation) {
       rmSync(join(work, ".agents", "procedures", "investigation.md"));
     }

@@ -5,8 +5,6 @@ import unittest
 import xml.etree.ElementTree as xml
 
 ROOT = Path(__file__).resolve().parent.parent
-TEST_DIR = ROOT / "harness/mirage-codex/scripts"
-SOURCE = "harness/mirage-codex/scripts/test_setup_roles.py"
 FIXTURE = "scripts/test_python_outcomes.py"
 
 
@@ -84,16 +82,13 @@ def main():
     parser.add_argument("--execution", type=json.loads)
     inputs = parser.parse_args()
     if inputs.evidence_dir:
-        if inputs.source not in {Path(SOURCE), Path(FIXTURE)}:
+        if inputs.source != Path(FIXTURE):
             parser.error("strict evidence requires a declared Python suite")
         suite = unittest.defaultTestLoader.discover(
             str(ROOT / inputs.source.parent), pattern=inputs.source.name
         )
     else:
-        suite = unittest.TestSuite([
-            unittest.defaultTestLoader.discover(str(TEST_DIR)),
-            unittest.defaultTestLoader.discover(str(ROOT / "scripts"), pattern=Path(FIXTURE).name),
-        ])
+        suite = unittest.defaultTestLoader.discover(str(ROOT / "scripts"), pattern=Path(FIXTURE).name)
     result = unittest.TextTestRunner(resultclass=ObservedResult).run(suite)
     if inputs.evidence_dir:
         write_evidence(result, inputs.evidence_dir, inputs.source.as_posix(), inputs.execution)

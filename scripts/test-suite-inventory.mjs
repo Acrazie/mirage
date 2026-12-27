@@ -3,10 +3,8 @@ import { join } from "node:path";
 
 const corpus = {
   repo: ["scripts", /\.test\.mjs$/u],
-  statechart: ["mirage/skills/statechart/scripts/test", /\.test\.ts$/u],
-  "watch-pr": ["mirage/skills/mirage-mode/scripts/watch-pr", /\.test\.ts$/u],
-  python: ["harness/mirage-codex/scripts", /^test_.+\.py$/u, ["scripts"]],
-  tools: ["mirage-v2/scripts", /^(spec-integrity|watch-pr)\.mjs$/u],
+  python: ["scripts", /^test_.+\.py$/u],
+  tools: ["mirage/scripts", /^(spec-integrity|watch-pr)\.mjs$/u],
 };
 
 export function expectedSuites(inventory, platform, lane) {

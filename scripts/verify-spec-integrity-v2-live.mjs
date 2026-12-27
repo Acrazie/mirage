@@ -6,7 +6,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { computePresentationSha256, hashSpec } from "../mirage-v2/scripts/spec-integrity.mjs";
+import { computePresentationSha256, hashSpec } from "../mirage/scripts/spec-integrity.mjs";
 import { observeReadOnly } from "./verify-plugin-v2-readonly.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -69,7 +69,7 @@ function buildWorkspace(baseRoot, caseDef) {
   mkdirSync(join(isoHome, ".codex"), { recursive: true });
   mkdirSync(outDir, { recursive: true });
 
-  cpSync(join(REPO_ROOT, "mirage-v2"), join(work, ".agents"), { recursive: true });
+  cpSync(join(REPO_ROOT, "mirage"), join(work, ".agents"), { recursive: true });
 
   const loadedHashes = {};
   for (const rel of ALL_23_FILES) {

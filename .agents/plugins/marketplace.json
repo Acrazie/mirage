@@ -8,7 +8,7 @@
       "name": "mirage",
       "source": {
         "source": "local",
-        "path": "./harness/mirage/codex"
+        "path": "./mirage"
       },
       "policy": {
         "installation": "AVAILABLE",

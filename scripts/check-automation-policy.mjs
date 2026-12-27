@@ -39,8 +39,6 @@ export const LINKED_SURFACES = [
   { group: "ci-tools", path: ".dagger/src/images.ts", key: "images.shellcheck", role: "shellcheck-image" },
   { group: "ci-tools", path: ".dagger/src/images.ts", key: "images.actionlint", role: "actionlint-image" },
   { group: "ci-tools", path: ".dagger/src/images.ts", key: "images.python", role: "python-image" },
-  { group: "ci-tools", path: ".dagger/src/index.ts", key: "tlaplus", role: "formal-tool" },
-  { group: "ci-tools", path: ".dagger/src/index.ts", key: "lean4", role: "formal-tool" },
 ];
 
 export const DEFAULT_TRUSTED_EXPECTATIONS = {
@@ -366,10 +364,6 @@ export function validateLinkedConsistency(
         }
       }
     }
-  }
-
-  if (!extracted.formalTools.tlcVersion || !extracted.formalTools.leanVersion) {
-    problems.push("Missing formal tool (TLC or Lean) version reference in .dagger/src/index.ts");
   }
 
   return { ok: problems.length === 0, extracted, problems };

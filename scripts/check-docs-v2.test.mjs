@@ -55,10 +55,72 @@ const HISTORICAL_HASHES = {
   "docs/specs/2026/12/2026-12-19-tests-statechart-ci.md": "c28d3b41a5fe2c6681e10c4e607d5cbd7f6b20664d0e1927ac64d04c640820dc",
   "docs/specs/2026/12/2026-12-21-changelog-config-redesign.md": "6bd8e70f3ef6afdb0dec468d11b2396d9a8b70f0251739a43905dbb061342a64",
   "LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
-  "mirage-v2/LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
+  "mirage/LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
 };
 
-const CHANGELOG_V100_SHA256 = "c7293102e41aaf8122494274a1a3f70714787fc111c345fbc4f66bc259fda601";
+const HISTORICAL_V1_SKILLS = [
+  "architect",
+  "arena",
+  "automate-me",
+  "benchmark-checklist",
+  "blast-radius",
+  "bro",
+  "correct",
+  "create-formal-verification-skill",
+  "create-verification-skill",
+  "figure-it-out",
+  "how",
+  "in-your-own-words",
+  "interrogate",
+  "ketchup",
+  "ketchup-video",
+  "maintain-formal-verification-skill",
+  "maintain-verification-skill",
+  "mirage-help",
+  "mirage-mode",
+  "no-comments",
+  "no-prose",
+  "principle-attack-the-premise",
+  "principle-boundary-discipline",
+  "principle-build-the-lever",
+  "principle-encode-lessons-in-structure",
+  "principle-exhaust-the-design-space",
+  "principle-experience-first",
+  "principle-explain-the-number",
+  "principle-fix-root-causes",
+  "principle-foundational-thinking",
+  "principle-guard-the-context-window",
+  "principle-laziness-protocol",
+  "principle-make-operations-idempotent",
+  "principle-migrate-callers-then-delete-legacy-apis",
+  "principle-minimize-reader-load",
+  "principle-model-the-domain",
+  "principle-never-block-on-the-human",
+  "principle-outcome-oriented-execution",
+  "principle-prove-it-works",
+  "principle-redesign-from-first-principles",
+  "principle-separate-before-serializing-shared-state",
+  "principle-sequence-verifiable-units",
+  "principle-subtract-before-you-add",
+  "principle-test-behavior-not-implementation",
+  "principle-type-system-discipline",
+  "recall",
+  "reflect",
+  "reframe",
+  "setup-mirage",
+  "sharpen",
+  "show-me-your-work",
+  "statechart",
+  "swarm",
+  "tdd",
+  "teach",
+  "technical-writing",
+  "typescript-best-practices",
+  "unslop",
+  "why",
+];
+
+const CHANGELOG_V100_BODY_SHA256 = "f4f99d97139c3f0d29278d1d414b2486fea6b9dfb33c19174199b13263c47981";
 
 function sha256(buf) {
   return crypto.createHash("sha256").update(buf).digest("hex");
@@ -146,13 +208,14 @@ test("AC-39.1a: historical specs, licenses, CHANGELOG v1.0.0, and cliff.toml inv
 
   const changelog = fs.readFileSync(path.join(REPO_ROOT, "CHANGELOG.md"), "utf8");
   const start = changelog.indexOf("## [1.0.0] - 2026-12-19");
-  const endMarker = "[1.0.0]: https://github.com/Acrazie/mirage/releases/tag/v1.0.0";
-  const end = changelog.indexOf(endMarker);
+  const endMarker = "[unreleased]: ";
+  const end = changelog.indexOf(endMarker, start);
   assert.ok(start >= 0 && end > start, "Missing published 1.0.0 section in CHANGELOG.md");
-  const v100Section = changelog.slice(start, end + endMarker.length);
-  assert.equal(sha256(Buffer.from(v100Section, "utf8")), CHANGELOG_V100_SHA256);
-  assert.ok(v100Section.includes("@Acrazie"));
-  assert.ok(v100Section.includes("#19"));
+  const v100Body = changelog.slice(start, end).trimEnd();
+  assert.equal(sha256(Buffer.from(v100Body, "utf8")), CHANGELOG_V100_BODY_SHA256);
+  assert.ok(v100Body.includes("@Acrazie"));
+  assert.ok(v100Body.includes("#19"));
+  assert.ok(changelog.includes("[1.0.0]: https://github.com/Acrazie/mirage/releases/tag/v1.0.0"));
 
   const cliff = fs.readFileSync(path.join(REPO_ROOT, "cliff.toml"), "utf8");
   assert.ok(cliff.includes("commit.remote.pr_number"));
@@ -183,15 +246,11 @@ test("AC-39.1a: historical specs, licenses, CHANGELOG v1.0.0, and cliff.toml inv
 });
 
 test("AC-42.1: all 59 v1 skill directories are mapped exactly once (3+42+14) with zero aliases", () => {
-  const v1Skills = fs
-    .readdirSync(path.join(REPO_ROOT, "mirage", "skills"), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort();
+  const v1Skills = [...HISTORICAL_V1_SKILLS].sort();
   assert.equal(v1Skills.length, 59);
 
   const v2Skills = fs
-    .readdirSync(path.join(REPO_ROOT, "mirage-v2", "skills"), { withFileTypes: true })
+    .readdirSync(path.join(REPO_ROOT, "mirage", "skills"), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
@@ -222,7 +281,7 @@ test("AC-42.1: all 59 v1 skill directories are mapped exactly once (3+42+14) wit
   assert.equal(mergedCommands, 18);
   assert.equal(mergedPrinciples, 24);
 
-  const helpSkill = fs.readFileSync(path.join(REPO_ROOT, "mirage-v2/skills/help/SKILL.md"), "utf8");
+  const helpSkill = fs.readFileSync(path.join(REPO_ROOT, "mirage/skills/help/SKILL.md"), "utf8");
   assert.ok(helpSkill.includes("42 skills: 18 commands + 24 principles"));
   assert.ok(helpSkill.includes("14 v1 skill directories"));
 });

@@ -220,8 +220,8 @@ function validateLabelerConfig(relPath, doc, problems) {
     (Array.isArray(entry?.["changed-files"]) ? entry["changed-files"] : [])
       .flatMap((rule) => (Array.isArray(rule?.["any-glob-to-any-file"]) ? rule["any-glob-to-any-file"] : [])),
   );
-  if (!globs.includes("mirage/**") || !globs.includes("mirage-v2/**")) {
-    problems.push(`${relPath}: mirage label must include both mirage/** and mirage-v2/**`);
+  if (!globs.includes("mirage/**") || globs.includes("mirage-v2/**")) {
+    problems.push(`${relPath}: mirage label must include mirage/** and must not include retired mirage-v2/**`);
   }
 }
 
