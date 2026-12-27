@@ -2,6 +2,7 @@ mirage:
   - changed-files:
       - any-glob-to-any-file:
           - mirage/**
+          - mirage-v2/**
 
 harness:
   - changed-files:
