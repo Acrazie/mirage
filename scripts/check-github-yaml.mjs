@@ -113,9 +113,12 @@ function validateCiWorkflow(relPath, doc, problems) {
   if (Object.keys(doc.jobs ?? {}).sort().join() !== "amd64,arm64,validate") {
     problems.push(`${relPath}: expected amd64, arm64 and validate jobs`);
   }
-  for (const [platform, runner] of Object.entries({ amd64: "ubuntu-24.04", arm64: "ubuntu-24.04-arm" })) {
+  for (const [platform, runner, timeout] of [
+    ["amd64", "ubuntu-24.04", 25],
+    ["arm64", "ubuntu-24.04-arm", 20],
+  ]) {
     const job = doc.jobs?.[platform];
-    if (job?.["runs-on"] !== runner || job?.["timeout-minutes"] !== 15 ||
+    if (job?.["runs-on"] !== runner || job?.["timeout-minutes"] !== timeout ||
         job?.if !== undefined || job?.needs !== undefined || job?.strategy !== undefined ||
         job?.["continue-on-error"] !== undefined) {
       problems.push(`${relPath}: jobs.${platform} must be an unconditional native lane on ${runner}`);

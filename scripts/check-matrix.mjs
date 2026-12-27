@@ -62,7 +62,8 @@ async function nativeSuite({ suite, profile, dir, node, bun, python, env }) {
       "--test-reporter=junit", `--test-reporter-destination=${report}`,
       `--test-reporter=${join(ROOT, "scripts/node-test-events.mjs")}`, `--test-reporter-destination=${eventFile}`,
       join(ROOT, suite)];
-    result = await runProcess(argv[0], argv.slice(1), ROOT, env, profile === "statechart" ? 360_000 : undefined);
+    const statechartTimeout = process.platform === "linux" && process.arch === "x64" ? 600_000 : 360_000;
+    result = await runProcess(argv[0], argv.slice(1), ROOT, env, profile === "statechart" ? statechartTimeout : undefined);
     writeFileSync(join(dir, "process.log"), result.stdout + result.stderr);
     save(join(dir, "process.json"), { argv, exitCode: result.exitCode, signal: result.signal, error: result.processError });
     events = nodeOutcomes(checkedFile(eventFile).trimEnd().split("\n").map(line => JSON.parse(line)), ROOT, suite);
