@@ -55,6 +55,9 @@ test("AC-27.1: single-source mirage/ cutover complete with zero v1 generator, ha
     .sort();
   assert.deepEqual(skills, ["help", "mode", "setup"]);
 
+  const baseManifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "mirage/plugin.json"), "utf8"));
+  assert.match(baseManifest.version, /^2\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/, "mirage/plugin.json must be a 2.x SemVer version");
+
   for (const manifestPath of [
     "mirage/plugin.json",
     "mirage/.cursor-plugin/plugin.json",
@@ -63,7 +66,7 @@ test("AC-27.1: single-source mirage/ cutover complete with zero v1 generator, ha
   ]) {
     const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, manifestPath), "utf8"));
     assert.equal(manifest.name, "mirage");
-    assert.equal(manifest.version, "2.0.0", `${manifestPath} must be version 2.0.0`);
+    assert.equal(manifest.version, baseManifest.version, `${manifestPath} must match mirage/plugin.json version`);
   }
 
   const claudeMkt = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, ".claude-plugin/marketplace.json"), "utf8"));

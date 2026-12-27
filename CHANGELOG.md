@@ -6,6 +6,11 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-27
+
+### 🚀 Features
+- **mirage**: Ship package logo (`mirage/assets/logo.png`) for all four hosts (Antigravity, Cursor, Codex, and Claude Code) with SHA-256 verification ([#52](https://github.com/Acrazie/mirage/pull/52))
+
 ## [2.0.0] - 2026-12-27
 
 ### 🚀 Features
@@ -63,7 +68,8 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 ### ❤️ New Contributors
 - @Acrazie made their first contribution in [#19](https://github.com/Acrazie/mirage/pull/19)
 
-[unreleased]: https://github.com/Acrazie/mirage/compare/v2.0.0...HEAD
+[unreleased]: https://github.com/Acrazie/mirage/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/Acrazie/mirage/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Acrazie/mirage/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/Acrazie/mirage/releases/tag/v1.0.0
 
