@@ -8,5 +8,6 @@
   },
   "homepage": "https://github.com/Acrazie/mirage",
   "repository": "https://github.com/Acrazie/mirage",
-  "license": "MIT"
+  "license": "MIT",
+  "logo": "./assets/logo.png"
 }

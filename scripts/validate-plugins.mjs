@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
 
 const DEFAULT_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const LOGO_PATH = "./assets/logo.png";
+const LOGO_SHA256 = "fe32f44212bc3f09cf5a6856543dd086757af38b50891090d31c6f6a8fc56dee";
 const SEMVER_2_0_0 = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
 export function validatePlugins(rootDir = DEFAULT_ROOT) {
@@ -51,6 +54,24 @@ export function validatePlugins(rootDir = DEFAULT_ROOT) {
     assert.equal(m.version, base.version, `${host}: version mismatch (${m.version} !== ${base.version})`);
   }
 
+  const logoFields = [
+    ["antigravity", "mirage/plugin.json", (m) => [m.logo]],
+    ["cursor", "mirage/.cursor-plugin/plugin.json", (m) => [m.logo]],
+    ["claude-code", "mirage/.claude-plugin/plugin.json", (m) => [m.icon]],
+    ["codex", "mirage/.codex-plugin/plugin.json", (m) => [m.interface?.logo, m.interface?.composerIcon]],
+  ];
+  for (const [host, file, fields] of logoFields) {
+    for (const value of fields(json(file))) {
+      assert.equal(value, LOGO_PATH, `${host}: logo must be ${LOGO_PATH}`);
+      const target = resolve(root, "mirage", value);
+      const rel = relative(join(root, "mirage"), target);
+      assert.ok(!rel.startsWith("..") && !isAbsolute(rel), `${host}: logo escapes the package`);
+      assert.ok(existsSync(target), `${host}: ${value} missing`);
+    }
+  }
+  const logoSha = createHash("sha256").update(readFileSync(join(root, "mirage/assets/logo.png"))).digest("hex");
+  assert.equal(logoSha, LOGO_SHA256, "mirage/assets/logo.png differs from the recorded export");
+
   const catalogs = [
     [".cursor-plugin/marketplace.json", "mirage"],
     [".claude-plugin/marketplace.json", "./mirage"],
@@ -71,7 +92,7 @@ export function validatePlugins(rootDir = DEFAULT_ROOT) {
   assert.deepEqual(skills, ["help", "mode", "setup"], "mirage/skills must contain strictly help, mode, setup");
 
   return [
-    `Mirage ${base.version}: 4 native manifests, 3 root marketplaces, 3 public entries, and LICENSE verified`,
+    `Mirage ${base.version}: 4 native manifests with logo, 3 root marketplaces, 3 public entries, and LICENSE verified`,
   ];
 }
 

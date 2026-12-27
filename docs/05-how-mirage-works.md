@@ -1,6 +1,6 @@
 # How Mirage Works
 
-Mirage 2.0.0 replaces the v1 multi-tree generator and 59-skill catalog with a compact single-source plugin of **24 functional files**, **4 native client manifests**, and **2 zero-dependency ESM tools**.
+Mirage 2.0.0 replaces the v1 multi-tree generator and 59-skill catalog with a compact single-source plugin of **24 functional files**, **4 native client manifests**, a logo asset, and **2 zero-dependency ESM tools**.
 
 ![Three public entries: mode, setup, and help, with zero legacy aliases.](diagrams/v2/entry.svg)
 
