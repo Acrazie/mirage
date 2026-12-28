@@ -28,7 +28,7 @@ Every product change is bound to an approved [specification](03-workflows.md#des
 ## Strict Read-Only and Consent Boundaries
 
 - `help` and read-only `mode` questions never write files.
-- `setup` inspects the active installation and host capabilities in read-only mode by default, and modifies or removes old configuration files only after explicit approval.
+- `setup` inspects the active installation, host capabilities, and project verification environment in read-only mode by default, and performs provider maintenance only after explicit approval.
 - Principles are applied internally without unprompted citation, and no workers, subagent swarms, or autonomous background loops are spawned.
 
 ---

@@ -219,6 +219,9 @@ test("SD-02/SD-03/SD-04: active docs match plugin structure and omit version/v1 
     /Migrating from v1/i,
     /harness\/mirage\/antigravity/i,
     /legacy v1/i,
+    /mirage-models/i,
+    /old configuration/i,
+    /legacy Codex/i,
   ];
   const activeFiles = [
     "README.md",

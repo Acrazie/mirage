@@ -10,7 +10,7 @@ Answer questions about Mirage offline from the installed package without startin
 
 ## Read-only and offline rules
 
-- **Strictly read-only and non-executing.** Answer the user's question concisely and provide at most one example prompt the user can send. Never execute a task, start [Mode](../mode/SKILL.md) work, run [Setup](../setup/SKILL.md) cleanup, edit files, create configuration, or perform external mutations.
+- **Strictly read-only and non-executing.** Answer the user's question concisely and provide at most one example prompt the user can send. Never execute a task, start [Mode](../mode/SKILL.md) work, run [Setup](../setup/SKILL.md) maintenance, edit files, create configuration, or perform external mutations.
 - **Work-request guard.** If the user sends a work request (such as `"fix this bug"`) while invoking `Help`, remain strictly read-only and return the exact `Mode` prompt the user can send to start that work.
 - **100% offline.** Answer all core questions from this installed file and sibling local package files (`../mode/SKILL.md`, `../setup/SKILL.md`). Never download external documentation or rely on network access, the current working directory, or a source checkout.
 
@@ -21,7 +21,7 @@ Mirage exposes strictly three public commands. All three require explicit invoca
 | Command | Purpose | Boundary |
 | --- | --- | --- |
 | [Mode](../mode/SKILL.md) | Understand code, design and plan changes, implement approved work, debug, verify, and deliver PRs using internal procedures and references | No mandatory restatement, no default principle citations, no workers or autonomous loops, never auto-runs `Setup` |
-| [Setup](../setup/SKILL.md) | Inspect active installation provenance, host capabilities, project verification tools, and old configuration files; perform confined maintenance only on explicit request | Read-only by default, zero mandatory config files, no model tiers or panels, no implicit downloads |
+| [Setup](../setup/SKILL.md) | Inspect active installation provenance, host capabilities, and project verification tools; perform confined provider maintenance only on explicit request | Read-only by default, zero mandatory config files, no model tiers or panels, no implicit downloads |
 | `Help` | Explain commands, invocation syntax, and host limits | Strictly read-only, offline, never executes tasks |
 
 ## Client invocation syntax and host limits
