@@ -391,6 +391,38 @@
       "revision": "b7383d92aa9868c99f1cc499cce8a8a24be3f4b6",
       "sha256": "7cef25c7c3fdd4398ea551f997118c4ff2924cc6cbbedaf3f64fb2765416cfb5",
       "sourceSha256": "c058cdc4b1584499face51c92048d8a94bdbddecfdd3d37a25a2c724b81304c4"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-27-mirage-2-cutover-release.md",
+      "link": "../../../07-migration.md",
+      "target": "docs/07-migration.md",
+      "revision": "bf8bff97a6a6e5ac12497ba6f2ec1b638797ee58",
+      "sha256": "ce0c0ddab40e7faecd94dd07e88041ad6f58a8c6a63b6f168c4a4ce5033fec3a",
+      "sourceSha256": "499ef2ddb792b5523d5b0931ac14903ff1937475ab80df243f874b099cb6fd32"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-28-simplify-documentation.md",
+      "link": "../../../07-migration.md",
+      "target": "docs/07-migration.md",
+      "revision": "bf8bff97a6a6e5ac12497ba6f2ec1b638797ee58",
+      "sha256": "ce0c0ddab40e7faecd94dd07e88041ad6f58a8c6a63b6f168c4a4ce5033fec3a",
+      "sourceSha256": "6cdf4d0911758e505b7d776379cbd1e3aa1ff9a906aebccfa01cd5b5bc0b3954"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-28-simplify-documentation.md",
+      "link": "../../../08-contributing.md",
+      "target": "docs/08-contributing.md",
+      "revision": "bf8bff97a6a6e5ac12497ba6f2ec1b638797ee58",
+      "sha256": "c4fa3f93839ed74c041cd5cadab221e739f9bb272566b066ce97dbe5bb69e531",
+      "sourceSha256": "6cdf4d0911758e505b7d776379cbd1e3aa1ff9a906aebccfa01cd5b5bc0b3954"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-28-simplify-documentation.md",
+      "link": "../../../diagrams/v2/migration.svg",
+      "target": "docs/diagrams/v2/migration.svg",
+      "revision": "bf8bff97a6a6e5ac12497ba6f2ec1b638797ee58",
+      "sha256": "d3d4d6e9705d593d048aa0b7f4bf9543fa98188eb14fb6e95bfd3bf82de08d1a",
+      "sourceSha256": "6cdf4d0911758e505b7d776379cbd1e3aa1ff9a906aebccfa01cd5b5bc0b3954"
     }
   ],
   "projection": [

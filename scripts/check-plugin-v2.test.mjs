@@ -442,12 +442,18 @@ export function validatePluginV2(packageRoot) {
     }
   }
 
+  for (const skillFile of ["skills/mode/SKILL.md", "skills/setup/SKILL.md", "skills/help/SKILL.md"]) {
+    const text = docsByRel.get(skillFile) ?? "";
+    if (/Mirage 2\.0\.0/i.test(text)) {
+      errors.push(`${skillFile}: versioned label Mirage 2.0.0 is forbidden`);
+    }
+  }
+
   const help = docsByRel.get("skills/help/SKILL.md") ?? "";
   if (help) {
-    const helpOutsideMigration = stripSection(help, "Migrating from v1");
     for (const { label, re } of SCOPED_RETIRED_TOKENS) {
-      if (re.test(helpOutsideMigration)) {
-        errors.push(`skills/help/SKILL.md: retired token ${label} appears outside ## Migrating from v1`);
+      if (re.test(help)) {
+        errors.push(`skills/help/SKILL.md: retired token ${label} is forbidden`);
       }
     }
     if (
@@ -804,6 +810,8 @@ test("AC-02: relocated package rejects incomplete procedures and registry substi
     ["roles/reviewer.md", text => "---\nname: reviewer\n---\n" + text, /frontmatter/],
     ["references/performance.md", text => text.replace(/Never load this reference for routine/i, "Load whenever helpful"), /AC-03\.1/],
     ["references/writing.md", text => text.replace("../procedures/design.md", "../procedures/design.md#missing"), /broken heading/],
+    ["skills/help/SKILL.md", text => text + "\n## Migrating from v1\n\n`swarm` is retired.\n", /retired token swarm is forbidden/],
+    ["skills/help/SKILL.md", text => text.replace("Mirage", "Mirage 2.0.0"), /versioned label Mirage 2\.0\.0 is forbidden/],
   ]) {
     withTempCopy(pkg => {
       assert.deepEqual(validatePluginV2(pkg), []);

@@ -14,9 +14,9 @@ This guide covers prerequisites, repository layout, local checks, optional Git h
 
 ## Repository Layout
 
-- `mirage/`: Mirage 2.0.0 single-source plugin (24 functional files, 4 native manifests, `assets/logo.png`, `README.md`, `LICENSE`).
+- `mirage/`: Mirage single-source plugin (24 functional files, 4 native manifests, `assets/logo.png`, `README.md`, `LICENSE`).
 - `.claude-plugin/`, `.cursor-plugin/`, `.agents/plugins/`: Root marketplace manifests pointing directly to `mirage`.
-- `docs/`: Active 10-page Mirage 2.0.0 documentation, `docs/diagrams/v2/`, and versioned specifications under `docs/specs/YYYY/MM/`.
+- `docs/`: Active 9-page Mirage documentation, `docs/diagrams/v2/`, and versioned specifications under `docs/specs/YYYY/MM/`.
 - `scripts/`: Validators, JUnit/event test runners, `test-suite-inventory.json`, `documentation-link-context.json`, and `*.test.mjs` suites.
 - `.dagger/`: Dagger TypeScript CI module (`bun.lock` pinned with `--ignore-scripts`, no `.dagger/bunfig.toml` under Dagger `v0.21.11`).
 
@@ -44,4 +44,4 @@ dagger check
 
 ---
 
-[← Migration from v1](07-migration.md) · [Index](README.md) · [Next: Verification →](09-verification.md)
+[← Reference](06-reference.md) · [Index](README.md) · [Next: Verification →](08-verification.md)

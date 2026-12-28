@@ -2,11 +2,11 @@
 
 # Mirage
 
-Mirage 2.0.0 is a single-source workflow plugin for Codex, Claude Code, Cursor, and Antigravity. Read-only requests stay read-only; every non-trivial change starts with a hashed specification, passes independent read-only review, waits for human approval and implementation authorization, and is verified independently before delivery.
+Mirage is a single-source workflow plugin for Codex, Claude Code, Cursor, and Antigravity. Read-only requests stay read-only; every non-trivial change starts with a hashed specification, passes independent read-only review, waits for human approval and implementation authorization, and is verified independently before delivery.
 
-![Mirage 2.0.0 overview: 3 public entries, 8 internal procedures, 2 independent roles, and 2 zero-dependency ESM tools.](docs/diagrams/v2/overview.svg)
+![Mirage overview: 3 public entries, 8 internal procedures, 2 independent roles, and 2 zero-dependency ESM tools.](docs/diagrams/v2/overview.svg)
 
-[How Mirage works](docs/05-how-mirage-works.md) · [Reference & v1 map](docs/06-reference.md) · [Migration from v1](docs/07-migration.md)
+[How Mirage works](docs/05-how-mirage-works.md) · [Reference](docs/06-reference.md)
 
 ## Try a read-only request
 
@@ -29,7 +29,7 @@ Use `/mirage:mode` in Claude Code, Cursor, and Antigravity.
 
 ## Documentation
 
-Read the [documentation index](docs/README.md) for the 10-page Mirage 2.0.0 guide covering installation, your first task, workflows, multiple PRs, migration, contributing, and verification.
+Read the [documentation index](docs/README.md) for the 9-page Mirage guide covering installation, your first task, workflows, multiple PRs, architecture, reference, contributing, and verification.
 
 ## License
 
