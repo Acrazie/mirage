@@ -421,10 +421,18 @@ export function validatePluginV2(packageRoot) {
         errors.push(`skills/setup/SKILL.md: retired token ${label} forbidden in Setup`);
       }
     }
+    for (const [label, re] of [
+      ["mirage-models", /mirage-models/i],
+      ["mirage-*.toml", /mirage-\*\.toml/i],
+      ["legacy Codex", /legacy Codex/i],
+    ]) {
+      if (re.test(setup)) {
+        errors.push(`skills/setup/SKILL.md: removed legacy config token ${label} is forbidden`);
+      }
+    }
     const setupChecks = [
       ["read-only default", /performs read-only inspection only/i],
-      ["pre-read confinement", /Before reading any candidate legacy configuration file/i],
-      ["CLAUDE_CONFIG_DIR", /CLAUDE_CONFIG_DIR/],
+      ["pre-read confinement", /Before reading any candidate configuration file/i],
       ["nlink > 1 refusal", /nlink > 1/],
       ["homonym even if recoverable", /even if that copy appears recoverable/i],
       ["duplicate-provider suspension", /suspend switchover/i],
