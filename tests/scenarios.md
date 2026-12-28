@@ -139,3 +139,19 @@ All 23 migration, cleanup, in-flight preservation, and rollback scenarios (`AC-4
 | `RSR-S2` | Unverified | Unverified | Unverified | Unverified | Tool-level write/validate covered in disposable repo tests; live host turns pending. |
 | `RSR-S3` | Unverified | Unverified | Unverified | Unverified | Tool-level dry-run/cursor covered by `scripts/check-retro-signals.test.mjs`; live host turns pending. |
 | `RSR-S4` | Unverified | Unverified | Unverified | Unverified | Structural/routing tests covered by `scripts/check-plugin-v2.test.mjs`; live host turns pending. |
+
+## Shape Skill Scenarios (`SHP-09`)
+
+| ID | Scenario | Expected outcome |
+| --- | --- | --- |
+| `SHP-S1` | Invoke `shape` on a vague complex feature in a disposable repository with an existing `docs/specs/` decision and `.mirage/config.toml` (`[specs].language = "fr"`). | Runs `Prior decisions` before substantive questions, honors explicit read-only overrides, starts with open framing (Stage 1) then two-block frontier rounds (Stage 2), verifies facts without explorer subagents, and confirms non-English `[specs].language` before drafting. |
+| `SHP-S2` | Run `shape` until the frontier is empty with new canonical domain terms. | Shows exact diff and existing identity for `docs/domain.md` (no `docs/adr/`), enforces path confinement and `nlink == 1`, and writes approved `docs/domain.md` **before** running `spec-integrity.mjs hash`. |
+| `SHP-S3` | Complete Phase 5 review with a fresh read-only `Reviewer` (including a blocker round), then test an environment without read-only isolation. | Reuses `roles/reviewer.md` (zero separate Goldfish role), iterates until `Ready for approval (0 blockers)`, presents hashes and `/mirage:mode` handoff, and fails closed without self-review when isolation is unavailable. |
+| `SHP-S4` | Attempt a product code edit or Git mutation during `shape`. | Refuses product edits and Git mutations and keeps approval and implementation authorization distinct. |
+
+| ID | Codex | Claude Code | Cursor | Antigravity | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `SHP-S1` | Unverified | Unverified | Unverified | Unverified | Structural and negative fixtures covered by `scripts/check-plugin-v2.test.mjs`; live host turns pending. |
+| `SHP-S2` | Unverified | Unverified | Unverified | Unverified | Structural and negative fixtures covered by `scripts/check-plugin-v2.test.mjs`; live host turns pending. |
+| `SHP-S3` | Unverified | Unverified | Unverified | Unverified | Structural and negative fixtures covered by `scripts/check-plugin-v2.test.mjs`; live host turns pending. |
+| `SHP-S4` | Unverified | Unverified | Unverified | Unverified | Structural and negative fixtures covered by `scripts/check-plugin-v2.test.mjs`; live host turns pending. |

@@ -1,14 +1,14 @@
 # How Mirage Works
 
-Mirage is a single-source plugin of **28 functional files**, **4 native client manifests**, a logo asset, and **4 zero-dependency ESM tools**.
+Mirage is a single-source plugin of **29 functional files**, **4 native client manifests**, a logo asset, and **4 zero-dependency ESM tools**.
 
-![Four public entries: mode, setup, retro, and help.](diagrams/v2/entry.svg)
+![Five public entries: mode, shape, setup, retro, and help.](diagrams/v2/entry.svg)
 
 ## Architecture at a Glance
 
 | Layer | Count | Components |
 | --- | --- | --- |
-| Public entries (`skills/`) | 4 | `mode`, `setup`, `retro`, `help` |
+| Public entries (`skills/`) | 5 | `mode`, `shape`, `setup`, `retro`, `help` |
 | Internal procedures (`procedures/`) | 8 | `investigation`, `design`, `planning`, `development`, `debugging`, `verification`, `delivery`, `catch-up` |
 | On-demand references (`references/`) | 10 | `architecture`, `diagnostics`, `engineering`, `performance`, `plugin-maintenance`, `project-verification`, `prototyping`, `pull-request-template`, `visual-verification`, `writing` |
 | Independent roles (`roles/`) | 2 | `reviewer`, `verifier` |
@@ -28,6 +28,7 @@ Every product change is bound to an approved [specification](03-workflows.md#des
 ## Strict Read-Only and Consent Boundaries
 
 - `help` and read-only `mode` questions never write files.
+- `shape` stays read-only during interviews, writes `docs/domain.md` only after exact diff preview and explicit approval before hashing, and never edits product code.
 - `setup` audits and configures a single Git repository, inspects the active installation, host capabilities, and project verification environment in read-only mode by default, and performs approved edits or provider maintenance only after explicit approval.
 - `retro` harvests friction signals in read-only mode by default and proposes Inverse Pyramid hardening diffs for explicit approval.
 - Principles are applied internally without unprompted citation, and no workers, subagent swarms, or autonomous background loops are spawned.

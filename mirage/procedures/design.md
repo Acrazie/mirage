@@ -20,6 +20,8 @@ Present the path, body and manifest hashes, conclusions, coverage, exemption if 
 
 Whenever asking the user for clarifications, scope choices, or design arbitrations, use a two-block layout: structured analysis sections (context, options, tradeoffs, and recommendation) above a horizontal rule (`---`), followed by one concise numbered list of every decision required from the user below. Do not force unnecessary questions on clear goals.
 
+When docs/domain.md exists, read it under path confinement to stay aligned with established domain vocabulary. Specifications authored and reviewed by [Shape](../skills/shape/SKILL.md) follow this exact design and integrity contract and hand off seamlessly to [Development](development.md) once approved and authorized.
+
 ## Prior decisions
 
 The Main Agent performs a read-only search for every new or reconsidered change, including brainstorming. Reuse results only while the objective and relevant inputs match. On refresh check for new, edited, renamed or removed specifications since the baseline, including local changes. Repeat the search if coverage is unknown.

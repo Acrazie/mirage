@@ -10,7 +10,7 @@ Run Mirage to understand repositories, design and plan changes, implement approv
 
 ## Core rules
 
-- **Context and language.** Read applicable repository instructions (`AGENTS.md` and project conventions) relevant to the request. Use the user's language for conversation, clarification, brainstorming and approval summaries. Write plugin instructions and new versioned specifications in plain English. Only an explicit user direction for that specification overrides its language. Resolve any binding project conflict with the user before drafting.
+- **Context and language.** Read applicable repository instructions (`AGENTS.md` and project conventions) relevant to the request, and read `docs/domain.md` read-only under path confinement when present. Use the user's language for conversation, clarification, brainstorming and approval summaries. Write plugin instructions and new versioned specifications in plain English. Only an explicit user direction for that specification overrides its language. Resolve any binding project conflict with the user before drafting.
 - **Entry sequencing and clarity.** Evaluate every request in strict order:
   1. Check whether the request asks for a retired workflow listed in [Retired workflows](#retired-workflows). If so, refuse immediately without loading procedures or starting work.
   2. For a new or reconsidered change, including brainstorming, identify the affected behavior. If unknown, ask only what locates it. Read [Prior decisions](../../procedures/design.md#prior-decisions) before listing or searching the project. Complete that read-only search before substantive questions, solution selection or drafting. If missing evidence could change the answer, pause the affected decision without recommending a choice. For unchanged implementation and resumption, follow the grant checks in Development or Catch Up first.
@@ -42,7 +42,7 @@ For combined tasks keep each part within its own limits. Honor read-only and pla
 
 | Category | Canonical relative path | When to load |
 | --- | --- | --- |
-| Sibling skills | [Setup](../setup/SKILL.md), [Retro](../retro/SKILL.md), [Help](../help/SKILL.md) | Only when directing the user to `Setup`, `Retro`, or `Help` (never auto-runs `Setup` or `Retro`) |
+| Sibling skills | [Shape](../shape/SKILL.md), [Setup](../setup/SKILL.md), [Retro](../retro/SKILL.md), [Help](../help/SKILL.md) | Only when directing the user to `Shape`, `Setup`, `Retro`, or `Help` (never auto-runs `Setup` or `Retro`) |
 | Procedures | [Design](../../procedures/design.md) | New proposals, requested drafts and material changes to prior decisions |
 | | [Planning](../../procedures/planning.md) | Complex multi-unit or multi-PR objectives, or explicit plan-only requests |
 | | [Investigation](../../procedures/investigation.md) | Explanation of code, history, existing behavior or decisions |

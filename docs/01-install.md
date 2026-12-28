@@ -65,6 +65,7 @@ Start a new session and verify:
 - **Update:** Update the `mirage` plugin from `Acrazie/mirage` in your client, then start a fresh session to confirm the active plugin.
 - **Duplicate providers:** If two `mirage` entries appear, resolve the duplicate before continuing.
 - **Diagnostics and repository setup:** Run `$mirage:setup` (Codex) or `/mirage:setup` (Claude Code, Cursor, Antigravity) to inspect the active installation, host capabilities, and repository setup in read-only mode, and apply approved single-repository setup lots locally.
+- **Shaping complex designs:** Run `$mirage:shape` (Codex) or `/mirage:shape` (Claude Code, Cursor, Antigravity) for large or high-stakes designs requiring deep human alignment before implementation.
 
 ---
 

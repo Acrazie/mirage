@@ -187,9 +187,11 @@ test("SD-02/SD-03/SD-04: active docs match plugin structure and omit version/v1 
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
-  assert.deepEqual(skills, ["help", "mode", "retro", "setup"]);
+  assert.deepEqual(skills, ["help", "mode", "retro", "setup", "shape"]);
 
   const howItWorks = fs.readFileSync(path.join(REPO_ROOT, "docs/05-how-mirage-works.md"), "utf8");
+  assert.match(howItWorks, /\*\*29 functional files\*\*/);
+  assert.match(howItWorks, /\|\s*Public entries \(`skills\/`\)\s*\|\s*5\s*\|/);
   const extractRowNames = (label) => {
     const match = howItWorks.match(new RegExp(`\\|\\s*${label}\\s*\\|\\s*\\d+\\s*\\|\\s*([^|]+)\\|`));
     assert.ok(match, `Missing architecture row: ${label}`);
@@ -209,7 +211,7 @@ test("SD-02/SD-03/SD-04: active docs match plugin structure and omit version/v1 
   assert.deepEqual(extractRowNames("On-demand references \\(`references/`\\)"), actualReferences);
 
   const refDoc = fs.readFileSync(path.join(REPO_ROOT, "docs/06-reference.md"), "utf8");
-  assert.ok(refDoc.includes("| Antigravity | `/mirage:mode`, `/mirage:setup`, `/mirage:retro`, `/mirage:help` | `plugin.json` |"));
+  assert.ok(refDoc.includes("| Antigravity | `/mirage:mode`, `/mirage:shape`, `/mirage:setup`, `/mirage:retro`, `/mirage:help` | `plugin.json` |"));
   assert.equal(refDoc.includes(".antigravity-plugin/plugin.json"), false);
 
   const forbiddenActivePatterns = [
@@ -231,6 +233,7 @@ test("SD-02/SD-03/SD-04: active docs match plugin structure and omit version/v1 
     ...EXPECTED_V2_DIAGRAMS.map((name) => `docs/diagrams/v2/${name}`),
     "mirage/README.md",
     "mirage/skills/mode/SKILL.md",
+    "mirage/skills/shape/SKILL.md",
     "mirage/skills/setup/SKILL.md",
     "mirage/skills/retro/SKILL.md",
     "mirage/skills/help/SKILL.md",
