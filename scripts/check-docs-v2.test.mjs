@@ -214,6 +214,11 @@ test("SD-02/SD-03/SD-04: active docs match plugin structure and omit version/v1 
   assert.ok(refDoc.includes("| Antigravity | `/mirage:mode`, `/mirage:shape`, `/mirage:setup`, `/mirage:retro`, `/mirage:help` | `plugin.json` |"));
   assert.equal(refDoc.includes(".antigravity-plugin/plugin.json"), false);
 
+  const docsReadme = fs.readFileSync(path.join(REPO_ROOT, "docs/README.md"), "utf8");
+  assert.match(docsReadme, /five public entries \(`mode`, `shape`, `setup`, `retro`, `help`\)/);
+  assert.match(docsReadme, /5 entries, 8 procedures, 10 references, 2 roles, and 4 ESM tools/);
+  assert.match(docsReadme, /\| Client \| Mode \| Shape \| Setup \| Retro \| Help \|/);
+
   const forbiddenActivePatterns = [
     /Mirage 2\.0\.0/i,
     /Mirage 1\.x/i,
