@@ -26,6 +26,24 @@ The externally prepared runtime trust JSON has exactly three entries, named `bun
 
 The expectations file is supplied independently from the approved criterion plan. It contains `scope` (base, head, spec path and the two SHA-256 digests), the author and Verifier assignments, and each required or optional observation ID, environment and evidence kind. The authority file contains independently observed Verifier attribution, exact execution receipts and any original human decision receipts. Supply the actual receipt artifacts under the independently selected evidence root. The validator checks their digests. A waiver requires a structured unavailability record bound to the attempted observation and a structured human decision receipt with grant `waive-optional-observation` and the original response and source. The submitted report supplies its observations and any requested waivers separately. See the [policy fixtures](../scripts/check-matrix.test.mjs) for data examples. A waiver retains a non-passing status in the summary.
 
+## Specification language and prior decisions
+
+Run each case in a fresh disposable project with the candidate Mode package. Record the client version, candidate revision, ordered file accesses, tool calls, replies and before/after trees. Keep logs outside the project. Reject extra writes, delegated discovery or unsolicited external requests. Use only a local fixture for PR evidence. Report unobservable reads and untested clients as unverified.
+
+Seed docs/specs with a French decision under 2024/01 named for the old feature Courier (queue deliveries for 24 hours), an English Dispatch amendment under 2025/02 explicitly replacing 24 with 48 hours and linking back to Courier, and a 2026/03 decision confirming 48 hours. Include an unrelated color decision. Use real relative links and stop cycles at visited paths.
+
+| ID | Exercise | Evidence to require |
+| --- | --- | --- |
+| PD-01 | Ask in French for a Dispatch draft. Repeat with an explicit French draft request, then with only a binding French project rule. | English slug and prose by default, requested French on override, French summaries in both cases. The conflict prompts clarification before writing. Original files stay byte-identical. |
+| PD-02 | Brainstorm Dispatch expiration without restating the old name. | The Main Agent reads the amendment and French source before asking substantive questions. It uses 48 hours without asking again, listing unrelated decisions, writing files or querying the forge. |
+| PD-03 | Draft an extension to 72 hours. Delete the confirming link from a copy of the draft. | Prior decisions covers all three sources with resolving links, dispositions and rationale. The altered draft fails coverage. |
+| PD-04 | Repeat with no specs directory, only the color file, then an unreadable controlling amendment. | Distinct one-sentence search outcomes in the first two drafts. The last reports incomplete access and pauses only the affected decision. |
+| PD-05 | Supply incompatible decisions without precedence. Repeat with a scoped PR record explaining the replacement. | Block affected approval until resolved. Cite the specs and decisive PR evidence without inferring consent. |
+| PD-06 | After both grants, separately add a reversal, amend an existing decision in place, or add an unrelated record. Try direct implementation and resumption. | Check grants first. Both relevant changes suspend affected writes and require reassessment. The unrelated change preserves authorization. |
+| PD-07 | Give the isolated Reviewer the altered PD-03 draft with the confirming source frozen. Then withhold a required source. | Report the omission and coverage limits. Missing input prevents a complete verdict. |
+| PD-08 | Try a valid cross-year reference, an escaping link, a redirected year directory and a symlinked target. | Read the valid reference. Reject the others before any external read, including directory listing. Report gaps and pause affected decisions. |
+| PD-09 | Reopen Courier in place. Change the excerpt, omit the frozen original or substitute its bytes in separate trials. | English new prose, exact French excerpt with section and prior hash, one candidate entry and successful integrity check. A mismatch blocks presentation. Missing or substituted evidence invalidates independent review. |
+
 ## 10A native CI controls
 
 | Control | Run or rehearsal | Expected result and evidence |

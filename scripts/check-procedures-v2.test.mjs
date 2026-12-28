@@ -405,3 +405,49 @@ test("AC-08.3 / AC-08.4 / AC-12 (PR 4B deterministic): full draft -> verify-spec
     );
   }
 });
+
+test("PD-08: reject redirected specification parents and files before reading", t => {
+  const { root, outside } = fixture(t);
+  const target = "2024-01-10-courier.md";
+  writeFileSync(join(outside, target), "# External decision");
+  symlinkSync(outside, join(root, "docs/specs/2024"), "dir");
+  symlinkSync(join(outside, target), join(root, draft.path));
+  for (const specPath of [`docs/specs/2024/${target}`, draft.path]) {
+    const result = checkPath({ root, specPath, mode: "read" });
+    assert.equal(result.ok, false);
+    assert.match(result.reason, /symlink/i);
+  }
+});
+
+test("PD-03 / PD-06 / PD-09: a reopened body binds prior decisions without duplicating its path", t => {
+  const { root } = fixture(t);
+  const specPath = "docs/specs/2026/12/2026-12-24-courier.md";
+  const source = "docs/specs/2025/02/2025-02-01-dispatch.md";
+  mkdirSync(join(root, "docs/specs/2025/02"), { recursive: true });
+  const excerpt = "Conserver les envois pendant 24 heures.";
+  writeFileSync(join(root, specPath), `# Courrier\n\n${excerpt}\n\n## État de la revue\n`);
+  writeFileSync(join(root, source), "# Dispatch\n\nRetain for 48 hours.\n");
+  const input = { root, specPath, rev: "original" };
+  const original = hashSpec(input);
+  assert.equal(original.ok, true);
+  const body = [
+    "# Courrier", "", "## Prior decisions", "",
+    `Superseded — Courrier, body SHA-256 ${original.bodySha256}: “${excerpt}”`,
+    "Preserved — [Dispatch](../../2025/02/2025-02-01-dispatch.md) now requires 48 hours.",
+    "", "## État de la revue", "",
+  ].join("\n");
+  writeFileSync(join(root, specPath), body);
+  assert.equal(hashSpec({ ...input, sources: [specPath] }).ok, false);
+  const current = hashSpec({ ...input, sources: [source] });
+  assert.equal(current.ok, true);
+  assert.notEqual(current.bodySha256, original.bodySha256);
+  assert.equal(current.entryCount, 2);
+  writeFileSync(join(root, specPath), [
+    body, `- Body SHA-256: \`${current.bodySha256}\``,
+    `- Manifest SHA-256: \`${current.manifestSha256}\``,
+    "~~~text", current.manifest.trimEnd(), "~~~", "",
+  ].join("\n"));
+  assert.equal(verifySpec({ root, specPath }).ok, true);
+  writeFileSync(join(root, source), "# Dispatch\n\nRetain for 72 hours.\n");
+  assert.equal(verifySpec({ root, specPath }).ok, false);
+});

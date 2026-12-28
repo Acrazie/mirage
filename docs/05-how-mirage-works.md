@@ -16,12 +16,12 @@ Mirage 2.0.0 replaces the v1 multi-tree generator and 59-skill catalog with a co
 
 ## Cryptographic Approval Gate
 
-Every non-trivial change is bound to a specific reviewed specification revision before any product edit starts:
+Every product change is bound to an approved [specification](03-workflows.md#designing-and-planning-a-change-design) before implementation.
 
 ![Spec integrity and human approval gate: hash, independent read-only review, human consent, and verify-consent.](diagrams/v2/approval.svg)
 
 1. `spec-integrity.mjs hash` computes the SHA-256 of the specification body (all bytes preceding `## Review status`) and the manifest of source inputs and expected absences.
-2. The independent **Reviewer** inspects a frozen read-only (`0o444`) snapshot in a fresh session with no parent history until 0 blockers remain.
+2. When review is required, the independent **Reviewer** inspects a frozen read-only (`0o444`) snapshot in a fresh session with no parent history until 0 blockers remain.
 3. The human approves the specification and explicitly authorizes implementation.
 4. `spec-integrity.mjs verify-spec` and `verify-consent` verify path confinement (rejecting symlinks and `nlink > 1` hard links), exact SHA-256 parity, and consent scope before the first product edit.
 
