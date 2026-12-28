@@ -6,7 +6,8 @@ Load this reference during [Verification](../procedures/verification.md) when di
 
 ## Rules
 
-- Discover the repository's real verification entry points from its instructions and build manifests (such as test suites, typecheckers, linters, containerized CI checks, and project-local verification skills).
+- Discover the repository's real verification entry points from its instructions, `.mirage/config.toml` (`[verification]` commands and `skills` entries when present), and build manifests (such as test suites, typecheckers, linters, containerized CI checks, and project-local verification skills).
+- [Setup](../skills/setup/SKILL.md) may propose creating or updating project `verify-*` skills on explicit human approval when verification goes beyond a simple test or lint command, or when an existing skill has drifted.
 - Run verification against the real candidate artifact and exact revision under test, not against a proxy or stale build.
 - Record exact commands, exit codes, runtime versions, pass/fail/skip counts, and any environment constraints. Reject silently skipped tests or unverified compilation-only claims.
 - Respect project isolation rules: run disposable checks in isolated temporary directories without leaving untracked artifacts in the repository checkout.

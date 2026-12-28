@@ -52,10 +52,12 @@ const CANONICAL_RESOURCE_PATHS = [
   "../../references/writing.md",
   "../../references/project-verification.md",
   "../../references/pull-request-template.md",
+  "../../references/plugin-maintenance.md",
   "../../roles/reviewer.md",
   "../../roles/verifier.md",
   "../../scripts/spec-integrity.mjs",
   "../../scripts/watch-pr.mjs",
+  "../../scripts/mirage-config.mjs",
 ];
 
 const LINKED_RESOURCES = [
@@ -76,10 +78,12 @@ const LINKED_RESOURCES = [
   "Writing",
   "Project Verification",
   "Pull Request Template",
+  "Plugin Maintenance",
   "Reviewer",
   "Verifier",
   "Spec Integrity",
   "Watch PR",
+  "Mirage Config",
 ];
 const FUNCTIONAL_FILES = [...SKILL_FILES, ...CANONICAL_RESOURCE_PATHS.map(path => path.slice(6))];
 const MANIFESTS = {
@@ -95,7 +99,7 @@ function validateRegistry(mode, errors) {
   const section = mode.split("## Resource selection\n")[1]?.split(/^## /m)[0] ?? "";
   const table = section.match(/^\| Category \| Canonical relative path \| When to load \|\n\| --- \| --- \| --- \|\n((?:\|.*\|\n)+)/m);
   const rows = table?.[1].trim().split("\n") ?? [];
-  const categories = { 0: "Procedures", 8: "References", 17: "Independent roles", 19: "ESM tools" };
+  const categories = { 0: "Procedures", 8: "References", 18: "Independent roles", 20: "ESM tools" };
   if (rows.shift() !== "| Sibling skills | [Setup](../setup/SKILL.md), [Help](../help/SKILL.md) | Only when directing the user to `Setup` or `Help` (never auto-runs `Setup`) |" ||
       rows.length !== CANONICAL_RESOURCE_PATHS.length || /<!--|```|~~~/u.test(mode)) {
     errors.push("Invalid Mode registry structure");
@@ -432,6 +436,34 @@ export function validatePluginV2(packageRoot) {
     }
     const setupChecks = [
       ["read-only default", /performs read-only inspection only/i],
+      ["phase 1 audit", /Phase 1 — Read-only audit/i],
+      ["7 repo areas", /7 areas/i],
+      ["selectable lots A-D", /Lot A[\s\S]*Lot B[\s\S]*Lot C[\s\S]*Lot D/],
+      ["local git closure", /Never auto-commit, push, or open a pull request/i],
+      ["plugin-maintenance link", /\.\.\/\.\.\/references\/plugin-maintenance\.md/],
+      ["mirage-config link", /\.\.\/\.\.\/scripts\/mirage-config\.mjs/],
+      ["decision-interview format", /two-block layout/i],
+      ["explicit preview approval", /Require explicit human approval of the exact preview/i],
+    ];
+    for (const [label, re] of setupChecks) {
+      if (!re.test(setup)) {
+        errors.push(`skills/setup/SKILL.md: missing required ${label} clause`);
+      }
+    }
+  }
+
+  const maintenance = docsByRel.get("references/plugin-maintenance.md") ?? "";
+  if (maintenance) {
+    for (const [label, re] of [
+      ["mirage-models", /mirage-models/i],
+      ["mirage-*.toml", /mirage-\*\.toml/i],
+      ["legacy Codex", /legacy Codex/i],
+    ]) {
+      if (re.test(maintenance)) {
+        errors.push(`references/plugin-maintenance.md: removed legacy config token ${label} is forbidden`);
+      }
+    }
+    const maintenanceChecks = [
       ["pre-read confinement", /Before reading any candidate configuration file/i],
       ["nlink > 1 refusal", /nlink > 1/],
       ["homonym even if recoverable", /even if that copy appears recoverable/i],
@@ -443,11 +475,19 @@ export function validatePluginV2(packageRoot) {
       ["explicit preview approval", /Require explicit human approval of that exact preview/i],
       ["pre-write identity and hash re-verification", /exact file identity and content SHA-256/i],
     ];
-    for (const [label, re] of setupChecks) {
-      if (!re.test(setup)) {
-        errors.push(`skills/setup/SKILL.md: missing required ${label} clause`);
+    for (const [label, re] of maintenanceChecks) {
+      if (!re.test(maintenance)) {
+        errors.push(`references/plugin-maintenance.md: missing required ${label} clause`);
       }
     }
+  }
+
+  const designDoc = docsByRel.get("procedures/design.md") ?? "";
+  if (mode && !/two-block layout/i.test(mode)) {
+    errors.push("skills/mode/SKILL.md: RSR-09 missing 2-block decision-interview format");
+  }
+  if (designDoc && !/two-block layout/i.test(designDoc)) {
+    errors.push("procedures/design.md: RSR-09 missing 2-block decision-interview format");
   }
 
   for (const skillFile of ["skills/mode/SKILL.md", "skills/setup/SKILL.md", "skills/help/SKILL.md"]) {
@@ -629,9 +669,15 @@ test("AC-04.1, AC-05.1, AC-06.1, and AC-09.1 structural negative fixtures fail n
   });
 
   withTempCopy((pkg) => {
-    const p = join(pkg, "skills", "setup", "SKILL.md");
+    const p = join(pkg, "references", "plugin-maintenance.md");
     writeFileSync(p, readFileSync(p, "utf8").replace(/even if that copy appears recoverable/i, "when unrecoverable"));
     assert.ok(validatePluginV2(pkg).some((e) => /homonym even if recoverable/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "procedures", "design.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/two-block layout/i, "freeform layout"));
+    assert.ok(validatePluginV2(pkg).some((e) => /RSR-09/.test(e)));
   });
 
   withTempCopy((pkg) => {

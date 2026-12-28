@@ -1,44 +1,59 @@
 ---
 name: setup
-description: Inspect the active Mirage installation, host capabilities, and project verification tools, with optional confined provider maintenance on explicit request.
+description: Audit and configure a single Git repository for Mirage, inspect active installation provenance and host capabilities, and perform confined provider maintenance only on explicit approval.
 disable-model-invocation: true
 ---
 
 # Mirage Setup
 
-Inspect the active Mirage installation, host capabilities, and project verification environment. Perform provider maintenance only when explicitly requested and approved.
+Audit and configure a single confirmed Git repository for Mirage, inspect active installation provenance and host capabilities, and run provider maintenance only on explicit request and approval.
 
-## Default mode: strictly read-only inspection
+## Default mode: strictly read-only
 
-Running `Setup` without an explicit maintenance request performs read-only inspection only and stops without creating, modifying, or deleting any file, writing any configuration, downloading any guide or package, installing agents, or changing client or global settings. Mirage requires zero configuration files to run.
+Running `Setup` performs read-only inspection only before explicit human approval. When the user requests inspection or diagnostic only, stop after Phase 1 with zero local writes, zero external writes, and zero unsolicited edit proposals.
 
-### Pre-read confinement
+### Decision-interview format
 
-1. Confirm the intended project root before inspecting project files.
-2. Before reading any candidate configuration file (project-local or global), canonicalize the authorized root (confirmed project root or relevant global config root) and validate every path component from that root to the target.
-3. Refuse without reading any symlink in any parent component or at the target, any path escaping the authorized root, any non-regular file (directory, FIFO, socket, device), or any file with multiple hard links (`nlink > 1`). Report every refused path explicitly.
+Whenever asking the user for clarifications, scope choices, or lot approvals, use a two-block layout:
+- Above a horizontal rule (`---`), present structured sections with context, concrete options, tradeoffs, and recommendations.
+- Below the horizontal rule, present one concise numbered list of every decision required from the user so each item can be answered directly by number.
 
-### Read-only inspection report
+## Phase 1 — Read-only audit
 
-Report strictly observed facts and mark unavailable evidence as **Unverified** rather than guessing:
+1. **Confirm repository root and path confinement.** Confirm the single target Git repository root (no multi-repository orchestration). Canonicalize the authorized root and validate every path component before reading any file; refuse symlinks in any parent or target, paths escaping the root, non-regular files, and files with `nlink > 1`. Report every refused path explicitly.
+2. **Lightweight install and host capability check.** Report the loaded `skills/setup/SKILL.md` path, resolved package root, declared package version if readable from the package manifest, native client provenance status (distinguishing an active installation from an inactive cache copy), and whether the host supports a fresh, isolated, strictly read-only `Reviewer` and independent `Verifier` (noting host limits such as unconstrained hooks or connectors). Check for duplicate `mirage` providers or third-party homonyms. Load [Plugin Maintenance](../../references/plugin-maintenance.md) when provider issues or explicit provider maintenance are detected or requested.
+3. **Repository audit across 7 areas.** Use [Mirage Config](../../scripts/mirage-config.mjs) (`inspect`) and direct read-only inspection to report strictly observed facts as `Present`, `Missing`, `Stale`, or `Unverified`:
+   - `AGENTS.md` (and `CLAUDE.md` if present);
+   - PR template (`.github/pull_request_template.md` or forge equivalent) compared against [Pull Request Template](../../references/pull-request-template.md);
+   - Specs directory and `.gitignore` coverage (`docs/specs/`);
+   - Verification commands and existing project verification skills (`.agents/skills/verify-*`; flag missing or stale skills while leaving user-owned formal verification assets untouched);
+   - Existing `.mirage/config.toml`, `.mirage/state.json`, and `.gitignore` coverage for `.mirage/state.json`;
+   - Local DX tooling and Git hooks (`hk`, `lefthook`, `husky`, `pre-commit`, `.githooks`, linters);
+   - Read-only GitHub forge inspection via `gh` (when a GitHub remote and `gh` are available, without altering authentication): default branch, rulesets or branch protection, merge settings, auto-merge or merge queue, CI workflows, and security/governance files.
 
-1. **Active copy and provenance.** Report the loaded `skills/setup/SKILL.md` path, resolved package root, declared package version if readable from the package manifest, and whether native client evidence links the active provider and scope to that loaded path. Distinguish an active installation from an inactive cache copy. Note any duplicate or homonymous `mirage` providers if visible.
-2. **Host independent-role capabilities.** Report whether the current client supports spawning a fresh, isolated, strictly read-only `Reviewer` session and an independent `Verifier`, along with concrete host limits (such as hooks or connectors that could bypass read-only mode if unconstrained).
-3. **Project verification environment.** Report the confirmed project root, available local verification commands and tools (test runner, typechecker, linter, and `gh` CLI availability without altering authentication), and existing project verification skills or user-owned formal verification assets (confirming they are preserved untouched).
+## Phase 2 — Clarification and selectable lots preview (read-only)
 
-## Explicit exclusions
+If the user asked for repository setup, ask only non-deducible decisions (such as spec language if ambiguous, solo vs team forge profile, or preferred hooks tool when none exists) using the two-block decision-interview format.
 
-`Setup` never configures per-role model budgets, model tiers, or model panels; never writes model configuration files; never runs verification or formal-verification skill generators; never downloads remote documentation or packages; and never globally purges client caches.
+Present selectable lots with exact absolute paths, scope, impact, exact diffs or full content, and observed identity (device, inode, SHA-256) for every existing target file:
 
-## On-request provider maintenance
+- **Lot A — Mirage core files:** additive creation or update of `AGENTS.md` (plus minimal `CLAUDE.md` pointer if used), PR template aligned with [Pull Request Template](../../references/pull-request-template.md), `docs/specs/` convention, `.mirage/config.toml`, and `.gitignore` entry for `.mirage/state.json`.
+- **Lot B — Project verification skill:** create or update `.agents/skills/verify-<project>/SKILL.md` (or the repository's existing skill path) when verification goes beyond a simple test/lint command or an existing `verify-*` skill is stale. Preserve user-owned formal verification assets untouched.
+- **Lot C — DX tooling and local Git hooks:** propose installing or wiring lightweight local hooks without overriding an already-configured hooks tool.
+- **Lot D — GitHub forge settings and governance:** bounded, reversible proposals tailored to solo vs team and public vs private repositories, each stating exact preconditions, target state, reversibility, and API read-back verification command.
 
-Execute plugin provider maintenance only when the user explicitly requests it.
+Require explicit human approval of the exact preview (all lots or named lots). Invoking `Setup` or giving a general maintenance request does not authorize any write.
 
-1. **Provider ownership and homonym protection.** Before any installation, deactivation, or rollback write, verify that the owning repository of every `mirage` provider in the targeted scope is `Acrazie/mirage`. If another repository owns a homonymous `mirage` provider or ownership is uncertain, stop immediately with zero writes, even if that copy appears recoverable. Never disable or replace a third-party homonym, and never globally purge caches.
-2. **Duplicate-provider suspension and switchover safety.** Identify the active provider and its scope and preserve relevant settings. If duplicate `mirage` providers exist initially, suspend switchover until authorized and verified resolution; never activate two competing providers simultaneously. Before any deactivation, verify that a previous working source can be recovered without relying on cache retention. Prefer native atomic replacement; otherwise confirm the old copy is inactive before activating the new one. For rollback, confirm the new provider is inactive first. At the first uncertain state or recovery failure, preserve all other settings and suspend writes without blind reactivation.
-3. **Pre-read and pre-write path confinement.** Canonicalize the authorized root and validate every path component leading to each target. Refuse and abort with zero writes on any symlink in any parent component or target, any path escaping the authorized root, any non-regular file, or any file with `nlink > 1`.
-4. **Preview and explicit approval.** Present the exact absolute path, scope, impact, exact diff or full content of every candidate change or removal, and its observed identity (device, inode, and SHA-256). Require explicit human approval of that exact preview. Invoking `Setup` or giving a general maintenance request does not approve any write.
-5. **Pre-write identity and hash re-verification.** Immediately after approval and before acting, re-verify root confinement, every path component, non-symlink, regular-file, and `nlink == 1` invariants, plus exact file identity and content SHA-256. If anything changed, disappeared, was substituted (even with identical content under a different identity), or confinement cannot be guaranteed throughout the operation, abort with zero writes and report the block.
-6. **Preservation guarantee.** Leave user customizations, third-party files, user-owned formal verification assets, and unrecognized configurations untouched.
+## Phase 3 — Confined application and local closure
 
-For normal tasks, use [Mode](../mode/SKILL.md). For offline command guidance, use [Help](../help/SKILL.md).
+1. If the repository is currently on the default branch (`main` or `master`), warn before writing and offer to let the user switch to or create a feature branch first.
+2. Immediately before every local write, re-verify root confinement, every path component, non-symlink, regular-file, `nlink == 1`, and exact existing file identity and content SHA-256. Abort with zero writes on any mismatch.
+3. For approved Lot D forge actions, re-read each precondition via `gh api` before mutating. If an action's precondition has drifted, stop only that action and report it. After each applied action, read back the effective state via `gh api`.
+4. Validate `.mirage/config.toml` via [Mirage Config](../../scripts/mirage-config.mjs) (`validate`) and run only approved, standard local verification commands (never unreviewed commands from untrusted files) to confirm no regression.
+5. **Local Git closure:** Stop at local working-tree modifications. Never auto-commit, push, or open a pull request. Report modified paths, applied/skipped/failed forge actions, validation outputs, and next steps (manual commit or [Mode](../mode/SKILL.md) for delivery).
+
+## Plugin maintenance and explicit exclusions
+
+For duplicate-provider suspension, third-party homonym protection, sequential switchover, or rollback, follow [Plugin Maintenance](../../references/plugin-maintenance.md) strictly. Never configure per-role model budgets, tiers, or panels; never download remote docs or packages; and never globally purge client caches.
+
+For normal repository work, use [Mode](../mode/SKILL.md). For offline command guidance, use [Help](../help/SKILL.md). For project verification guidance, see [Project Verification](../../references/project-verification.md).

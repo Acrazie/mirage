@@ -1,6 +1,6 @@
 # How Mirage Works
 
-Mirage is a single-source plugin of **24 functional files**, **4 native client manifests**, a logo asset, and **2 zero-dependency ESM tools**.
+Mirage is a single-source plugin of **26 functional files**, **4 native client manifests**, a logo asset, and **3 zero-dependency ESM tools**.
 
 ![Three public entries: mode, setup, and help.](diagrams/v2/entry.svg)
 
@@ -10,9 +10,9 @@ Mirage is a single-source plugin of **24 functional files**, **4 native client m
 | --- | --- | --- |
 | Public entries (`skills/`) | 3 | `mode`, `setup`, `help` |
 | Internal procedures (`procedures/`) | 8 | `investigation`, `design`, `planning`, `development`, `debugging`, `verification`, `delivery`, `catch-up` |
-| On-demand references (`references/`) | 9 | `architecture`, `diagnostics`, `engineering`, `performance`, `project-verification`, `prototyping`, `pull-request-template`, `visual-verification`, `writing` |
+| On-demand references (`references/`) | 10 | `architecture`, `diagnostics`, `engineering`, `performance`, `plugin-maintenance`, `project-verification`, `prototyping`, `pull-request-template`, `visual-verification`, `writing` |
 | Independent roles (`roles/`) | 2 | `reviewer`, `verifier` |
-| Local ESM tools (`scripts/`) | 2 | `spec-integrity.mjs`, `watch-pr.mjs` |
+| Local ESM tools (`scripts/`) | 3 | `spec-integrity.mjs`, `watch-pr.mjs`, `mirage-config.mjs` |
 
 ## Cryptographic Approval Gate
 

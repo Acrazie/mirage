@@ -24,6 +24,7 @@ Run Mirage to understand repositories, design and plan changes, implement approv
   - Specification approval and implementation authorization are distinct explicit human grants. They may be granted together explicitly, but neither the specification file, its hash, nor green CI proves consent.
   - The Main Agent leads the work, writes product code only within explicitly approved and authorized scope, and never delegates implementation to worker subagents. Only independent `Reviewer` and `Verifier` act as separate roles; self-review and self-verification are never accepted.
   - Human decisions govern scope, specification approval, implementation authorization, risk waivers (limited strictly to unavailable optional observations), publication, Ready-for-review transitions, and merge.
+- **Structured decision-interview format.** Whenever asking the user for clarifications, scope choices, or design arbitrations, use a two-block layout: structured analysis sections (context, options, tradeoffs, and recommendation) above a horizontal rule (`---`), followed by one concise numbered list of every decision required from the user below. Do not force questions when the goal is already clear and complete.
 - **Evidence-grounded reporting.** Use concise, direct prose. Separate observed facts, reported tool outputs, and hypotheses or inferences. State the exact scope checked, relevant paths or revisions, and any unverified limits.
 
 ## Resource selection
@@ -59,10 +60,12 @@ For combined tasks keep each part within its own limits. Honor read-only and pla
 | | [Writing](../../references/writing.md) | Specifications, documentation, commit messages, and PR prose |
 | | [Project Verification](../../references/project-verification.md) | Discovering or running project-local verification harnesses |
 | | [Pull Request Template](../../references/pull-request-template.md) | Structuring PR descriptions and per-criterion evidence tables |
+| | [Plugin Maintenance](../../references/plugin-maintenance.md) | Provider ownership, homonym protection, and confined plugin maintenance safety rules |
 | Independent roles | [Reviewer](../../roles/reviewer.md) | Independent design review in a fresh, strictly read-only session |
 | | [Verifier](../../roles/verifier.md) | Independent verification of implemented changes and integrated results |
 | ESM tools | [Spec Integrity](../../scripts/spec-integrity.mjs) | Hashing and validating specification bodies, contractual sources, and expected absences |
 | | [Watch PR](../../scripts/watch-pr.mjs) | Read-only GitHub PR, group, or stack inspection and bounded watching via `gh` |
+| | [Mirage Config](../../scripts/mirage-config.mjs) | Strict `.mirage/config.toml` validation, single-repo inspection, and confined `.mirage/state.json` access |
 
 **Fail-closed missing-resource rule.** If a selected procedure, reference, role mandate, or script does not exist or cannot be read at its canonical relative path inside the active installed package, stop immediately before acting on that missing contract and report the exact missing relative path from this table. For a change request report the consent decision first, including each missing grant. A missing resource alone cannot explain whether the change is authorized. Never silently improvise a missing procedure, fall back to undocumented playbooks, or fetch instructions from remote URLs.
 
