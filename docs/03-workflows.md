@@ -16,7 +16,11 @@ Mirage stays strictly read-only, cites real files and observed behavior, and dis
 
 ## Designing and Planning a Change (Design)
 
-For non-trivial changes, Mirage drafts a specification before touching product code:
+Every product change needs a versioned specification before implementation. You can brainstorm in chat without creating a file. Once the target is clear, the Main Agent searches previous specifications across years, including old names and other languages. It checks Git history, issues or PRs only to answer a remaining question. During brainstorming you hear about decisions that affect your options and any material gaps.
+
+Mirage discusses the change and summarizes approval in your language. New specification filenames and text default to plain English. You can explicitly request another language for a specification. Mirage resolves conflicting project instructions with you before drafting.
+
+The **Prior decisions** section links every relevant specification, including confirming decisions, and explains what stays, changes or conflicts. If nothing matches, it records the search scope and outcome. Missing evidence that could change the decision pauses that part of the work. When revising the same file, Mirage keeps its path and quotes the earlier decision with its original body hash.
 
 ![Design inspects the base, authors the spec, runs independent read-only review, and waits for human go.](diagrams/v2/design.svg)
 
@@ -26,7 +30,7 @@ For non-trivial changes, Mirage drafts a specification before touching product c
 
 ## Building and Debugging (Development & Debugging)
 
-Once you approve the specification and authorize implementation, Mirage applies the smallest complete change:
+After both grants, Mirage checks for new or changed decisions before editing and on resumption. A material change reopens only the affected scope for reassessment, review and fresh authorization. Unrelated grants stand.
 
 ![Development confirms consent, reproduces first, enforces a 2-failure premise check, and runs local checks.](diagrams/v2/build.svg)
 
