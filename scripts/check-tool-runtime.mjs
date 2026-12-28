@@ -110,6 +110,48 @@ function watchCases(root) {
   };
 }
 
+function configCases(project) {
+  const mirageDir = join(project, ".mirage");
+  mkdirSync(mirageDir, { recursive: true });
+  const configPath = join(mirageDir, "config.toml");
+  const badPath = join(mirageDir, "bad.toml");
+  const stateInput = join(project, "state-input.json");
+  writeFileSync(configPath, "# Valid\nversion = 1\n[specs]\ndir = \"docs/specs\"\n");
+  writeFileSync(badPath, "version = 1\nextra = true\n");
+  writeFileSync(join(project, ".gitignore"), ".mirage/state.json\n");
+  writeFileSync(stateInput, JSON.stringify({
+    schemaVersion: 1,
+    detectedSources: { "git-history": { available: false, detail: "runtime-case" } },
+    retroCursor: { lastRunAt: "2026-12-28T00:00:00Z", lastCommitSha: null, lastCiRunId: null, lastTranscriptWatermark: null },
+    signals: [],
+  }));
+  return [
+    { id: "valid-config", argv: ["validate", "--root", project], exit: 0,
+      expected: { ok: true, command: "validate", configPath: ".mirage/config.toml", stateGitignored: true } },
+    { id: "invalid-config", argv: ["validate", "--root", project, "--config", ".mirage/bad.toml"], exit: 1,
+      expected: { ok: false, command: "validate", configPath: ".mirage/bad.toml" }, error: /Unknown top-level/u },
+    { id: "confined-state-update", argv: ["state-update", "--root", project, "--input", stateInput], exit: 0,
+      expected: { ok: true, command: "state-update", statePath: ".mirage/state.json", gitignored: true, signalCount: 0 } },
+  ];
+}
+
+function retroCases(project) {
+  const mirageDir = join(project, ".mirage");
+  const transcripts = join(project, "transcripts");
+  mkdirSync(mirageDir, { recursive: true });
+  mkdirSync(transcripts, { recursive: true });
+  writeFileSync(join(mirageDir, "config.toml"), "version = 1\n[retro]\nexclude_paths = [\"docs/legacy.md\"]\n");
+  writeFileSync(join(transcripts, "01.jsonl"), JSON.stringify({ is_error: true, text: "verify check failed", timestamp: "2026-12-28T00:00:00Z" }) + "\n");
+  return [
+    { id: "dry-run-collect", argv: ["collect", "--root", project, "--transcript-dir", transcripts, "--now", "2026-12-28T00:00:00Z", "--update-state", "--dry-run"], exit: 0,
+      expected: { ok: true, command: "collect", dryRun: true, stateUpdated: false, signalCount: 1, actionableCount: 1 } },
+    { id: "update-state-cursor", argv: ["collect", "--root", project, "--transcript-dir", transcripts, "--now", "2026-12-28T00:00:00Z", "--update-state"], exit: 0,
+      expected: { ok: true, command: "collect", dryRun: false, stateUpdated: true, statePath: ".mirage/state.json", signalCount: 1 } },
+    { id: "invalid-arguments", argv: ["collect", "--unknown"], exit: 2,
+      expected: { ok: false, command: "collect" }, error: /Unknown flag/u },
+  ];
+}
+
 export function assertCliResult(result, scenario, report, requests) {
   requireProof(!result.signal && !result.error && result.status === scenario.exit, `Expected CLI exit ${scenario.exit}, got ${result.signal ?? result.status}`);
   requireProof(!result.stderr, `Unexpected CLI stderr: ${result.stderr}`);
@@ -184,7 +226,13 @@ export function runToolSuite(root, source, suppliedRuntime, dir, engine, expecte
   const inventory = JSON.stringify(packageInventory());
   for (const file of files) chmodSync(file, 0o400);
   const tool = source.split("/").at(-1);
-  const { audit, bin, cases } = tool === "watch-pr.mjs" ? watchCases(dir) : { cases: specCases(project), bin: home };
+  const { audit, bin, cases } = tool === "watch-pr.mjs"
+    ? watchCases(dir)
+    : tool === "mirage-config.mjs"
+      ? { cases: configCases(project), bin: home }
+      : tool === "retro-signals.mjs"
+        ? { cases: retroCases(project), bin: home }
+        : { cases: specCases(project), bin: home };
   requireProof(Array.isArray(expectedCases) && new Set(expectedCases).size === expectedCases.length &&
     JSON.stringify(cases.map(item => item.id)) === JSON.stringify(expectedCases), "Incomplete CLI case inventory");
   const env = { HOME: home, PATH: bin, BUN_CONFIG_NO_ENV_FILE: "1" };

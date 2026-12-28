@@ -4,7 +4,7 @@ import { join } from "node:path";
 const corpus = {
   repo: ["scripts", /\.test\.mjs$/u],
   python: ["scripts", /^test_.+\.py$/u],
-  tools: ["mirage/scripts", /^(spec-integrity|watch-pr)\.mjs$/u],
+  tools: ["mirage/scripts", /^(spec-integrity|watch-pr|mirage-config|retro-signals)\.mjs$/u],
 };
 
 export function expectedSuites(inventory, platform, lane) {

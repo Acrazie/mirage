@@ -18,6 +18,8 @@ Require independent review on request, uncertain risk, structural decisions, pub
 
 Present the path, body and manifest hashes, conclusions, coverage, exemption if any, reservations, accepted risks and scope. Preserve the exact presentation and human response for [Development](development.md).
 
+Whenever asking the user for clarifications, scope choices, or design arbitrations, use a two-block layout: structured analysis sections (context, options, tradeoffs, and recommendation) above a horizontal rule (`---`), followed by one concise numbered list of every decision required from the user below. Do not force unnecessary questions on clear goals.
+
 ## Prior decisions
 
 The Main Agent performs a read-only search for every new or reconsidered change, including brainstorming. Reuse results only while the objective and relevant inputs match. On refresh check for new, edited, renamed or removed specifications since the baseline, including local changes. Repeat the search if coverage is unknown.

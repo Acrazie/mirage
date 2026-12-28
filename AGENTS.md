@@ -6,14 +6,14 @@ This file lists the repository contracts and pitfalls that matter before you edi
 
 Edit only the repository source directories and root manifests:
 
-- `mirage/`: Single-source Mirage plugin (24 functional files, 4 native manifests, `assets/logo.png`, `README.md`, `LICENSE`).
+- `mirage/`: Single-source Mirage plugin (28 functional files, 4 native manifests, `assets/logo.png`, `README.md`, `LICENSE`).
 - `.claude-plugin/`, `.cursor-plugin/`, and `.agents/plugins/`: Root marketplace manifests pointing directly to `mirage`.
 - `schemas/`: JSON schemas used to validate plugin and marketplace manifests.
 - `scripts/`: Validators, JUnit/event test runners, and test suites.
 - `docs/`: Repository guides and versioned specifications.
 - `.dagger/`: Dagger TypeScript CI module executed by `dagger check`.
 
-Keep `mirage/plugin.json` and all 4 native manifests under `mirage/` on the same valid SemVer 2.0.0 version (currently `2.1.0`). `scripts/validate-plugins.mjs` verifies manifest and marketplace parity.
+Keep `mirage/plugin.json` and all 4 native manifests under `mirage/` on the same valid SemVer 2.0.0 version (currently `2.2.0`). `scripts/validate-plugins.mjs` verifies manifest and marketplace parity.
 
 ## Commands
 

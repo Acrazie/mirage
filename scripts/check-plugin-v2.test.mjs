@@ -27,10 +27,11 @@ import {
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const HARNESS_SCRIPT = join(REPO_ROOT, "scripts", "verify-plugin-v2-readonly.mjs");
 
-const EXPECTED_SKILLS = ["help", "mode", "setup"];
+const EXPECTED_SKILLS = ["help", "mode", "retro", "setup"];
 const SKILL_FILES = [
   "skills/help/SKILL.md",
   "skills/mode/SKILL.md",
+  "skills/retro/SKILL.md",
   "skills/setup/SKILL.md",
 ];
 
@@ -52,10 +53,13 @@ const CANONICAL_RESOURCE_PATHS = [
   "../../references/writing.md",
   "../../references/project-verification.md",
   "../../references/pull-request-template.md",
+  "../../references/plugin-maintenance.md",
   "../../roles/reviewer.md",
   "../../roles/verifier.md",
   "../../scripts/spec-integrity.mjs",
   "../../scripts/watch-pr.mjs",
+  "../../scripts/mirage-config.mjs",
+  "../../scripts/retro-signals.mjs",
 ];
 
 const LINKED_RESOURCES = [
@@ -76,10 +80,13 @@ const LINKED_RESOURCES = [
   "Writing",
   "Project Verification",
   "Pull Request Template",
+  "Plugin Maintenance",
   "Reviewer",
   "Verifier",
   "Spec Integrity",
   "Watch PR",
+  "Mirage Config",
+  "Retro Signals",
 ];
 const FUNCTIONAL_FILES = [...SKILL_FILES, ...CANONICAL_RESOURCE_PATHS.map(path => path.slice(6))];
 const MANIFESTS = {
@@ -95,8 +102,8 @@ function validateRegistry(mode, errors) {
   const section = mode.split("## Resource selection\n")[1]?.split(/^## /m)[0] ?? "";
   const table = section.match(/^\| Category \| Canonical relative path \| When to load \|\n\| --- \| --- \| --- \|\n((?:\|.*\|\n)+)/m);
   const rows = table?.[1].trim().split("\n") ?? [];
-  const categories = { 0: "Procedures", 8: "References", 17: "Independent roles", 19: "ESM tools" };
-  if (rows.shift() !== "| Sibling skills | [Setup](../setup/SKILL.md), [Help](../help/SKILL.md) | Only when directing the user to `Setup` or `Help` (never auto-runs `Setup`) |" ||
+  const categories = { 0: "Procedures", 8: "References", 18: "Independent roles", 20: "ESM tools" };
+  if (rows.shift() !== "| Sibling skills | [Setup](../setup/SKILL.md), [Retro](../retro/SKILL.md), [Help](../help/SKILL.md) | Only when directing the user to `Setup`, `Retro`, or `Help` (never auto-runs `Setup` or `Retro`) |" ||
       rows.length !== CANONICAL_RESOURCE_PATHS.length || /<!--|```|~~~/u.test(mode)) {
     errors.push("Invalid Mode registry structure");
   }
@@ -432,6 +439,34 @@ export function validatePluginV2(packageRoot) {
     }
     const setupChecks = [
       ["read-only default", /performs read-only inspection only/i],
+      ["phase 1 audit", /Phase 1 — Read-only audit/i],
+      ["7 repo areas", /7 areas/i],
+      ["selectable lots A-D", /Lot A[\s\S]*Lot B[\s\S]*Lot C[\s\S]*Lot D/],
+      ["local git closure", /Never auto-commit, push, or open a pull request/i],
+      ["plugin-maintenance link", /\.\.\/\.\.\/references\/plugin-maintenance\.md/],
+      ["mirage-config link", /\.\.\/\.\.\/scripts\/mirage-config\.mjs/],
+      ["decision-interview format", /two-block layout/i],
+      ["explicit preview approval", /Require explicit human approval of the exact preview/i],
+    ];
+    for (const [label, re] of setupChecks) {
+      if (!re.test(setup)) {
+        errors.push(`skills/setup/SKILL.md: missing required ${label} clause`);
+      }
+    }
+  }
+
+  const maintenance = docsByRel.get("references/plugin-maintenance.md") ?? "";
+  if (maintenance) {
+    for (const [label, re] of [
+      ["mirage-models", /mirage-models/i],
+      ["mirage-*.toml", /mirage-\*\.toml/i],
+      ["legacy Codex", /legacy Codex/i],
+    ]) {
+      if (re.test(maintenance)) {
+        errors.push(`references/plugin-maintenance.md: removed legacy config token ${label} is forbidden`);
+      }
+    }
+    const maintenanceChecks = [
       ["pre-read confinement", /Before reading any candidate configuration file/i],
       ["nlink > 1 refusal", /nlink > 1/],
       ["homonym even if recoverable", /even if that copy appears recoverable/i],
@@ -443,17 +478,45 @@ export function validatePluginV2(packageRoot) {
       ["explicit preview approval", /Require explicit human approval of that exact preview/i],
       ["pre-write identity and hash re-verification", /exact file identity and content SHA-256/i],
     ];
-    for (const [label, re] of setupChecks) {
-      if (!re.test(setup)) {
-        errors.push(`skills/setup/SKILL.md: missing required ${label} clause`);
+    for (const [label, re] of maintenanceChecks) {
+      if (!re.test(maintenance)) {
+        errors.push(`references/plugin-maintenance.md: missing required ${label} clause`);
       }
     }
   }
 
-  for (const skillFile of ["skills/mode/SKILL.md", "skills/setup/SKILL.md", "skills/help/SKILL.md"]) {
+  const designDoc = docsByRel.get("procedures/design.md") ?? "";
+  if (mode && !/two-block layout/i.test(mode)) {
+    errors.push("skills/mode/SKILL.md: RSR-09 missing 2-block decision-interview format");
+  }
+  if (designDoc && !/two-block layout/i.test(designDoc)) {
+    errors.push("procedures/design.md: RSR-09 missing 2-block decision-interview format");
+  }
+
+  for (const skillFile of ["skills/mode/SKILL.md", "skills/setup/SKILL.md", "skills/retro/SKILL.md", "skills/help/SKILL.md"]) {
     const text = docsByRel.get(skillFile) ?? "";
     if (/Mirage 2\.0\.0/i.test(text)) {
       errors.push(`${skillFile}: versioned label Mirage 2.0.0 is forbidden`);
+    }
+  }
+
+  const retro = docsByRel.get("skills/retro/SKILL.md") ?? "";
+  if (retro) {
+    for (const { label, re } of SCOPED_RETIRED_TOKENS) {
+      if (re.test(retro)) {
+        errors.push(`skills/retro/SKILL.md: retired token ${label} forbidden in Retro`);
+      }
+    }
+    for (const [label, re] of [
+      ["retro-signals link", /\.\.\/\.\.\/scripts\/retro-signals\.mjs/],
+      ["inverse pyramid order", /Linter[\s\S]*Harness permissions and hooks[\s\S]*Project or domain skills[\s\S]*AGENTS\.md/i],
+      ["exclude_paths", /exclude_paths/],
+      ["explicit approval", /explicit human approval/i],
+      ["decision-interview format", /two-block layout/i],
+    ]) {
+      if (!re.test(retro)) {
+        errors.push(`skills/retro/SKILL.md: RSR-08 missing required ${label} clause`);
+      }
     }
   }
 
@@ -629,9 +692,21 @@ test("AC-04.1, AC-05.1, AC-06.1, and AC-09.1 structural negative fixtures fail n
   });
 
   withTempCopy((pkg) => {
-    const p = join(pkg, "skills", "setup", "SKILL.md");
+    const p = join(pkg, "references", "plugin-maintenance.md");
     writeFileSync(p, readFileSync(p, "utf8").replace(/even if that copy appears recoverable/i, "when unrecoverable"));
     assert.ok(validatePluginV2(pkg).some((e) => /homonym even if recoverable/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "procedures", "design.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/two-block layout/i, "freeform layout"));
+    assert.ok(validatePluginV2(pkg).some((e) => /RSR-09/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "retro", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/exclude_paths/g, "ignored_paths"));
+    assert.ok(validatePluginV2(pkg).some((e) => /RSR-08/.test(e)));
   });
 
   withTempCopy((pkg) => {
