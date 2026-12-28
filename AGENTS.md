@@ -51,3 +51,5 @@ When you change workflow rules or plugin assets, run the scenarios in [tests/sce
 ## Pull requests and Git
 
 Do not push directly to `main`. Work on a feature branch and fill [.github/pull_request_template.md](.github/pull_request_template.md) with the approved spec link, body SHA-256, and per-criterion verification evidence.
+
+Once a change is completed, verified, and committed on a feature branch, push the branch and open a Draft PR without asking again; keep Ready-for-review and merge strictly human-gated.
