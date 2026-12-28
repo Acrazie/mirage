@@ -365,6 +365,7 @@ export function validatePluginV2(packageRoot) {
     ["procedures/development.md", "PD-06", /design\.md#prior-decisions/],
     ["procedures/catch-up.md", "PD-06", /design\.md#prior-decisions/],
     ["roles/reviewer.md", "PD-07", /omitted decisions/i],
+    ["skills/mode/SKILL.md", "PD-08", /before listing or searching the project/i],
     ["procedures/design.md", "PD-08", /before listing[^.]*reading/i],
     ["roles/reviewer.md", "PD-09", /independently hash the original body/i],
   ]) {
@@ -772,6 +773,7 @@ test("AC-02: relocated package rejects incomplete procedures and registry substi
   const design = "procedures/design.md";
   for (const [file, edit, reason] of [
     [mode, text => text.replace("new versioned specifications in plain English", "specifications in the user's language"), /PD-01/],
+    [mode, text => text.replace("before listing or searching the project", "after searching"), /PD-08/],
     [design, text => text.replace("read-only search", "optional lookup"), /PD-02/],
     ["references/writing.md", text => text.replace("Superseded", "Removed"), /PD-03/],
     ["procedures/catch-up.md", text => text.replace("design.md#prior-decisions", "design.md"), /PD-06/],
