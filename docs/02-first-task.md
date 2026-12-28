@@ -26,7 +26,7 @@ When you ask for a code or documentation change, Mirage follows the spec-gated l
 
 ## Step 3: Check Help Anytime
 
-Use `$mirage:help` (Codex) or `/mirage:help` (Claude Code, Cursor, Antigravity) for offline guidance or v1-to-v2 command lookup. `help` never executes work or writes files.
+Use `$mirage:help` (Codex) or `/mirage:help` (Claude Code, Cursor, Antigravity) for offline guidance. `help` never executes work or writes files.
 
 ---
 

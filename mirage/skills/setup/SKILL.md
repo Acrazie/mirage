@@ -1,16 +1,16 @@
 ---
 name: setup
-description: Inspect the active Mirage 2.0.0 installation, host capabilities, project verification tools, and legacy v1 remnants, with optional confined maintenance on explicit request.
+description: Inspect the active Mirage installation, host capabilities, project verification tools, and old configuration remnants, with optional confined maintenance on explicit request.
 disable-model-invocation: true
 ---
 
 # Mirage Setup
 
-Inspect the active Mirage 2.0.0 installation, host capabilities, project verification environment, and legacy v1 remnants. Perform cleanup or provider maintenance only when explicitly requested and approved.
+Inspect the active Mirage installation, host capabilities, project verification environment, and old configuration remnants. Perform cleanup or provider maintenance only when explicitly requested and approved.
 
 ## Default mode: strictly read-only inspection
 
-Running `Setup` without an explicit maintenance or cleanup request performs read-only inspection only and stops without creating, modifying, or deleting any file, writing any configuration, downloading any guide or package, installing agents, or changing client or global settings. Mirage 2.0.0 requires zero configuration files to run.
+Running `Setup` without an explicit maintenance or cleanup request performs read-only inspection only and stops without creating, modifying, or deleting any file, writing any configuration, downloading any guide or package, installing agents, or changing client or global settings. Mirage requires zero configuration files to run.
 
 ### Pre-read confinement
 
@@ -25,10 +25,10 @@ Report strictly observed facts and mark unavailable evidence as **Unverified** r
 1. **Active copy and provenance.** Report the loaded `skills/setup/SKILL.md` path, resolved package root, declared package version if readable from the package manifest, and whether native client evidence links the active provider and scope to that loaded path. Distinguish an active installation from an inactive cache copy.
 2. **Host independent-role capabilities.** Report whether the current client supports spawning a fresh, isolated, strictly read-only `Reviewer` session and an independent `Verifier`, along with concrete host limits (such as hooks or connectors that could bypass read-only mode if unconstrained).
 3. **Project verification environment.** Report the confirmed project root, available local verification commands and tools (test runner, typechecker, linter, and `gh` CLI availability without altering authentication), and existing project verification skills or user-owned formal verification assets (confirming they are preserved untouched).
-4. **Legacy v1 remnant detection (read-only).** Inspect only the confirmed project and directly relevant legacy paths without writing anything:
+4. **Old configuration detection (read-only).** Inspect only the confirmed project and directly relevant old paths without writing anything:
    - Project-local: `<project>/.codex/agents/mirage-*.toml`, `<project>/.claude/rules/mirage-models.md`, `<project>/.agents/rules/mirage-models.md`.
    - Global: `~/.cursor/rules/mirage-models.mdc`, `~/.claude/rules/mirage-models.md` (and `$CLAUDE_CONFIG_DIR/rules/mirage-models.md` when `CLAUDE_CONFIG_DIR` is set), `~/.gemini/config/rules/mirage-models.md`.
-   - Note legacy installation path remnants (such as `harness/mirage/antigravity` instead of `mirage`) and any duplicate or homonymous `mirage` providers if visible.
+   - Note outdated installation paths and any duplicate or homonymous `mirage` providers if visible.
 
 ## Explicit exclusions
 
@@ -36,7 +36,7 @@ Report strictly observed facts and mark unavailable evidence as **Unverified** r
 
 ## On-request maintenance, cleanup, and provider migration
 
-Execute cleanup of identified v1 remnants or plugin provider maintenance only when the user explicitly requests it.
+Execute cleanup of identified remnants or plugin provider maintenance only when the user explicitly requests it.
 
 1. **Provider ownership and homonym protection.** Before any installation, migration, cleanup, deactivation, or rollback write, verify that the owning repository of every `mirage` provider in the targeted scope is `Acrazie/mirage`. If another repository owns a homonymous `mirage` provider or ownership is uncertain, stop immediately with zero writes, even if that copy appears recoverable. Never disable, replace, or clean up a third-party homonym, and never globally purge caches.
 2. **Duplicate-provider suspension and switchover safety.** Identify the active provider and its scope and preserve relevant settings. If duplicate `mirage` providers exist initially, suspend switchover until authorized and verified resolution; never activate two competing providers simultaneously. Before any deactivation, verify that a previous working source can be recovered without relying on cache retention. Prefer native atomic replacement; otherwise confirm the old copy is inactive before activating the new one. For rollback, confirm the new provider is inactive first. At the first uncertain state or recovery failure, preserve all other settings and suspend writes without blind reactivation.

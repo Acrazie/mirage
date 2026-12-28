@@ -1,12 +1,12 @@
 # Repository instructions
 
-This file lists the repository contracts and pitfalls that matter before you edit code or documentation. For prerequisites and optional Git hooks, read [docs/08-contributing.md](docs/08-contributing.md).
+This file lists the repository contracts and pitfalls that matter before you edit code or documentation. For prerequisites and optional Git hooks, read [docs/07-contributing.md](docs/07-contributing.md).
 
 ## Source layout and manifests
 
 Edit only the repository source directories and root manifests:
 
-- `mirage/`: Single-source Mirage 2.0.0 plugin (24 functional files, 4 native manifests, `assets/logo.png`, `README.md`, `LICENSE`).
+- `mirage/`: Single-source Mirage plugin (24 functional files, 4 native manifests, `assets/logo.png`, `README.md`, `LICENSE`).
 - `.claude-plugin/`, `.cursor-plugin/`, and `.agents/plugins/`: Root marketplace manifests pointing directly to `mirage`.
 - `schemas/`: JSON schemas used to validate plugin and marketplace manifests.
 - `scripts/`: Validators, JUnit/event test runners, and test suites.

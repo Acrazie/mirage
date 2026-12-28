@@ -11,11 +11,11 @@ Mirage distinguishes two common multi-PR topologies:
 - **Dependent stack (`A–B`):** PR `B` targets PR `A`'s branch (`baseRefName = head(A)`). `B` cannot merge safely until `A` is merged and `B` is rebased onto the updated integration branch.
 - **Independent parallel PR (`C`):** PR `C` targets the integration branch directly and progresses independently of `A–B`.
 
-When an integration branch is used (for example `integration/mirage-2`), every Draft PR targets that branch and never pushes directly to `main`.
+When an integration branch is used (for example `integration/feature`), every Draft PR targets that branch and never pushes directly to `main`.
 
 ## Monitoring with `watch-pr.mjs`
 
-Mirage 2.0.0 bundles a zero-dependency ESM monitor (`scripts/watch-pr.mjs`) with three core modes:
+Mirage bundles a zero-dependency ESM monitor (`scripts/watch-pr.mjs`) with three core modes:
 
 | Mode | Command | Behavior |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ Mirage 2.0.0 bundles a zero-dependency ESM monitor (`scripts/watch-pr.mjs`) with
 ## Human Authority Over Ready and Merge
 
 - Mirage opens pull requests in **Draft** (`isDraft: true`) with `autoMergeRequest: null` and never enables GitHub auto-merge or merge queues.
-- If `assess-transition` detects an armed auto-merge or merge queue during Catch Up or migration, Mirage blocks the transition until the human explicitly neutralizes it.
+- If `assess-transition` detects an armed auto-merge or merge queue during Catch Up, Mirage blocks the transition until the human explicitly neutralizes it.
 - Only the human marks a Draft PR Ready for review and merges it.
 
 ---

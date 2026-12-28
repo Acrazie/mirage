@@ -15,9 +15,8 @@ const EXPECTED_DOCS_PAGES = [
   "04-multiple-prs.md",
   "05-how-mirage-works.md",
   "06-reference.md",
-  "07-migration.md",
-  "08-contributing.md",
-  "09-verification.md",
+  "07-contributing.md",
+  "08-verification.md",
   "README.md",
 ];
 
@@ -28,7 +27,6 @@ const EXPECTED_V2_DIAGRAMS = [
   "delivery.svg",
   "design.svg",
   "entry.svg",
-  "migration.svg",
   "overview.svg",
   "routing.svg",
   "verification.svg",
@@ -58,75 +56,13 @@ const HISTORICAL_HASHES = {
   "mirage/LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
 };
 
-const HISTORICAL_V1_SKILLS = [
-  "architect",
-  "arena",
-  "automate-me",
-  "benchmark-checklist",
-  "blast-radius",
-  "bro",
-  "correct",
-  "create-formal-verification-skill",
-  "create-verification-skill",
-  "figure-it-out",
-  "how",
-  "in-your-own-words",
-  "interrogate",
-  "ketchup",
-  "ketchup-video",
-  "maintain-formal-verification-skill",
-  "maintain-verification-skill",
-  "mirage-help",
-  "mirage-mode",
-  "no-comments",
-  "no-prose",
-  "principle-attack-the-premise",
-  "principle-boundary-discipline",
-  "principle-build-the-lever",
-  "principle-encode-lessons-in-structure",
-  "principle-exhaust-the-design-space",
-  "principle-experience-first",
-  "principle-explain-the-number",
-  "principle-fix-root-causes",
-  "principle-foundational-thinking",
-  "principle-guard-the-context-window",
-  "principle-laziness-protocol",
-  "principle-make-operations-idempotent",
-  "principle-migrate-callers-then-delete-legacy-apis",
-  "principle-minimize-reader-load",
-  "principle-model-the-domain",
-  "principle-never-block-on-the-human",
-  "principle-outcome-oriented-execution",
-  "principle-prove-it-works",
-  "principle-redesign-from-first-principles",
-  "principle-separate-before-serializing-shared-state",
-  "principle-sequence-verifiable-units",
-  "principle-subtract-before-you-add",
-  "principle-test-behavior-not-implementation",
-  "principle-type-system-discipline",
-  "recall",
-  "reflect",
-  "reframe",
-  "setup-mirage",
-  "sharpen",
-  "show-me-your-work",
-  "statechart",
-  "swarm",
-  "tdd",
-  "teach",
-  "technical-writing",
-  "typescript-best-practices",
-  "unslop",
-  "why",
-];
-
 const CHANGELOG_V100_BODY_SHA256 = "f4f99d97139c3f0d29278d1d414b2486fea6b9dfb33c19174199b13263c47981";
 
 function sha256(buf) {
   return crypto.createHash("sha256").update(buf).digest("hex");
 }
 
-test("AC-38.1: active docs have exact 10 pages, 10 v2 diagrams, 4 clients, and 0 link errors", () => {
+test("SD-01: active docs have exact 9 pages, 9 diagrams, 4 clients, and 0 link errors", () => {
   const docsDir = path.join(REPO_ROOT, "docs");
   const mdPages = fs
     .readdirSync(docsDir, { withFileTypes: true })
@@ -176,7 +112,7 @@ test("AC-38.1: active docs have exact 10 pages, 10 v2 diagrams, 4 clients, and 0
     );
   }
 
-  for (const file of ["README.md", "docs/01-install.md", "docs/06-reference.md", "docs/07-migration.md"]) {
+  for (const file of ["README.md", "docs/01-install.md", "docs/06-reference.md"]) {
     const text = fs.readFileSync(path.join(REPO_ROOT, file), "utf8");
     for (const client of ["Codex", "Claude Code", "Cursor", "Antigravity"]) {
       assert.ok(text.includes(client), `${file} must mention ${client}`);
@@ -245,43 +181,60 @@ test("AC-39.1a: historical specs, licenses, CHANGELOG v1.0.0, and cliff.toml inv
   }
 });
 
-test("AC-42.1: all 59 v1 skill directories are mapped exactly once (3+42+14) with zero aliases", () => {
-  const v1Skills = [...HISTORICAL_V1_SKILLS].sort();
-  assert.equal(v1Skills.length, 59);
-
-  const v2Skills = fs
+test("SD-02/SD-03/SD-04: active docs match plugin structure and omit version/v1 clutter", () => {
+  const skills = fs
     .readdirSync(path.join(REPO_ROOT, "mirage", "skills"), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
-  assert.deepEqual(v2Skills, ["help", "mode", "setup"]);
+  assert.deepEqual(skills, ["help", "mode", "setup"]);
+
+  const howItWorks = fs.readFileSync(path.join(REPO_ROOT, "docs/05-how-mirage-works.md"), "utf8");
+  const extractRowNames = (label) => {
+    const match = howItWorks.match(new RegExp(`\\|\\s*${label}\\s*\\|\\s*\\d+\\s*\\|\\s*([^|]+)\\|`));
+    assert.ok(match, `Missing architecture row: ${label}`);
+    return [...match[1].matchAll(/`([a-z0-9-]+)`/g)].map((m) => m[1]).sort();
+  };
+  const actualProcedures = fs
+    .readdirSync(path.join(REPO_ROOT, "mirage", "procedures"))
+    .filter((f) => f.endsWith(".md"))
+    .map((f) => f.slice(0, -3))
+    .sort();
+  const actualReferences = fs
+    .readdirSync(path.join(REPO_ROOT, "mirage", "references"))
+    .filter((f) => f.endsWith(".md"))
+    .map((f) => f.slice(0, -3))
+    .sort();
+  assert.deepEqual(extractRowNames("Internal procedures \\(`procedures/`\\)"), actualProcedures);
+  assert.deepEqual(extractRowNames("On-demand references \\(`references/`\\)"), actualReferences);
 
   const refDoc = fs.readFileSync(path.join(REPO_ROOT, "docs/06-reference.md"), "utf8");
-  const rowRe = /^\|\s*`([a-z0-9-]+)`\s*\|\s*(Kept|Merged|Retired)\s*\|/gm;
-  const seen = new Map();
-  for (const match of refDoc.matchAll(rowRe)) {
-    const [, skill, status] = match;
-    assert.equal(seen.has(skill), false, `Duplicate v1 skill in docs/06-reference.md: ${skill}`);
-    seen.set(skill, status);
-  }
+  assert.ok(refDoc.includes("| Antigravity | `/mirage:mode`, `/mirage:setup`, `/mirage:help` | `plugin.json` |"));
+  assert.equal(refDoc.includes(".antigravity-plugin/plugin.json"), false);
 
-  assert.deepEqual([...seen.keys()].sort(), v1Skills);
-
-  const counts = { Kept: 0, Merged: 0, Retired: 0 };
-  let mergedPrinciples = 0;
-  let mergedCommands = 0;
-  for (const [skill, status] of seen.entries()) {
-    counts[status] += 1;
-    if (status === "Merged") {
-      if (skill.startsWith("principle-")) mergedPrinciples += 1;
-      else mergedCommands += 1;
+  const forbiddenActivePatterns = [
+    /Mirage 2\.0\.0/i,
+    /Mirage 1\.x/i,
+    /v1-to-v2/i,
+    /Migrating from v1/i,
+    /harness\/mirage\/antigravity/i,
+    /legacy v1/i,
+  ];
+  const activeFiles = [
+    "README.md",
+    "AGENTS.md",
+    "CONTRIBUTING.md",
+    ...EXPECTED_DOCS_PAGES.map((name) => `docs/${name}`),
+    ...EXPECTED_V2_DIAGRAMS.map((name) => `docs/diagrams/v2/${name}`),
+    "mirage/README.md",
+    "mirage/skills/mode/SKILL.md",
+    "mirage/skills/setup/SKILL.md",
+    "mirage/skills/help/SKILL.md",
+  ];
+  for (const relPath of activeFiles) {
+    const text = fs.readFileSync(path.join(REPO_ROOT, relPath), "utf8");
+    for (const pattern of forbiddenActivePatterns) {
+      assert.doesNotMatch(text, pattern, `${relPath} matched forbidden pattern ${pattern}`);
     }
   }
-  assert.deepEqual(counts, { Kept: 3, Merged: 42, Retired: 14 });
-  assert.equal(mergedCommands, 18);
-  assert.equal(mergedPrinciples, 24);
-
-  const helpSkill = fs.readFileSync(path.join(REPO_ROOT, "mirage/skills/help/SKILL.md"), "utf8");
-  assert.ok(helpSkill.includes("42 skills: 18 commands + 24 principles"));
-  assert.ok(helpSkill.includes("14 v1 skill directories"));
 });

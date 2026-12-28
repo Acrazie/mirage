@@ -1,16 +1,16 @@
 # How Mirage Works
 
-Mirage 2.0.0 replaces the v1 multi-tree generator and 59-skill catalog with a compact single-source plugin of **24 functional files**, **4 native client manifests**, a logo asset, and **2 zero-dependency ESM tools**.
+Mirage is a single-source plugin of **24 functional files**, **4 native client manifests**, a logo asset, and **2 zero-dependency ESM tools**.
 
-![Three public entries: mode, setup, and help, with zero legacy aliases.](diagrams/v2/entry.svg)
+![Three public entries: mode, setup, and help.](diagrams/v2/entry.svg)
 
 ## Architecture at a Glance
 
 | Layer | Count | Components |
 | --- | --- | --- |
 | Public entries (`skills/`) | 3 | `mode`, `setup`, `help` |
-| Internal procedures (`procedures/`) | 8 | `investigation`, `design`, `development`, `debugging`, `verification`, `delivery`, `catch-up`, `setup` |
-| On-demand references (`references/`) | 9 | `engineering`, `typescript`, `testing`, `writing`, `review`, `verification`, `git`, `migration`, `host-limits` |
+| Internal procedures (`procedures/`) | 8 | `investigation`, `design`, `planning`, `development`, `debugging`, `verification`, `delivery`, `catch-up` |
+| On-demand references (`references/`) | 9 | `architecture`, `diagnostics`, `engineering`, `performance`, `project-verification`, `prototyping`, `pull-request-template`, `visual-verification`, `writing` |
 | Independent roles (`roles/`) | 2 | `reviewer`, `verifier` |
 | Local ESM tools (`scripts/`) | 2 | `spec-integrity.mjs`, `watch-pr.mjs` |
 
@@ -28,7 +28,7 @@ Every product change is bound to an approved [specification](03-workflows.md#des
 ## Strict Read-Only and Consent Boundaries
 
 - `help` and read-only `mode` questions never write files.
-- `setup` diagnoses legacy v1 remnants in read-only mode first and removes only explicitly approved, root-confined legacy files.
+- `setup` inspects the active installation and host capabilities in read-only mode by default, and modifies or removes old configuration files only after explicit approval.
 - Principles are applied internally without unprompted citation, and no workers, subagent swarms, or autonomous background loops are spawned.
 
 ---

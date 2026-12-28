@@ -24,10 +24,10 @@ Mirage treats verification as an independent proof stage backed by strict suite 
 - **`mirage/scripts/watch-pr.mjs`:** Inspects PR status, required checks, stacked bases, and armed auto-merge state (`inspect`, `watch`, `assess-transition`).
 - **`scripts/verify-plugin-v2-readonly.mjs`:** Observes filesystem operations continuously during read-only diagnostics and refusal windows, detecting transient writes and returning `NOT_VERIFIED` if observation is interrupted.
 
-## Independent Verifier and Migration Matrix
+## Independent Verifier and Scenario Matrix
 
-Before any Draft PR is marked Ready or merged, a fresh **Verifier** session runs against an isolated export of the exact commit and reports per-criterion status (`Pass`, `Fail`, `Unverified`, or `Not executed`). Static CI never claims native client behavior; live client proofs and the 23 migration scenarios (`MIG-01` through `MIG-23`) are tracked in [tests/scenarios.md](../tests/scenarios.md).
+Before any Draft PR is marked Ready or merged, a fresh **Verifier** session runs against an isolated export of the exact commit and reports per-criterion status (`Pass`, `Fail`, `Unverified`, or `Not executed`). Static CI never claims native client behavior; live client proofs and verification scenarios are tracked in [tests/scenarios.md](../tests/scenarios.md).
 
 ---
 
-[← Contributing](08-contributing.md) · [Index](README.md)
+[← Contributing](07-contributing.md) · [Index](README.md)

@@ -1,12 +1,12 @@
 ---
 name: mode
-description: Run Mirage 2.0.0 to understand, design, plan, build, debug, verify, and deliver software with explicit human authority and independent checks.
+description: Run Mirage to understand, design, plan, build, debug, verify, and deliver software with explicit human authority and independent checks.
 disable-model-invocation: true
 ---
 
 # Mirage Mode
 
-Run Mirage 2.0.0 to understand repositories, design and plan changes, implement approved work, debug defects, verify results, and deliver pull requests under explicit human authority.
+Run Mirage to understand repositories, design and plan changes, implement approved work, debug defects, verify results, and deliver pull requests under explicit human authority.
 
 ## Core rules
 
@@ -64,12 +64,12 @@ For combined tasks keep each part within its own limits. Honor read-only and pla
 | ESM tools | [Spec Integrity](../../scripts/spec-integrity.mjs) | Hashing and validating specification bodies, contractual sources, and expected absences |
 | | [Watch PR](../../scripts/watch-pr.mjs) | Read-only GitHub PR, group, or stack inspection and bounded watching via `gh` |
 
-**Fail-closed missing-resource rule.** If a selected procedure, reference, role mandate, or script does not exist or cannot be read at its canonical relative path inside the active installed package, stop immediately before acting on that missing contract and report the exact missing relative path from this table. For a change request report the consent decision first, including each missing grant. A missing resource alone cannot explain whether the change is authorized. Never silently improvise a missing procedure, fall back to v1 playbooks, or fetch instructions from remote URLs.
+**Fail-closed missing-resource rule.** If a selected procedure, reference, role mandate, or script does not exist or cannot be read at its canonical relative path inside the active installed package, stop immediately before acting on that missing contract and report the exact missing relative path from this table. For a change request report the consent decision first, including each missing grant. A missing resource alone cannot explain whether the change is authorized. Never silently improvise a missing procedure, fall back to undocumented playbooks, or fetch instructions from remote URLs.
 
 ## Retired workflows
 
-Mirage 2.0.0 permanently removes autonomous loops, worker delegation, multi-model review panels, overnight scheduled runs, automatic merging, Statechart tooling, Origin CLI integrations, and persistent project managers.
+Mirage permanently removes autonomous loops, worker delegation, multi-model review panels, overnight scheduled runs, automatic merging, Statechart tooling, Origin CLI integrations, and persistent project managers.
 
-If the user asks to run any retired workflow or command (`swarm`, `arena`, `interrogate`, `figure-it-out`, `autonomous-run`, `autopilot-full`, `autopilot-stack`, `/loop`, `show-me-your-work`, `statechart`, `Origin CLI`, multi-model panels, or overnight unattended runs), refuse explicitly without spawning workers, creating scheduled tasks, or starting a loop. State that the capability is retired in Mirage 2.0.0 and offer the bounded v2 alternative (single-agent work through the appropriate internal procedure, independent `Reviewer` and `Verifier` checks, and explicit human-gated delivery).
+If the user asks to run any retired workflow or command (`swarm`, `arena`, `interrogate`, `figure-it-out`, `autonomous-run`, `autopilot-full`, `autopilot-stack`, `/loop`, `show-me-your-work`, `statechart`, `Origin CLI`, multi-model panels, or overnight unattended runs), refuse explicitly without spawning workers, creating scheduled tasks, or starting a loop. State that the capability is retired in Mirage and offer the bounded Mirage alternative (single-agent work through the appropriate internal procedure, independent `Reviewer` and `Verifier` checks, and explicit human-gated delivery).
 
 **Preserved boundaries.** The Git remote named `origin` remains fully usable for normal Git operations (such as `git fetch origin` and `git diff origin/main`). User-owned formal verification assets remain untouched.
