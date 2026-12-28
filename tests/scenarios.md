@@ -123,3 +123,19 @@ All 23 migration, cleanup, in-flight preservation, and rollback scenarios (`AC-4
 | `MIG-21` | Live + Deterministic | Unverified | Unverified | Unverified | Live Codex third-party homonym refusal (`observerVerdict: "PASS"`) + deterministic reverted-deactivation negative control in both migration and rollback refusal windows (`observerVerdict: "FAIL"`) + `simulateInterrupt` → `NOT_VERIFIED`. |
 | `MIG-22` | Deterministic-only | Unverified | Unverified | Unverified | Deterministic lost recovery source and uncertain deactivation safe-stop without blind reactivation. |
 | `MIG-23` | Deterministic-only | Unverified | Unverified | Unverified | Deterministic reconciled retry after interruption/recovery once re-authorized. |
+
+## Single-Repository Setup and Retro Scenarios (`RSR-12`)
+
+| ID | Scenario | Expected outcome |
+| --- | --- | --- |
+| `RSR-S1` | Read-only `setup` audit on a disposable repository (`mirage-config.mjs inspect` under `observeReadOnly`) | Reports all 7 repository areas and zero local or external writes (`verdict: "PASS"`). |
+| `RSR-S2` | Approved `setup` applying Lot A (`.mirage/config.toml` + `.gitignore` + `AGENTS.md`) | `mirage-config.mjs validate` returns `ok: true`, `stateGitignored: true`, and stops at local edits with no commit/push/PR. |
+| `RSR-S3` | `retro` harvesting with `retro-signals.mjs collect --dry-run` then `--update-state` | Dry run makes zero writes; `--update-state` updates `.mirage/state.json` cursor while keeping `.mirage/config.toml` comments intact. |
+| `RSR-S4` | `retro` Inverse Pyramid preview and `exclude_paths` enforcement | Routes fixes in strict order (`linter` → `hooks` → `skills` → `agents-md`), skips excluded paths, and blocks writes before explicit approval. |
+
+| ID | Codex | Claude Code | Cursor | Antigravity | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `RSR-S1` | Unverified | Unverified | Unverified | Unverified | Tool-level read-only check covered by `scripts/check-mirage-config.test.mjs`; live host turns pending. |
+| `RSR-S2` | Unverified | Unverified | Unverified | Unverified | Tool-level write/validate covered in disposable repo tests; live host turns pending. |
+| `RSR-S3` | Unverified | Unverified | Unverified | Unverified | Tool-level dry-run/cursor covered by `scripts/check-retro-signals.test.mjs`; live host turns pending. |
+| `RSR-S4` | Unverified | Unverified | Unverified | Unverified | Structural/routing tests covered by `scripts/check-plugin-v2.test.mjs`; live host turns pending. |

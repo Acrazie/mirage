@@ -187,7 +187,7 @@ test("SD-02/SD-03/SD-04: active docs match plugin structure and omit version/v1 
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
-  assert.deepEqual(skills, ["help", "mode", "setup"]);
+  assert.deepEqual(skills, ["help", "mode", "retro", "setup"]);
 
   const howItWorks = fs.readFileSync(path.join(REPO_ROOT, "docs/05-how-mirage-works.md"), "utf8");
   const extractRowNames = (label) => {
@@ -209,7 +209,7 @@ test("SD-02/SD-03/SD-04: active docs match plugin structure and omit version/v1 
   assert.deepEqual(extractRowNames("On-demand references \\(`references/`\\)"), actualReferences);
 
   const refDoc = fs.readFileSync(path.join(REPO_ROOT, "docs/06-reference.md"), "utf8");
-  assert.ok(refDoc.includes("| Antigravity | `/mirage:mode`, `/mirage:setup`, `/mirage:help` | `plugin.json` |"));
+  assert.ok(refDoc.includes("| Antigravity | `/mirage:mode`, `/mirage:setup`, `/mirage:retro`, `/mirage:help` | `plugin.json` |"));
   assert.equal(refDoc.includes(".antigravity-plugin/plugin.json"), false);
 
   const forbiddenActivePatterns = [
@@ -232,6 +232,7 @@ test("SD-02/SD-03/SD-04: active docs match plugin structure and omit version/v1 
     "mirage/README.md",
     "mirage/skills/mode/SKILL.md",
     "mirage/skills/setup/SKILL.md",
+    "mirage/skills/retro/SKILL.md",
     "mirage/skills/help/SKILL.md",
   ];
   for (const relPath of activeFiles) {

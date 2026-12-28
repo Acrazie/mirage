@@ -24,7 +24,7 @@ The **Prior decisions** section links every relevant specification, including co
 
 ![Design inspects the base, authors the spec, runs independent read-only review, and waits for human go.](diagrams/v2/design.svg)
 
-- **Clarifying questions:** Asked only when repository evidence cannot resolve a material product, spec, or architecture ambiguity.
+- **Clarifying questions:** Asked only when repository evidence cannot resolve a material product, spec, or architecture ambiguity, using a two-block layout (analysis above a horizontal rule, compact numbered decision list below).
 - **Cryptographic binding:** `spec-integrity.mjs` hashes the specification body and input manifest so post-approval drift is detected immediately.
 - **Independent review:** The `Reviewer` inspects a frozen read-only snapshot in a fresh context with zero parent history.
 

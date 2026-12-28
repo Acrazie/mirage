@@ -135,6 +135,23 @@ function configCases(project) {
   ];
 }
 
+function retroCases(project) {
+  const mirageDir = join(project, ".mirage");
+  const transcripts = join(project, "transcripts");
+  mkdirSync(mirageDir, { recursive: true });
+  mkdirSync(transcripts, { recursive: true });
+  writeFileSync(join(mirageDir, "config.toml"), "version = 1\n[retro]\nexclude_paths = [\"docs/legacy.md\"]\n");
+  writeFileSync(join(transcripts, "01.jsonl"), JSON.stringify({ is_error: true, text: "verify check failed", timestamp: "2026-12-28T00:00:00Z" }) + "\n");
+  return [
+    { id: "dry-run-collect", argv: ["collect", "--root", project, "--transcript-dir", transcripts, "--now", "2026-12-28T00:00:00Z", "--update-state", "--dry-run"], exit: 0,
+      expected: { ok: true, command: "collect", dryRun: true, stateUpdated: false, signalCount: 1, actionableCount: 1 } },
+    { id: "update-state-cursor", argv: ["collect", "--root", project, "--transcript-dir", transcripts, "--now", "2026-12-28T00:00:00Z", "--update-state"], exit: 0,
+      expected: { ok: true, command: "collect", dryRun: false, stateUpdated: true, statePath: ".mirage/state.json", signalCount: 1 } },
+    { id: "invalid-arguments", argv: ["collect", "--unknown"], exit: 2,
+      expected: { ok: false, command: "collect" }, error: /Unknown flag/u },
+  ];
+}
+
 export function assertCliResult(result, scenario, report, requests) {
   requireProof(!result.signal && !result.error && result.status === scenario.exit, `Expected CLI exit ${scenario.exit}, got ${result.signal ?? result.status}`);
   requireProof(!result.stderr, `Unexpected CLI stderr: ${result.stderr}`);
@@ -213,7 +230,9 @@ export function runToolSuite(root, source, suppliedRuntime, dir, engine, expecte
     ? watchCases(dir)
     : tool === "mirage-config.mjs"
       ? { cases: configCases(project), bin: home }
-      : { cases: specCases(project), bin: home };
+      : tool === "retro-signals.mjs"
+        ? { cases: retroCases(project), bin: home }
+        : { cases: specCases(project), bin: home };
   requireProof(Array.isArray(expectedCases) && new Set(expectedCases).size === expectedCases.length &&
     JSON.stringify(cases.map(item => item.id)) === JSON.stringify(expectedCases), "Incomplete CLI case inventory");
   const env = { HOME: home, PATH: bin, BUN_CONFIG_NO_ENV_FILE: "1" };

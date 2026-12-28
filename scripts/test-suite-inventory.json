@@ -10,6 +10,7 @@
       "scripts/check-mirage-config.test.mjs",
       "scripts/check-plugin-v2.test.mjs",
       "scripts/check-procedures-v2.test.mjs",
+      "scripts/check-retro-signals.test.mjs",
       "scripts/check-roles-v2.test.mjs",
       "scripts/check-spec-integrity-v2.test.mjs",
       "scripts/check-suites.test.mjs",
@@ -22,7 +23,8 @@
     "tools": [
       "mirage/scripts/spec-integrity.mjs",
       "mirage/scripts/watch-pr.mjs",
-      "mirage/scripts/mirage-config.mjs"
+      "mirage/scripts/mirage-config.mjs",
+      "mirage/scripts/retro-signals.mjs"
     ]
   },
   "platforms": {
@@ -64,6 +66,11 @@
       "valid-config",
       "invalid-config",
       "confined-state-update"
+    ],
+    "mirage/scripts/retro-signals.mjs": [
+      "dry-run-collect",
+      "update-state-cursor",
+      "invalid-arguments"
     ]
   }
 }
