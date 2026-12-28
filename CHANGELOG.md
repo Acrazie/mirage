@@ -6,6 +6,23 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-29
+
+### 🚀 Features
+- **setup & retro**: Add single-repository `setup` workflow, strict `.mirage/config.toml` + `.mirage/state.json` tooling (`mirage-config.mjs`), public `retro` skill with Inverse Pyramid hardening (`retro-signals.mjs`), and two-block decision-interview format ([#59](https://github.com/Acrazie/mirage/pull/59))
+- **mode**: Default new versioned specifications to plain English and enforce read-only prior-decision discovery and reporting ([#55](https://github.com/Acrazie/mirage/pull/55))
+- **ci**: Harden PR labels, title checks, and pre-PR tooling ([#54](https://github.com/Acrazie/mirage/pull/54))
+
+### 🐛 Bug Fixes
+- **mode**: Withhold advice when prior decisions are inaccessible ([#55](https://github.com/Acrazie/mirage/pull/55))
+
+### 📚 Documentation
+- **docs**: Simplify documentation to 9 version-neutral pages and remove v1 references ([#56](https://github.com/Acrazie/mirage/pull/56))
+- **docs**: Allow pushing feature branches and opening Draft PRs automatically while keeping Ready-for-review and merge human-gated ([#57](https://github.com/Acrazie/mirage/pull/57))
+
+### 🗑️ Removed
+- **setup**: Remove legacy configuration file detection from `setup` and plugin maintenance ([#58](https://github.com/Acrazie/mirage/pull/58))
+
 ## [2.1.0] - 2026-12-27
 
 ### 🚀 Features
@@ -68,7 +85,8 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 ### ❤️ New Contributors
 - @Acrazie made their first contribution in [#19](https://github.com/Acrazie/mirage/pull/19)
 
-[unreleased]: https://github.com/Acrazie/mirage/compare/v2.1.0...HEAD
+[unreleased]: https://github.com/Acrazie/mirage/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/Acrazie/mirage/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Acrazie/mirage/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Acrazie/mirage/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/Acrazie/mirage/releases/tag/v1.0.0
