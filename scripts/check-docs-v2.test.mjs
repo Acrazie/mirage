@@ -243,6 +243,26 @@ test("SD-02/SD-03/SD-04: active docs match plugin structure and omit version/v1 
     "mirage/skills/retro/SKILL.md",
     "mirage/skills/help/SKILL.md",
   ];
+  const installDoc = fs.readFileSync(path.join(REPO_ROOT, "docs/01-install.md"), "utf8");
+  for (const snippet of [
+    "codex plugin marketplace upgrade mirage",
+    "codex plugin add mirage@mirage",
+    "Auto-update",
+    "claude plugin marketplace update mirage",
+    "claude plugin update mirage@mirage",
+    "agy plugin install https://github.com/Acrazie/mirage/tree/main/mirage",
+    "bun run update:clients",
+    "pinned to the initial commit",
+    "Team Marketplace auto-refresh",
+  ]) {
+    assert.ok(installDoc.includes(snippet), `docs/01-install.md missing expected text: ${snippet}`);
+  }
+  assert.equal(
+    installDoc.includes("Antigravity Plugins Manager"),
+    false,
+    "docs/01-install.md must not retain inaccurate Antigravity Plugins Manager text",
+  );
+
   for (const relPath of activeFiles) {
     const text = fs.readFileSync(path.join(REPO_ROOT, relPath), "utf8");
     for (const pattern of forbiddenActivePatterns) {
