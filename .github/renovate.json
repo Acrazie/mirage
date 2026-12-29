@@ -125,7 +125,8 @@
       "groupName": "ci-tools",
       "matchPackageNames": [
         "koalaman/shellcheck-alpine",
-        "rhysd/actionlint"
+        "rhysd/actionlint",
+        "orhun/git-cliff"
       ],
       "automerge": false
     }
@@ -177,6 +178,18 @@
       "datasourceTemplate": "docker",
       "depNameTemplate": "oven/bun",
       "extractVersionTemplate": "^(?<version>\\d+\\.\\d+\\.\\d+)-slim$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/release\\.yml$/"
+      ],
+      "matchStrings": [
+        "GIT_CLIFF_VERSION=\"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "orhun/git-cliff",
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
     }
   ]
 }

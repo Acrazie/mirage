@@ -70,7 +70,7 @@ test("AC-27.1: single-source mirage/ cutover complete with zero v1 generator, ha
   assert.deepEqual(skills, ["help", "mode", "retro", "setup", "shape"]);
 
   const baseManifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "mirage/plugin.json"), "utf8")) as { version: string };
-  assert.equal(baseManifest.version, "3.0.0", "mirage/plugin.json must be version 3.0.0");
+  assert.match(baseManifest.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/, "mirage/plugin.json must be valid SemVer 2.0.0");
 
   for (const manifestPath of [
     "mirage/plugin.json",

@@ -15,7 +15,8 @@
       "scripts/check-spec-integrity-v2.test.ts",
       "scripts/check-update-mirage.test.ts",
       "scripts/check-watch-pr-v2.test.ts",
-      "scripts/dx-checks.test.ts"
+      "scripts/dx-checks.test.ts",
+      "scripts/release.test.ts"
     ],
     "tools": [
       "mirage/scripts/spec-integrity.mts",
