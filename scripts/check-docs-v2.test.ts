@@ -71,6 +71,7 @@ const HISTORICAL_HASHES: Record<string, string> = {
   "docs/specs/2026/12/2026-12-28-simplify-documentation.md": "6cdf4d0911758e505b7d776379cbd1e3aa1ff9a906aebccfa01cd5b5bc0b3954",
   "docs/specs/2026/12/2026-12-28-specification-language-and-prior-decisions.md": "8cbc6ed955ed171255c36aaf4e6b046b11a88b171dd8c4082547d29242a3ea4b",
   "docs/specs/2026/12/2026-12-29-client-plugin-update.md": "050eb7640c1cd04add969b164ee2210bcf6c616a9c70891f0dae26a1cf0a1a24",
+  "docs/specs/2026/12/2026-12-29-mirage-repo-setup.md": "699bae8edb9e6c3da7fb30f868e246d127eab8a7caeb26753b0d105d6ca261e1",
   "LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
   "mirage/LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
 };
