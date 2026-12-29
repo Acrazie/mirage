@@ -14,9 +14,17 @@ Mirage installs directly from one plugin tree with native manifests for Codex, C
 
 Add the `Acrazie/mirage` marketplace and install `mirage@mirage`:
 
-```text
-/plugins add Acrazie/mirage
-/plugins install mirage@mirage
+```sh
+codex plugin marketplace add https://github.com/Acrazie/mirage.git
+codex plugin add mirage@mirage
+```
+
+You can also run `/plugins add Acrazie/mirage` and `/plugins install mirage@mirage` inside Codex.
+
+To update later (third-party Git marketplaces do not auto-update):
+
+```sh
+codex plugin marketplace upgrade mirage && codex plugin add mirage@mirage
 ```
 
 Open a new Codex session and verify with a read-only query:
@@ -34,6 +42,17 @@ Add the marketplace and install `mirage@mirage` inside Claude Code:
 /plugin install mirage@mirage
 ```
 
+To keep Mirage updated automatically (documented by Claude Code CLI `--help` and vendor docs):
+
+1. Open `/plugin` -> **Marketplaces** -> `mirage` and enable **Auto-update** once.
+2. Updates apply on the next session or after running `/reload-plugins`.
+
+To update manually from your shell (pass `--scope user`, `project`, or `local` if needed):
+
+```sh
+claude plugin marketplace update mirage && claude plugin update mirage@mirage
+```
+
 Start a new session and verify:
 
 ```text
@@ -44,6 +63,8 @@ Start a new session and verify:
 
 Open Cursor plugin search, enter `https://github.com/Acrazie/mirage`, and install **mirage** from the verified `Acrazie/mirage` repository. If the plugin does not appear, stop instead of selecting an unrelated result.
 
+Documented update behavior (unverified locally): personal direct GitHub URL installs may remain pinned to the initial commit and require re-importing or refreshing from the repository. Automatic updates require Cursor Team Marketplace auto-refresh or an official Cursor Marketplace listing.
+
 Start a new session and verify:
 
 ```text
@@ -52,7 +73,13 @@ Start a new session and verify:
 
 ## Antigravity
 
-Add `Acrazie/mirage` in Antigravity Plugins Manager and enable **mirage**.
+Install Mirage directly from GitHub with one command (tested locally in an isolated `HOME`):
+
+```sh
+agy plugin install https://github.com/Acrazie/mirage/tree/main/mirage
+```
+
+Re-running the same command replaces the existing installation cleanly without duplicates. Automatic updates apply only if Mirage is published to the official Antigravity Marketplace.
 
 Start a new session and verify:
 
@@ -62,7 +89,25 @@ Start a new session and verify:
 
 ## Update and troubleshooting
 
-- **Update:** Update the `mirage` plugin from `Acrazie/mirage` in your client, then start a fresh session to confirm the active plugin.
+### Update all installed CLIs at once
+
+From a local checkout of this repository, update all already-installed `mirage` CLI providers (`agy`, `codex`, `claude`) in one command:
+
+```sh
+bun run update:clients
+```
+
+You can also invoke `node scripts/update-mirage.mjs` directly. Supported flags:
+
+- `--dry-run`: inspect ownership, duplicates, and planned commands with zero changes.
+- `--client <antigravity|codex|claude>`: target one or more clients (repeatable or comma-separated).
+- `--ref <git-ref>`: pin the Git ref used for Antigravity (`tree/<ref>/mirage`, default `main`).
+- `--json`: emit a machine-readable JSON report.
+
+The helper updates only already-installed Mirage providers, refuses foreign homonyms and duplicates, never runs inside the plugin itself, and reminds you to start a fresh session afterward.
+
+### Troubleshooting
+
 - **Duplicate providers:** If two `mirage` entries appear, resolve the duplicate before continuing.
 - **Diagnostics and repository setup:** Run `$mirage:setup` (Codex) or `/mirage:setup` (Claude Code, Cursor, Antigravity) to inspect the active installation, host capabilities, and repository setup in read-only mode, and apply approved single-repository setup lots locally.
 - **Shaping complex designs:** Run `$mirage:shape` (Codex) or `/mirage:shape` (Claude Code, Cursor, Antigravity) for large or high-stakes designs requiring deep human alignment before implementation.
