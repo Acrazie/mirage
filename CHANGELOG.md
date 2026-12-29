@@ -6,6 +6,14 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-29
+
+### 🚀 Features
+- **shape**: Add public `shape` skill with two-stage hybrid interview, optional `docs/domain.md` domain glossary workflow, direct specification drafting, and single fresh-eyes `Reviewer` handoff ([#61](https://github.com/Acrazie/mirage/pull/61))
+
+### 📚 Documentation
+- **docs**: Align active documentation, index, and architecture diagrams with five public entries and 29 functional files ([#61](https://github.com/Acrazie/mirage/pull/61))
+
 ## [2.2.0] - 2026-12-29
 
 ### 🚀 Features
@@ -85,7 +93,8 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 ### ❤️ New Contributors
 - @Acrazie made their first contribution in [#19](https://github.com/Acrazie/mirage/pull/19)
 
-[unreleased]: https://github.com/Acrazie/mirage/compare/v2.2.0...HEAD
+[unreleased]: https://github.com/Acrazie/mirage/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/Acrazie/mirage/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Acrazie/mirage/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Acrazie/mirage/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Acrazie/mirage/compare/v1.0.0...v2.0.0
