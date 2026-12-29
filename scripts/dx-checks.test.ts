@@ -21,6 +21,8 @@ const REPO_ROOT = join(import.meta.dirname, "..");
 
 const VALID_WORKFLOW = readFileSync(join(REPO_ROOT, ".github/workflows/ci.yml"), "utf8");
 const VALID_LABELS_WORKFLOW = readFileSync(join(REPO_ROOT, ".github/workflows/labels.yml"), "utf8");
+const VALID_RELEASE_WORKFLOW = readFileSync(join(REPO_ROOT, ".github/workflows/release.yml"), "utf8");
+const VALID_RELEASE_SCRIPT = readFileSync(join(REPO_ROOT, "scripts/release.ts"), "utf8");
 const VALID_LABELER_CONFIG = readFileSync(join(REPO_ROOT, ".github/labeler.yml"), "utf8");
 const VALID_FLUIDISE_CONFIG = readFileSync(join(REPO_ROOT, "fluidise.toml"), "utf8");
 const VALID_RENOVATE_CONFIG = JSON.parse(readFileSync(join(REPO_ROOT, ".github/renovate.json"), "utf8"));
@@ -712,6 +714,7 @@ test("AC-37 (10B): validates linked-surface consistency against trusted expectat
       "scripts/check-ci-native.ts": `if (Bun.version === "${bunVer}") {}\n`,
       ".github/workflows/ci.yml": VALID_WORKFLOW.replaceAll("3d3c42e5aac5ba805825da76410c181273ba90b1", checkoutSha),
       ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW,
+      ".github/workflows/release.yml": VALID_RELEASE_WORKFLOW,
       ".github/actions/native-ci/action.yml": readFileSync(join(REPO_ROOT, ".github/actions/native-ci/action.yml"), "utf8").replace("v0.21.11", actionDaggerVer),
     });
     return dir;
@@ -722,6 +725,30 @@ test("AC-37 (10B): validates linked-surface consistency against trusted expectat
   assert.equal(validateLinkedConsistency(mkFixture({ bunVer: "1.5.1", sdkBunVer: "1.5.0" }), { ...DEFAULT_TRUSTED_EXPECTATIONS, bunVersion: "1.5.1" }).ok, false);
   assert.equal(validateLinkedConsistency(mkFixture({ daggerVer: "v0.21.12", actionDaggerVer: "v0.21.11" }), { ...DEFAULT_TRUSTED_EXPECTATIONS, daggerVersion: "v0.21.12" }).ok, false);
   assert.equal(validateLinkedConsistency(mkFixture({ checkoutSha: "0".repeat(40) }), DEFAULT_TRUSTED_EXPECTATIONS).ok, false);
+  const releaseDriftDir = mkFixture();
+  writeFiles(releaseDriftDir, {
+    ".github/workflows/release.yml": VALID_RELEASE_WORKFLOW.replace(
+      "3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "0".repeat(40),
+    ),
+  });
+  assert.equal(validateLinkedConsistency(releaseDriftDir, DEFAULT_TRUSTED_EXPECTATIONS).ok, false);
+  const appTokenDriftDir = mkFixture();
+  writeFiles(appTokenDriftDir, {
+    ".github/workflows/release.yml": VALID_RELEASE_WORKFLOW.replace(
+      "acaece7d8da19e4b5d04e168913c70a76932682e",
+      "0".repeat(40),
+    ),
+  });
+  assert.equal(validateLinkedConsistency(appTokenDriftDir, DEFAULT_TRUSTED_EXPECTATIONS).ok, false);
+  const cliffDriftDir = mkFixture();
+  writeFiles(cliffDriftDir, {
+    ".github/workflows/release.yml": VALID_RELEASE_WORKFLOW.replace(
+      "fa21e2fc70046fcfd0e43e5e4613873ab799aff3d9dc8559c00d31b270e417d0",
+      "0".repeat(64),
+    ),
+  });
+  assert.equal(validateLinkedConsistency(cliffDriftDir, DEFAULT_TRUSTED_EXPECTATIONS).ok, false);
   assert.equal(validateLinkedConsistency(mkFixture({ node24Ref: "node:22-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202" }), DEFAULT_TRUSTED_EXPECTATIONS).ok, false);
   assert.equal(validateLinkedConsistency(mkFixture({ extraImageLine: '  python: "python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0",' }), DEFAULT_TRUSTED_EXPECTATIONS).ok, false);
   assert.equal(validateLinkedConsistency(mkFixture({ extraImageLine: "  python: 'python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0'," }), DEFAULT_TRUSTED_EXPECTATIONS).ok, false);
@@ -729,5 +756,43 @@ test("AC-37 (10B): validates linked-surface consistency against trusted expectat
 
   if (statSync(join(REPO_ROOT, ".dagger"), { throwIfNoEntry: false })) {
     assert.deepEqual(validateLinkedConsistency(REPO_ROOT, DEFAULT_TRUSTED_EXPECTATIONS).problems, []);
+  }
+});
+
+test("AC-03: validates release.yml structure and rejects privilege escalation or pin regressions", (t) => {
+  const validDir = makeTempDir(t, "mirage-release-yaml-valid-");
+  writeFiles(validDir, {
+    "fluidise.toml": VALID_FLUIDISE_CONFIG,
+    ".github/workflows/ci.yml": VALID_WORKFLOW,
+    ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW,
+    ".github/workflows/release.yml": VALID_RELEASE_WORKFLOW,
+    ".github/labeler.yml": VALID_LABELER_CONFIG,
+    "scripts/release.ts": VALID_RELEASE_SCRIPT,
+  });
+  assert.deepEqual(checkGithubYaml(validDir).problems, []);
+
+  const invalidCases: Array<readonly [string, string, string, RegExp]> = [
+    ["top-level contents write", ".github/workflows/release.yml", VALID_RELEASE_WORKFLOW.replace("permissions: {}", "permissions:\n  contents: write"), /top-level permissions must be \{\}/],
+    ["cancel-in-progress true", ".github/workflows/release.yml", VALID_RELEASE_WORKFLOW.replace("cancel-in-progress: false", "cancel-in-progress: true"), /concurrency/],
+    ["missing head_repository guard", ".github/workflows/release.yml", VALID_RELEASE_WORKFLOW.replace("github.event.workflow_run.head_repository.full_name == github.repository", "true"), /same-repo successful pushes/],
+    ["missing release environment", ".github/workflows/release.yml", VALID_RELEASE_WORKFLOW.replace("    environment: release\n", ""), /environment: release/],
+    ["app token in plan", ".github/workflows/release.yml", VALID_RELEASE_WORKFLOW.replace("    steps:\n      - name: Enforce main branch on manual dispatch", "    steps:\n      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e\n      - name: Enforce main branch on manual dispatch"), /forbidden in jobs\.plan/],
+    ["persist-credentials true", ".github/workflows/release.yml", VALID_RELEASE_WORKFLOW.replace("persist-credentials: false", "persist-credentials: true"), /persist-credentials: false/],
+    ["missing sha256sum verification", ".github/workflows/release.yml", VALID_RELEASE_WORKFLOW.replace("sha256sum -c -", "true"), /sha256sum -c/],
+    ["missing expectedHeadOid", "scripts/release.ts", VALID_RELEASE_SCRIPT.replaceAll("expectedHeadOid", "headOid"), /expectedHeadOid/],
+  ];
+  for (const [label, targetPath, contents, pattern] of invalidCases) {
+    const dir = makeTempDir(t, "mirage-release-yaml-bad-");
+    writeFiles(dir, {
+      "fluidise.toml": VALID_FLUIDISE_CONFIG,
+      ".github/workflows/ci.yml": VALID_WORKFLOW,
+      ".github/workflows/labels.yml": VALID_LABELS_WORKFLOW,
+      ".github/workflows/release.yml": VALID_RELEASE_WORKFLOW,
+      ".github/labeler.yml": VALID_LABELER_CONFIG,
+      "scripts/release.ts": VALID_RELEASE_SCRIPT,
+      [targetPath]: contents,
+    });
+    const res = checkGithubYaml(dir);
+    assert.ok(res.problems.some((p) => pattern.test(p)), `${label}: ${JSON.stringify(res.problems)}`);
   }
 });

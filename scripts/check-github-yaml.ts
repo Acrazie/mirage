@@ -8,7 +8,10 @@ import { parseFluidiseConfig } from "./check-pr-ready.ts";
 const DEFAULT_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const REQUIRED_WORKFLOW = ".github/workflows/ci.yml";
 const LABELS_WORKFLOW = ".github/workflows/labels.yml";
+const RELEASE_WORKFLOW = ".github/workflows/release.yml";
 const LABELER_CONFIG = ".github/labeler.yml";
+const PINNED_CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1";
+const PINNED_APP_TOKEN = "actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e";
 const PINNED_LABELER = "actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13";
 const PINNED_GITHUB_SCRIPT = "actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3";
 
@@ -344,6 +347,125 @@ function validateLabelerConfig(relPath: string, doc: unknown, problems: string[]
   }
 }
 
+function validateReleaseWorkflow(
+  relPath: string,
+  doc: unknown,
+  raw: string,
+  rootDir: string,
+  problems: string[],
+): void {
+  if (!isPlainObject(doc)) {
+    problems.push(`${relPath}: workflow must be a YAML mapping`);
+    return;
+  }
+  if (doc.name !== "Release") {
+    problems.push(`${relPath}: workflow name must be "Release"`);
+  }
+  if (!isPlainObject(doc.permissions) || Object.keys(doc.permissions).length !== 0) {
+    problems.push(`${relPath}: top-level permissions must be {}`);
+  }
+  const concurrency = asRecord(doc.concurrency);
+  if (concurrency?.group !== "release" || concurrency?.["cancel-in-progress"] !== false) {
+    problems.push(`${relPath}: concurrency must be { group: release, cancel-in-progress: false }`);
+  }
+  const on = asRecord(doc.on);
+  const workflowRun = asRecord(on?.workflow_run);
+  const workflows = Array.isArray(workflowRun?.workflows) ? workflowRun.workflows : [];
+  const types = Array.isArray(workflowRun?.types) ? workflowRun.types : [];
+  if (!workflows.includes("CI") || !types.includes("completed") || !isPlainObject(on?.workflow_dispatch)) {
+    problems.push(`${relPath}: must trigger on workflow_run (CI completed) and workflow_dispatch`);
+  }
+
+  const jobs = asRecord(doc.jobs);
+  if (!jobs || Object.keys(jobs).sort().join() !== "plan,publish") {
+    problems.push(`${relPath}: expected exactly plan and publish jobs`);
+    return;
+  }
+
+  const planJob = asRecord(jobs.plan);
+  const publishJob = asRecord(jobs.publish);
+  for (const [jobName, job] of [
+    ["plan", planJob],
+    ["publish", publishJob],
+  ] as const) {
+    if (job?.["runs-on"] !== "ubuntu-24.04" || typeof job?.["timeout-minutes"] !== "number") {
+      problems.push(`${relPath}: jobs.${jobName} must run on ubuntu-24.04 with explicit timeout-minutes`);
+    }
+    const jobPermissions = asRecord(job?.permissions);
+    if (
+      jobPermissions?.contents !== "read" ||
+      jobPermissions?.["pull-requests"] !== "read" ||
+      Object.keys(jobPermissions ?? {}).length !== 2
+    ) {
+      problems.push(`${relPath}: jobs.${jobName} must grant only contents: read and pull-requests: read`);
+    }
+    const steps = Array.isArray(job?.steps) ? job.steps : [];
+    const checkout = steps.map(asRecord).find((step) => typeof step?.uses === "string" && step.uses.startsWith("actions/checkout@"));
+    const checkoutWith = asRecord(checkout?.with);
+    if (
+      checkout?.uses !== PINNED_CHECKOUT ||
+      checkoutWith?.["persist-credentials"] !== false ||
+      checkoutWith?.["fetch-depth"] !== 0
+    ) {
+      problems.push(
+        `${relPath}: jobs.${jobName} requires pinned actions/checkout with persist-credentials: false and fetch-depth: 0`,
+      );
+    }
+  }
+
+  if (
+    typeof planJob?.if !== "string" ||
+    !planJob.if.includes("github.event.workflow_run.head_repository.full_name == github.repository") ||
+    !planJob.if.includes("github.event.workflow_run.event == 'push'") ||
+    !planJob.if.includes("github.event.workflow_run.head_branch == 'main'") ||
+    !planJob.if.includes("github.event.workflow_run.conclusion == 'success'")
+  ) {
+    problems.push(`${relPath}: jobs.plan must restrict workflow_run to same-repo successful pushes to main`);
+  }
+  if (planJob?.environment !== undefined) {
+    problems.push(`${relPath}: jobs.plan must not attach an environment`);
+  }
+  const planSteps = Array.isArray(planJob?.steps) ? planJob.steps : [];
+  if (planSteps.map(asRecord).some((s) => typeof s?.uses === "string" && s.uses.startsWith("actions/create-github-app-token@"))) {
+    problems.push(`${relPath}: actions/create-github-app-token is forbidden in jobs.plan`);
+  }
+  if (!raw.includes('"$GIT_REF" != "refs/heads/main"')) {
+    problems.push(`${relPath}: jobs.plan must reject off-main workflow_dispatch`);
+  }
+
+  if (publishJob?.environment !== "release") {
+    problems.push(`${relPath}: jobs.publish must require environment: release`);
+  }
+  const publishNeeds = Array.isArray(publishJob?.needs) ? publishJob.needs : [];
+  if (publishNeeds.join() !== "plan") {
+    problems.push(`${relPath}: jobs.publish must need [plan]`);
+  }
+  if (
+    typeof publishJob?.if !== "string" ||
+    !publishJob.if.includes("needs.plan.outputs.action != 'none'") ||
+    !publishJob.if.includes("inputs.dry_run == true")
+  ) {
+    problems.push(`${relPath}: jobs.publish must skip when action == 'none' or dry_run == true`);
+  }
+  const publishSteps = Array.isArray(publishJob?.steps) ? publishJob.steps : [];
+  const appTokenStep = publishSteps
+    .map(asRecord)
+    .find((s) => typeof s?.uses === "string" && s.uses.startsWith("actions/create-github-app-token@"));
+  if (appTokenStep?.uses !== PINNED_APP_TOKEN) {
+    problems.push(`${relPath}: jobs.publish must use pinned actions/create-github-app-token`);
+  }
+  if (!raw.includes("sha256sum -c")) {
+    problems.push(`${relPath}: jobs.publish must verify git-cliff archive with sha256sum -c`);
+  }
+  const releaseScriptPath = join(rootDir, "scripts/release.ts");
+  if (existsSync(releaseScriptPath)) {
+    const releaseScript = readFileSync(releaseScriptPath, "utf8");
+    if (!releaseScript.includes("expectedHeadOid")) {
+      problems.push(`${relPath}: scripts/release.ts must pass expectedHeadOid to createCommitOnBranch`);
+    }
+  }
+}
+
 export function checkGithubYaml(rootDir = DEFAULT_ROOT): { filesChecked: number; problems: string[] } {
   const githubDir = join(rootDir, ".github");
   const files = collectYamlFiles(githubDir, rootDir);
@@ -371,6 +493,8 @@ export function checkGithubYaml(rootDir = DEFAULT_ROOT): { filesChecked: number;
       validateCiWorkflow(relPath, doc, problems);
     } else if (relPath === LABELS_WORKFLOW) {
       validateLabelsWorkflow(relPath, doc, rootDir, problems);
+    } else if (relPath === RELEASE_WORKFLOW) {
+      validateReleaseWorkflow(relPath, doc, raw, rootDir, problems);
     } else if (relPath === LABELER_CONFIG) {
       validateLabelerConfig(relPath, doc, problems);
     }
@@ -379,9 +503,11 @@ export function checkGithubYaml(rootDir = DEFAULT_ROOT): { filesChecked: number;
   if (!hasRequiredWorkflow) {
     problems.push(`missing required workflow ${REQUIRED_WORKFLOW}`);
   }
-  const forbiddenWorkflows = workflowFiles.filter((w) => w !== REQUIRED_WORKFLOW && w !== LABELS_WORKFLOW);
+  const forbiddenWorkflows = workflowFiles.filter(
+    (w) => w !== REQUIRED_WORKFLOW && w !== LABELS_WORKFLOW && w !== RELEASE_WORKFLOW,
+  );
   for (const wf of forbiddenWorkflows) {
-    problems.push(`${wf}: unexpected or retired workflow forbidden (only ci.yml and labels.yml are allowed)`);
+    problems.push(`${wf}: unexpected or retired workflow forbidden (only ci.yml, labels.yml, and release.yml are allowed)`);
   }
 
   return { filesChecked: files.length, problems };

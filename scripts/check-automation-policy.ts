@@ -37,6 +37,9 @@ export const LINKED_SURFACES = [
   { group: "github-actions", path: ".github/actions/native-ci/action.yml", key: "actions/upload-artifact", role: "action-sha" },
   { group: "github-actions", path: ".github/workflows/labels.yml", key: "actions/labeler", role: "action-sha" },
   { group: "github-actions", path: ".github/workflows/labels.yml", key: "actions/github-script", role: "action-sha" },
+  { group: "github-actions", path: ".github/workflows/release.yml", key: "actions/checkout", role: "action-sha" },
+  { group: "github-actions", path: ".github/workflows/release.yml", key: "actions/create-github-app-token", role: "action-sha" },
+  { group: "ci-tools", path: ".github/workflows/release.yml", key: "GIT_CLIFF_VERSION+GIT_CLIFF_SHA256", role: "git-cliff-release" },
   { group: "ci-tools", path: ".dagger/src/images.ts", key: "images.shellcheck", role: "shellcheck-image" },
   { group: "ci-tools", path: ".dagger/src/images.ts", key: "images.actionlint", role: "actionlint-image" },
 ];
@@ -49,6 +52,7 @@ export interface TrustedExpectations {
   daggerVersion: string;
   daggerTypeScript: string;
   actions: Record<string, { sha: string; release: string }>;
+  gitCliff: { version: string; sha256: string };
   requiredArchitectures: string[];
 }
 
@@ -65,6 +69,11 @@ export const DEFAULT_TRUSTED_EXPECTATIONS: TrustedExpectations = {
     "actions/upload-artifact": { sha: "cf430e030ddbb5b0abf93d22962f4752f3646cd9", release: "v7.0.0" },
     "actions/labeler": { sha: "bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13", release: "v7.0.0" },
     "actions/github-script": { sha: "3a2844b7e9c422d3c10d287c895573f7108da1b3", release: "v9.0.0" },
+    "actions/create-github-app-token": { sha: "acaece7d8da19e4b5d04e168913c70a76932682e", release: "v3.5.0" },
+  },
+  gitCliff: {
+    version: "2.14.2",
+    sha256: "fa21e2fc70046fcfd0e43e5e4613873ab799aff3d9dc8559c00d31b270e417d0",
   },
   requiredArchitectures: ["amd64", "arm64"],
 };
@@ -324,33 +333,49 @@ export function extractLinkedSurfaces(rootDir: string = DEFAULT_ROOT) {
   const actionYml = parseYaml(readFileSync(join(rootDir, ".github/actions/native-ci/action.yml"), "utf8")) as Record<string, unknown>;
   const ciYml = parseYaml(readFileSync(join(rootDir, ".github/workflows/ci.yml"), "utf8")) as Record<string, unknown>;
   const labelsYml = parseYaml(readFileSync(join(rootDir, ".github/workflows/labels.yml"), "utf8")) as Record<string, unknown>;
+  const releaseRaw = readFileSync(join(rootDir, ".github/workflows/release.yml"), "utf8");
+  const releaseYml = parseYaml(releaseRaw) as Record<string, unknown>;
 
   const images = parseImagesFile(imagesRaw);
 
   const actions: Record<string, string> = {};
-  const recordAction = (uses: unknown): void => {
+  const actionOccurrences: Array<{ file: string; name: string; sha: string }> = [];
+  const recordAction = (file: string, uses: unknown): void => {
     const match = typeof uses === "string" ? uses.match(/^([^@]+)@([a-f0-9]{40})$/u) : null;
-    if (match?.[1] !== undefined && match[2] !== undefined) actions[match[1]] = match[2];
+    if (match?.[1] !== undefined && match[2] !== undefined) {
+      actions[match[1]] = match[2];
+      actionOccurrences.push({ file, name: match[1], sha: match[2] });
+    }
   };
   const ciJobs = isRecord(ciYml.jobs) ? ciYml.jobs : {};
   for (const lane of ["amd64", "arm64"]) {
     const job = isRecord(ciJobs[lane]) ? ciJobs[lane] : {};
     const steps = Array.isArray(job.steps) ? job.steps : [];
     const first = isRecord(steps[0]) ? steps[0] : {};
-    recordAction(first.uses);
+    recordAction(".github/workflows/ci.yml", first.uses);
   }
   const actionRuns = isRecord(actionYml.runs) ? actionYml.runs : {};
   const actionSteps = Array.isArray(actionRuns.steps) ? actionRuns.steps : [];
   for (const step of actionSteps) {
-    if (isRecord(step)) recordAction(step.uses);
+    if (isRecord(step)) recordAction(".github/actions/native-ci/action.yml", step.uses);
   }
   const labelJobs = isRecord(labelsYml.jobs) ? labelsYml.jobs : {};
   for (const job of Object.values(labelJobs)) {
     const steps = isRecord(job) && Array.isArray(job.steps) ? job.steps : [];
     for (const step of steps) {
-      if (isRecord(step)) recordAction(step.uses);
+      if (isRecord(step)) recordAction(".github/workflows/labels.yml", step.uses);
     }
   }
+  const releaseJobs = isRecord(releaseYml.jobs) ? releaseYml.jobs : {};
+  for (const job of Object.values(releaseJobs)) {
+    const steps = isRecord(job) && Array.isArray(job.steps) ? job.steps : [];
+    for (const step of steps) {
+      if (isRecord(step)) recordAction(".github/workflows/release.yml", step.uses);
+    }
+  }
+
+  const gitCliffVersion = releaseRaw.match(/GIT_CLIFF_VERSION="(\d+\.\d+\.\d+)"/u)?.[1] ?? null;
+  const gitCliffSha256 = releaseRaw.match(/GIT_CLIFF_SHA256="([a-f0-9]{64})"/u)?.[1] ?? null;
 
   const pkgEngines = isRecord(pkg.engines) ? pkg.engines : {};
   const pkgDevDeps = isRecord(pkg.devDependencies) ? pkg.devDependencies : {};
@@ -376,6 +401,8 @@ export function extractLinkedSurfaces(rootDir: string = DEFAULT_ROOT) {
     localNodeMajor: nodeVersion,
     images,
     actions,
+    actionOccurrences,
+    gitCliff: { version: gitCliffVersion, sha256: gitCliffSha256 },
     formalTools: { tlcVersion, leanVersion },
   };
 }
@@ -434,9 +461,23 @@ export function validateLinkedConsistency(
   }
 
   for (const [actionName, expected] of Object.entries(trusted.actions)) {
-    if (extracted.actions[actionName] !== expected.sha) {
-      problems.push(`Action ${actionName} SHA (${extracted.actions[actionName]}) != trusted ${expected.sha} (${expected.release})`);
+    const occurrences = extracted.actionOccurrences.filter((occ) => occ.name === actionName);
+    if (occurrences.length === 0) {
+      problems.push(`Action ${actionName} missing (expected ${expected.sha} ${expected.release})`);
+      continue;
     }
+    for (const occ of occurrences) {
+      if (occ.sha !== expected.sha) {
+        problems.push(`Action ${actionName} SHA in ${occ.file} (${occ.sha}) != trusted ${expected.sha} (${expected.release})`);
+      }
+    }
+  }
+
+  if (extracted.gitCliff.version !== trusted.gitCliff.version) {
+    problems.push(`git-cliff version (${extracted.gitCliff.version}) != trusted ${trusted.gitCliff.version}`);
+  }
+  if (extracted.gitCliff.sha256 !== trusted.gitCliff.sha256) {
+    problems.push(`git-cliff SHA-256 (${extracted.gitCliff.sha256}) != trusted ${trusted.gitCliff.sha256}`);
   }
 
   for (const [name, ref] of Object.entries(extracted.images)) {

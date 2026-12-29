@@ -174,6 +174,36 @@ async function verifyPins(): Promise<void> {
     uploadStep.uses === "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
     "Evidence upload action release drift",
   );
+  const releaseRaw = readFileSync(".github/workflows/release.yml", "utf8");
+  const releaseWorkflow = parse(releaseRaw) as Record<string, unknown>;
+  const releaseJobs = isRecord(releaseWorkflow.jobs) ? releaseWorkflow.jobs : {};
+  for (const jobName of ["plan", "publish"]) {
+    const job = isRecord(releaseJobs[jobName]) ? releaseJobs[jobName] : {};
+    const steps = Array.isArray(job.steps) ? job.steps : [];
+    const checkout = steps
+      .map((s) => (isRecord(s) ? s : {}))
+      .find((s) => typeof s.uses === "string" && s.uses.startsWith("actions/checkout@"));
+    const checkoutWith = isRecord(checkout?.with) ? checkout.with : {};
+    requireCheck(
+      checkout?.uses === "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" &&
+        checkoutWith["persist-credentials"] === false,
+      `Release workflow checkout pin or credential policy drift: ${jobName}`,
+    );
+  }
+  const publishJob = isRecord(releaseJobs.publish) ? releaseJobs.publish : {};
+  const publishSteps = Array.isArray(publishJob.steps) ? publishJob.steps : [];
+  const appTokenStep = publishSteps
+    .map((s) => (isRecord(s) ? s : {}))
+    .find((s) => typeof s.uses === "string" && s.uses.startsWith("actions/create-github-app-token@"));
+  requireCheck(
+    appTokenStep?.uses === "actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e",
+    "Release workflow create-github-app-token pin drift",
+  );
+  requireCheck(
+    releaseRaw.includes('GIT_CLIFF_VERSION="2.14.2"') &&
+      releaseRaw.includes('GIT_CLIFF_SHA256="fa21e2fc70046fcfd0e43e5e4613873ab799aff3d9dc8559c00d31b270e417d0"'),
+    "Release workflow git-cliff version or SHA-256 pin drift",
+  );
 }
 
 async function verifySdk(files: string[], before: string, order: string[]): Promise<void> {

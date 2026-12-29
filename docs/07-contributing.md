@@ -39,8 +39,24 @@ dagger check
 ## Optional Git Hooks, Changelog, and Renovate
 
 - **Optional Git hooks:** Run `bun run hooks:install` (`git config core.hooksPath .githooks`) to enable the repository's `commit-msg` (`fluidise-clint 0.1.0` + `fluidise.toml`) and `pre-push` (`scripts/check.ts`) hooks; hooks remain opt-in and non-destructive. Use `bun run check:pr` (with optional `--spec <path>`) to verify branch commit subjects, manifest parity, and specification hashes before opening a PR.
-- **Changelog (`cliff.toml`):** `CHANGELOG.md` preserves published v1.0.0 entries byte-for-byte. Generate new release notes with external `git-cliff 2.14.2` (`bun run changelog`); never hardcode PR numbers or tokens in `cliff.toml`.
-- **Renovate (`.github/renovate.json`):** Configured as **proposal-only** across 7 dependency groups with `platformAutomerge: false` and `automerge: false` everywhere. PR labeling, non-fork auto-assignment, and PR title validation (`fluidise.toml`) run in `.github/workflows/labels.yml` on `pull_request` with top-level `permissions: {}` and zero auto-merge workflows.
+- **Changelog (`cliff.toml`):** `CHANGELOG.md` preserves published v1.0.0 entries byte-for-byte. `.github/workflows/release.yml` updates `CHANGELOG.md` automatically on release using `git-cliff 2.14.2` and `cliff.toml`. Run `bun run changelog` for local preview only; never edit `CHANGELOG.md` or manifest versions in feature PRs, and never hardcode PR numbers or tokens in `cliff.toml`.
+- **Renovate (`.github/renovate.json`):** Configured as **proposal-only** across 7 dependency groups with `platformAutomerge: false` and `automerge: false` everywhere. PR labeling, non-fork auto-assignment, and PR title validation (`fluidise.toml`) run in `.github/workflows/labels.yml` on `pull_request` with top-level `permissions: {}` and zero auto-merge workflows. When Renovate opens a `git-cliff` version bump PR (`ci-tools`), update `GIT_CLIFF_SHA256` manually in `.github/workflows/release.yml` and `scripts/check-automation-policy.ts` / `scripts/check-ci-native.ts` because Renovate cannot compute tarball SHA-256 digests.
+
+## Releases
+
+Merging a pull request into `main` triggers `.github/workflows/release.yml` once `CI` succeeds. A release is published only when an active commit since the last `vX.Y.Z` tag touches `mirage/`.
+
+| Highest active change in `mirage/` | Bump | Requirement |
+| --- | --- | --- |
+| `type!:` / `BREAKING CHANGE:` / `BREAKING-CHANGE:` | `major` | Merged PR carries `release:major`, or manual `workflow_dispatch` with `bump=major` |
+| `feat:` / `feat(scope):` | `minor` | Automatic after merge |
+| `fix:`, `perf:`, `refactor:`, `docs:`, `chore:`, non-conventional | `patch` | Automatic after merge |
+| No active commit touching `mirage/` | none | No commit, tag, or release is created |
+
+- **No manual version or changelog edits:** Feature pull requests never edit manifest versions or `CHANGELOG.md`.
+- **Major guard:** Each active breaking commit must belong to a merged PR carrying `release:major`, and a `release:major` label without an active breaking commit fails closed. Reverting an unlabeled breaking commit cancels it cleanly.
+- **Manual dispatch and resume:** Run `workflow_dispatch` on `main` with `dry_run: true` to preview the plan without writing anything, or `bump=major` to authorize a major release. If an earlier release commit lacks its GitHub Release or tag, the next run resumes from that exact commit.
+- **Provenance:** Release commits are created via GraphQL `createCommitOnBranch` and verified by GitHub. Release tags are lightweight refs pointing to those verified commits; defective releases are fixed by a new release, never by moving a published tag.
 
 ---
 

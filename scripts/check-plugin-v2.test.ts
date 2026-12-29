@@ -635,7 +635,7 @@ test("AC-25 / AC-29: distribution metadata, root marketplaces, and version parit
   assert.deepEqual(readFileSync(join(root, "LICENSE")), readFileSync(join(REPO_ROOT, "LICENSE")));
   const manifests = Object.values(MANIFESTS).map((rel) => readJson(join(root, rel)));
   const expectedVersion = String(manifests[0]?.version ?? "");
-  assert.equal(expectedVersion, "3.0.0");
+  assert.match(expectedVersion, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
   for (const manifest of manifests) {
     assert.equal(manifest.name, "mirage");
     assert.equal(manifest.version, expectedVersion);

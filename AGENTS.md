@@ -13,7 +13,7 @@ Edit only the repository source directories and root manifests:
 - `docs/`: Repository guides and versioned specifications.
 - `.dagger/`: Dagger TypeScript CI module executed by `dagger check`.
 
-Keep `mirage/plugin.json` and all 4 native manifests under `mirage/` on the same valid SemVer 2.0.0 version (currently `3.0.0`). `scripts/validate-plugins.ts` verifies manifest and marketplace parity.
+Keep `mirage/plugin.json` and all 4 native manifests under `mirage/` on the same valid SemVer 2.0.0 version. Only `.github/workflows/release.yml` bumps manifest versions and updates `CHANGELOG.md`; feature PRs must not edit them. `scripts/validate-plugins.ts` verifies manifest and marketplace parity.
 
 ## Commands
 
