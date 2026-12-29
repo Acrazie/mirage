@@ -16,7 +16,7 @@ Select the discovered plugin by its qualified name in the Codex terminal.
 Preconditions: Discovery shows the local source as uninstalled in this run.
 
 - **Install.** Run `codex plugin add mirage@mirage`. Require a successful installation under this run's CODEX_HOME.
-- **Inspect.** Run `codex plugin list --marketplace mirage`. Expect `installed, enabled` and the generated manifest version. Require all four cache comparisons in the drive to succeed, covering the manifest, mode, help and adapter guide.
+- **Inspect.** Run `codex plugin list --marketplace mirage`. Expect `installed, enabled` and the `mirage/.codex-plugin/plugin.json` version. Require all five cache comparisons in the drive to succeed, covering the manifest, mode, help, setup and package README.
 
 ## Gotchas
 
