@@ -89,10 +89,10 @@ export function validatePlugins(rootDir = DEFAULT_ROOT) {
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
-  assert.deepEqual(skills, ["help", "mode", "retro", "setup"], "mirage/skills must contain strictly help, mode, retro, setup");
+  assert.deepEqual(skills, ["help", "mode", "retro", "setup", "shape"], "mirage/skills must contain strictly help, mode, retro, setup, shape");
 
   return [
-    `Mirage ${base.version}: 4 native manifests with logo, 3 root marketplaces, 4 public entries, and LICENSE verified`,
+    `Mirage ${base.version}: 4 native manifests with logo, 3 root marketplaces, 5 public entries, and LICENSE verified`,
   ];
 }
 

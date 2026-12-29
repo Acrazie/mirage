@@ -41,7 +41,7 @@ test("AC-27.1: single-source mirage/ cutover complete with zero v1 generator, ha
   assert.equal(rootDiagrams.length, 0, "Legacy v1 SVGs under docs/diagrams/*.svg must be removed");
 
   const mirageFiles = walkFiles(path.join(REPO_ROOT, "mirage"));
-  assert.equal(mirageFiles.length, 35, `Expected strictly 35 files in mirage/, got ${mirageFiles.length}`);
+  assert.equal(mirageFiles.length, 36, `Expected strictly 36 files in mirage/, got ${mirageFiles.length}`);
   assert.equal(
     mirageFiles.some((f) => /(?:^|\/)(package\.json|bun\.lock|yarn\.lock|package-lock\.json|pnpm-lock\.yaml|tsconfig\.json)$/.test(f)),
     false,
@@ -53,7 +53,7 @@ test("AC-27.1: single-source mirage/ cutover complete with zero v1 generator, ha
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
-  assert.deepEqual(skills, ["help", "mode", "retro", "setup"]);
+  assert.deepEqual(skills, ["help", "mode", "retro", "setup", "shape"]);
 
   const baseManifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "mirage/plugin.json"), "utf8"));
   assert.match(baseManifest.version, /^2\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/, "mirage/plugin.json must be a 2.x SemVer version");

@@ -27,12 +27,13 @@ import {
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const HARNESS_SCRIPT = join(REPO_ROOT, "scripts", "verify-plugin-v2-readonly.mjs");
 
-const EXPECTED_SKILLS = ["help", "mode", "retro", "setup"];
+const EXPECTED_SKILLS = ["help", "mode", "retro", "setup", "shape"];
 const SKILL_FILES = [
   "skills/help/SKILL.md",
   "skills/mode/SKILL.md",
   "skills/retro/SKILL.md",
   "skills/setup/SKILL.md",
+  "skills/shape/SKILL.md",
 ];
 
 const CANONICAL_RESOURCE_PATHS = [
@@ -103,7 +104,7 @@ function validateRegistry(mode, errors) {
   const table = section.match(/^\| Category \| Canonical relative path \| When to load \|\n\| --- \| --- \| --- \|\n((?:\|.*\|\n)+)/m);
   const rows = table?.[1].trim().split("\n") ?? [];
   const categories = { 0: "Procedures", 8: "References", 18: "Independent roles", 20: "ESM tools" };
-  if (rows.shift() !== "| Sibling skills | [Setup](../setup/SKILL.md), [Retro](../retro/SKILL.md), [Help](../help/SKILL.md) | Only when directing the user to `Setup`, `Retro`, or `Help` (never auto-runs `Setup` or `Retro`) |" ||
+  if (rows.shift() !== "| Sibling skills | [Shape](../shape/SKILL.md), [Setup](../setup/SKILL.md), [Retro](../retro/SKILL.md), [Help](../help/SKILL.md) | Only when directing the user to `Shape`, `Setup`, `Retro`, or `Help` (never auto-runs `Setup` or `Retro`) |" ||
       rows.length !== CANONICAL_RESOURCE_PATHS.length || /<!--|```|~~~/u.test(mode)) {
     errors.push("Invalid Mode registry structure");
   }
@@ -493,10 +494,58 @@ export function validatePluginV2(packageRoot) {
     errors.push("procedures/design.md: RSR-09 missing 2-block decision-interview format");
   }
 
-  for (const skillFile of ["skills/mode/SKILL.md", "skills/setup/SKILL.md", "skills/retro/SKILL.md", "skills/help/SKILL.md"]) {
+  for (const skillFile of ["skills/mode/SKILL.md", "skills/shape/SKILL.md", "skills/setup/SKILL.md", "skills/retro/SKILL.md", "skills/help/SKILL.md"]) {
     const text = docsByRel.get(skillFile) ?? "";
     if (/Mirage 2\.0\.0/i.test(text)) {
       errors.push(`${skillFile}: versioned label Mirage 2.0.0 is forbidden`);
+    }
+  }
+
+  const shape = docsByRel.get("skills/shape/SKILL.md") ?? "";
+  if (shape) {
+    for (const { label, re } of SCOPED_RETIRED_TOKENS) {
+      if (re.test(shape)) {
+        errors.push(`skills/shape/SKILL.md: retired token ${label} forbidden in Shape`);
+      }
+    }
+    const shapeChecks = [
+      ["SHP-02 grounding AGENTS.md", /AGENTS\.md/],
+      ["SHP-02 mirage-config link", /\.\.\/\.\.\/scripts\/mirage-config\.mjs/],
+      ["SHP-02 prior decisions before questions", /Prior decisions[\s\S]*before asking substantive questions/i],
+      ["SHP-02 explicit read-only override", /explicitly asks to remain read-only or chat-only/i],
+      ["SHP-03 Stage 1 open framing", /Stage 1: Open framing[\s\S]*without pre-canned multiple-choice options/i],
+      ["SHP-03 two-block layout", /two-block layout/i],
+      ["SHP-03 anti-sycophancy posture", /Stress-test ideas first[\s\S]*Avoid flattery/i],
+      ["SHP-03 Main-Agent fact lookup", /Never spawn delegated explorer subagents/i],
+      ["SHP-03 no ADR directory", /Never create `docs\/adr\/`/i],
+      ["SHP-04 check-path create", /check-path --mode create/i],
+      ["SHP-04 non-English specs.language confirmation", /non-English value[\s\S]*confirm the language with the user before drafting/i],
+      ["SHP-04 no product code edits", /Never edit product code/i],
+      ["SHP-05 domain.md preview approval", /Require explicit human approval of that exact preview/i],
+      ["SHP-05 domain.md nlink confinement", /nlink == 1/],
+      ["SHP-05 domain.md pre-hash ordering", /\*\*before\*\* running `spec-integrity\.mjs hash`/i],
+      ["SHP-06 single Reviewer link", /\.\.\/\.\.\/roles\/reviewer\.md/],
+      ["SHP-06 fail-closed isolation", /Never substitute same-context self-review/i],
+      ["SHP-06 Mode handoff", /Hand off to \[Mode\]\(\.\.\/mode\/SKILL\.md\)/],
+    ];
+    for (const [label, re] of shapeChecks) {
+      if (!re.test(shape)) {
+        errors.push(`skills/shape/SKILL.md: missing required ${label} clause`);
+      }
+    }
+  }
+
+  const reviewerDoc = docsByRel.get("roles/reviewer.md") ?? "";
+  if (reviewerDoc) {
+    for (const [label, re] of [
+      ["YAGNI and simplicity", /YAGNI and simplicity/i],
+      ["operational and migration risks", /operational and migration risks/i],
+      ["technical debt", /technical debt/i],
+      ["blind spots", /blind spots/i],
+    ]) {
+      if (!re.test(reviewerDoc)) {
+        errors.push(`roles/reviewer.md: SHP-06 missing ${label} critique clause`);
+      }
     }
   }
 
@@ -707,6 +756,48 @@ test("AC-04.1, AC-05.1, AC-06.1, and AC-09.1 structural negative fixtures fail n
     const p = join(pkg, "skills", "retro", "SKILL.md");
     writeFileSync(p, readFileSync(p, "utf8").replace(/exclude_paths/g, "ignored_paths"));
     assert.ok(validatePluginV2(pkg).some((e) => /RSR-08/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "shape", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8") + "\nRun swarm for brainstorming.\n");
+    assert.ok(validatePluginV2(pkg).some((e) => /retired token swarm forbidden in Shape/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "shape", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/two-block layout/i, "freeform layout"));
+    assert.ok(validatePluginV2(pkg).some((e) => /SHP-03 two-block layout/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "shape", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/\*\*before\*\* running `spec-integrity\.mjs hash`/i, "after hashing"));
+    assert.ok(validatePluginV2(pkg).some((e) => /SHP-05 domain\.md pre-hash ordering/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "shape", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/Never substitute same-context self-review/i, "Fall back to self-review"));
+    assert.ok(validatePluginV2(pkg).some((e) => /SHP-06 fail-closed isolation/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "shape", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/Never edit product code/i, "Edit product code directly"));
+    assert.ok(validatePluginV2(pkg).some((e) => /SHP-04 no product code edits/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "skills", "shape", "SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/confirm the language with the user before drafting/i, "silently use the configured language"));
+    assert.ok(validatePluginV2(pkg).some((e) => /SHP-04 non-English specs\.language confirmation/.test(e)));
+  });
+
+  withTempCopy((pkg) => {
+    const p = join(pkg, "roles", "reviewer.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/YAGNI and simplicity, /i, ""));
+    assert.ok(validatePluginV2(pkg).some((e) => /SHP-06 missing YAGNI and simplicity/.test(e)));
   });
 
   withTempCopy((pkg) => {

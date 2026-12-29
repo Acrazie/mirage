@@ -28,6 +28,14 @@ The **Prior decisions** section links every relevant specification, including co
 - **Cryptographic binding:** `spec-integrity.mjs` hashes the specification body and input manifest so post-approval drift is detected immediately.
 - **Independent review:** The `Reviewer` inspects a frozen read-only snapshot in a fresh context with zero parent history.
 
+## Shaping Complex Designs (Shape)
+
+For large, complex, or high-stakes designs, invoke `$mirage:shape` (Codex) or `/mirage:shape` (Claude Code, Cursor, Antigravity) instead of relying on day-to-day `mode` (`Design`):
+
+- **Two-stage hybrid interview:** Open framing first if the problem is vague, then decision-tree frontier rounds in the two-block layout with codebase facts verified directly by the Main Agent.
+- **Optional `docs/domain.md`:** Captures concise canonical domain vocabulary and cross-cutting invariants only after exact diff preview and explicit approval, applied before hashing and review.
+- **Direct draft and single `Reviewer`:** Authors the specification under `docs/specs/` (or `[specs].dir` in `.mirage/config.toml`) and runs one fresh read-only `Reviewer` before handing off to `mode` for implementation after explicit approval and authorization.
+
 ## Building and Debugging (Development & Debugging)
 
 After both grants, Mirage checks for new or changed decisions before editing and on resumption. A material change reopens only the affected scope for reassessment, review and fresh authorization. Unrelated grants stand.
