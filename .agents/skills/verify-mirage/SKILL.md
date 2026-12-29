@@ -9,12 +9,10 @@ Read the [feature map](features/README.md) first. This checks local distribution
 
 ## Launch
 
-From the repository root use Node 26+, Bun 1.5.0+ and a Codex CLI with `plugin marketplace` (tested with 0.179.0). Run once per checkout before concurrent drives. Generation rewrites the shared package trees, so inspect pending changes first.
+From the repository root use Node 26+, Bun 1.5.0+ and a Codex CLI with `plugin marketplace` (tested with 0.179.0). Run once per checkout before concurrent drives.
 
 ```bash
 bun install --frozen-lockfile &&
-bun install --frozen-lockfile --cwd mirage/skills/mirage-mode/scripts &&
-bun run generate &&
 bun run validate:plugins
 ```
 
@@ -41,8 +39,8 @@ set -x
 git rev-parse HEAD
 git status --short
 codex --version
-source_dir="$PWD/harness/mirage/codex"
-version=$(node -p "require('./harness/mirage/codex/.codex-plugin/plugin.json').version")
+source_dir="$PWD/mirage"
+version=$(node -p "require('./mirage/.codex-plugin/plugin.json').version")
 cache="$CODEX_HOME/plugins/cache/mirage/mirage/$version"
 run() {
   local rc=0
@@ -65,7 +63,7 @@ run codex plugin add mirage@mirage
 stage=enabled
 run codex plugin list --marketplace mirage
 awk -v v="$version" '$1=="mirage@mirage" && $2=="installed," && $3=="enabled" && $4==v {ok=1} END {exit !ok}' "$proof/$stage.txt"
-for file in .codex-plugin/plugin.json skills/mode/SKILL.md skills/help/SKILL.md docs/harness/codex.md; do
+for file in .codex-plugin/plugin.json skills/mode/SKILL.md skills/help/SKILL.md skills/setup/SKILL.md README.md; do
   cmp "$source_dir/$file" "$cache/$file"
 done
 stage=remove

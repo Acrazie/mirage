@@ -1,0 +1,34 @@
+version = 1
+
+[specs]
+dir = "docs/specs"
+language = "en"
+pattern = "YYYY/MM/YYYY-MM-DD-subject.md"
+
+[verification]
+check = "bun run check"
+test = "bun run check:repo && bun run test:python"
+lint = "bun run validate:plugins && bun run check:docs && bun run check:yaml"
+typecheck = "bun check --no-script"
+ci = "dagger check"
+skills = [".agents/skills/verify-mirage/SKILL.md"]
+
+[git]
+default_branch = "main"
+draft_by_default = true
+
+[forge]
+provider = "github"
+pr_template = ".github/pull_request_template.md"
+merge_method = "merge"
+profile = "solo"
+
+[dx]
+hooks_tool = "native"
+linters = ["fluidise-clint"]
+
+[retro]
+auto_detect_sources = true
+sources = ["git-history", "ci-failures", "session-transcripts"]
+layers = ["linter", "hooks", "skills", "agents-md"]
+exclude_paths = []
