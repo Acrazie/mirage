@@ -5,10 +5,15 @@
     "moduleResolution": "bundler",
     "noEmit": true,
     "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "types": ["bun", "node"]
   },
-  "include": ["scripts/check-bun-envs.ts"],
+  "include": ["scripts/**/*.ts"],
   "exclude": [
     "node_modules",
     ".dagger"

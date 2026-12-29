@@ -125,8 +125,7 @@
       "groupName": "ci-tools",
       "matchPackageNames": [
         "koalaman/shellcheck-alpine",
-        "rhysd/actionlint",
-        "python"
+        "rhysd/actionlint"
       ],
       "automerge": false
     }
@@ -163,7 +162,7 @@
         "/^\\.dagger/package\\.json$/"
       ],
       "matchStrings": [
-        "\"(?<depName>oven/bun|node|koalaman/shellcheck-alpine|rhysd/actionlint|python):(?<currentValue>[^@\"\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})\""
+        "\"(?<depName>oven/bun|node|koalaman/shellcheck-alpine|rhysd/actionlint):(?<currentValue>[^@\"\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})\""
       ],
       "datasourceTemplate": "docker"
     },

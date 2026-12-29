@@ -97,7 +97,7 @@ From a local checkout of this repository, update all already-installed `mirage` 
 bun run update:clients
 ```
 
-You can also invoke `node scripts/update-mirage.mjs` directly. Supported flags:
+You can also invoke `node scripts/update-mirage.ts` directly. Supported flags:
 
 - `--dry-run`: inspect ownership, duplicates, and planned commands with zero changes.
 - `--client <antigravity|codex|claude>`: target one or more clients (repeatable or comma-separated).

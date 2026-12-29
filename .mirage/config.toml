@@ -7,9 +7,9 @@ pattern = "YYYY/MM/YYYY-MM-DD-subject.md"
 
 [verification]
 check = "bun run check"
-test = "bun run check:repo && bun run test:python"
+test = "bun run check:repo"
 lint = "bun run validate:plugins && bun run check:docs && bun run check:yaml"
-typecheck = "bun check --no-script"
+typecheck = "bun run check:types"
 ci = "dagger check"
 skills = [".agents/skills/verify-mirage/SKILL.md"]
 

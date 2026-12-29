@@ -13,7 +13,7 @@ Edit only the repository source directories and root manifests:
 - `docs/`: Repository guides and versioned specifications.
 - `.dagger/`: Dagger TypeScript CI module executed by `dagger check`.
 
-Keep `mirage/plugin.json` and all 4 native manifests under `mirage/` on the same valid SemVer 2.0.0 version (currently `2.3.0`). `scripts/validate-plugins.mjs` verifies manifest and marketplace parity.
+Keep `mirage/plugin.json` and all 4 native manifests under `mirage/` on the same valid SemVer 2.0.0 version (currently `3.0.0`). `scripts/validate-plugins.ts` verifies manifest and marketplace parity.
 
 ## Commands
 
@@ -28,19 +28,19 @@ dagger check
 
 Follow these rules so containerized CI in `.dagger/src/index.ts` stays green:
 
-- Register every new shell script in `SHELL_SCRIPTS` inside `.dagger/src/index.ts` so `lintShell` runs ShellCheck on it.
+- Register every new shell script in `SHELL_SCRIPTS` inside `.dagger/src/index.ts` so `lintShell` runs ShellCheck on it (currently only `.githooks/pre-push` and `.githooks/commit-msg`).
 - Keep shell scripts compatible with POSIX `mawk` in `oven/bun:1.5.0-slim`. Use `[ \t]*` instead of GNU-only character classes.
-- Keep tests in `scripts/*.test.mjs` independent of `git`. The `repoChecks` container excludes `.git` and does not install `git`.
-- Keep both Bun lockfiles synchronized with their `package.json` files: root `bun.lock` (6 exact pinned `devDependencies`, `bunfig.toml` with `ignoreScripts = true`) and `.dagger/bun.lock` (Dagger Bun `1.5.0` runtime, isolated `typescript@5.9.3`, installed with `--ignore-scripts`, no `.dagger/bunfig.toml` under Dagger `v0.21.11`). Run `bun check --no-script` for root typechecking (distinct from `bun run check`) and `bun run dagger:develop` to regenerate `.dagger/sdk/` safely.
+- Keep tests in `scripts/*.test.ts` independent of `git`. The `repoChecks` container excludes `.git` and does not install `git`.
+- Keep both Bun lockfiles synchronized with their `package.json` files: root `bun.lock` (6 exact pinned `devDependencies`, `bunfig.toml` with `ignoreScripts = true`) and `.dagger/bun.lock` (Dagger Bun `1.5.0` runtime, isolated `typescript@5.9.3`, installed with `--ignore-scripts`, no `.dagger/bunfig.toml` under Dagger `v0.21.11`). Run `bun run check:types` for typechecking both `tsconfig.json` and `tsconfig.mirage.json`, and `bun run dagger:develop` to regenerate `.dagger/sdk/` safely.
 
 ## Documentation and specifications
 
 Store versioned specifications under `docs/specs/YYYY/MM/YYYY-MM-DD-slug.md`.
 
-`bun run check:docs` runs `scripts/check-mirage-docs.mjs` across package docs, `docs/*.md`, and root docs (`README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`). Follow its link rules:
+`bun run check:docs` runs `scripts/check-mirage-docs.ts` across package docs, `docs/*.md`, and root docs (`README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`). Follow its link rules:
 
 - Do not link from a package file to `https://github.com/Acrazie/mirage/blob/...` or `tree/...` when the target sits under `mirage/`. Use a package-relative link instead.
-- Verify every heading anchor you link to. `check-mirage-docs.mjs` fails on missing files and missing anchors, including root `README.md` anchors.
+- Verify every heading anchor you link to. `check-mirage-docs.ts` fails on missing files and missing anchors, including root `README.md` anchors.
 
 ## Static checks and live client verification
 

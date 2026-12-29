@@ -13,9 +13,6 @@ import { images } from "./images.js"
 const SHELL_SCRIPTS = [
   ".githooks/pre-push",
   ".githooks/commit-msg",
-  "scripts/check.sh",
-  "scripts/check-node-tests.sh",
-  "scripts/check-bun-tests.sh",
 ]
 
 @object()
@@ -65,6 +62,12 @@ export class Mirage {
     return container.withEnvVariable("MIRAGE_CHECK_EXECUTION", crypto.randomUUID())
   }
 
+  private bunSourceContainer(): Container {
+    return dag.container().from(images.bun)
+      .withMountedDirectory("/src", this.source, { readOnly: true })
+      .withWorkdir("/src")
+  }
+
   @func()
   async sdkRuntime(): Promise<string> {
     const sdk = globalThis as typeof globalThis & {
@@ -111,47 +114,15 @@ export class Mirage {
   @func()
   async repoChecks(): Promise<void> {
     await this.fresh(this.installDependencies(await this.nodeBunBase()))
-      .withExec(["sh", "-ec", "bun check --no-script && bun run check:repo"])
+      .withExec(["bun", "run", "check:repo"])
       .sync()
-  }
-
-  @check()
-  @func()
-  async pythonTests(): Promise<void> {
-    const run = crypto.randomUUID()
-    await this.pythonCoordinator()
-      .withMountedDirectory("/evidence", this.pythonEvidence(run), { readOnly: true })
-      .withExec(["bun", "scripts/check-python-evidence.mjs", "check", run, "/evidence"])
-      .sync()
-  }
-
-  @func()
-  pythonEvidence(run: string): Directory {
-    const plan = this.pythonCoordinator()
-      .withExec(["bun", "scripts/check-python-evidence.mjs", "plan", run, "/plan.json"])
-      .file("/plan.json")
-    return dag
-      .container()
-      .from(images.python)
-      .withMountedDirectory("/src", this.source, { readOnly: true })
-      .withWorkdir("/src")
-      .withFile("/plan.json", plan)
-      .withDirectory("/evidence", dag.directory())
-      .withExec(["python3", "-B", "scripts/collect-python-evidence.py", "/plan.json", "/evidence"])
-      .directory("/evidence")
-  }
-
-  private pythonCoordinator(): Container {
-    return dag.container().from(images.bun)
-      .withMountedDirectory("/src", this.source, { readOnly: true })
-      .withWorkdir("/src")
   }
 
   @check()
   @func()
   async toolRuntime(): Promise<void> {
     await this.fresh(await this.toolContainer())
-      .withExec(["bun", "scripts/check-matrix.mjs", "--profile", "tools", "--runtimes", "/runtime-trust.json"])
+      .withExec(["bun", "scripts/check-matrix.ts", "--profile", "tools", "--runtimes", "/runtime-trust.json"])
       .sync()
   }
 
@@ -184,42 +155,32 @@ export class Mirage {
     if (!/^[a-f0-9]{40}$/.test(revision) || !attempt) throw new Error("Missing required run bindings")
     const profiles = [
       ["repo", this.nodeBunBase().then(container => this.installDependencies(container)),
-        ["sh", "-ec", "bun check --no-script && bun run check:repo"]],
-      ["tools", this.toolContainer(), ["bun", "scripts/check-matrix.mjs", "--profile", "tools", "--runtimes", "/runtime-trust.json"]],
+        ["bun", "run", "check:repo"]],
+      ["tools", this.toolContainer(), ["bun", "scripts/check-matrix.ts", "--profile", "tools", "--runtimes", "/runtime-trust.json"]],
     ] as const
-    const rawPython = this.pythonEvidence(attempt)
-    const python = this.pythonCoordinator()
-      .withMountedDirectory("/evidence", rawPython, { readOnly: true })
-      .withExec(["bun", "scripts/check-python-evidence.mjs", "check", attempt, "/evidence"], { expect: ReturnType.Any })
-    const projection = this.pythonCoordinator()
-      .withExec(["bun", "scripts/ci-projection.mjs", "/projection.json"])
+    const projection = this.bunSourceContainer()
+      .withExec(["bun", "scripts/ci-projection.ts", "/projection.json"])
       .file("/projection.json")
-    const [results, pythonResult] = await Promise.all([
-      Promise.all(profiles.map(async ([name, base, argv]) => {
-        try {
-          const executed = (await base).withDirectory("/evidence", dag.directory())
-            .withEnvVariable("MIRAGE_MATRIX_EVIDENCE_ROOT", "/evidence")
-            .withEnvVariable("MIRAGE_MATRIX_REVISION", revision)
-            .withEnvVariable("MIRAGE_MATRIX_ATTEMPT", attempt)
-            .withExec([...argv], { expect: ReturnType.Any })
-          return { name, status: await executed.exitCode(), raw: executed.directory("/evidence") }
-        } catch (error) {
-          console.error(`${name} unavailable: ${error}`)
-          return { name, status: null, raw: dag.directory() }
-        }
-      })),
-      Promise.all([python.exitCode(), python.stdout()]).then(([status, summary]) => ({ status, summary, raw: rawPython }))
-        .catch(error => {
-          console.error(`Python evidence unavailable: ${error}`)
-          return { status: null, summary: "", raw: dag.directory() }
-        }),
-    ])
+    const results = await Promise.all(profiles.map(async ([name, base, argv]) => {
+      try {
+        const executed = (await base).withDirectory("/evidence", dag.directory())
+          .withEnvVariable("MIRAGE_MATRIX_EVIDENCE_ROOT", "/evidence")
+          .withEnvVariable("MIRAGE_MATRIX_REVISION", revision)
+          .withEnvVariable("MIRAGE_MATRIX_ATTEMPT", attempt)
+          .withExec([...argv], { expect: ReturnType.Any })
+        return { name, status: await executed.exitCode(), raw: executed.directory("/evidence") }
+      } catch (error) {
+        console.error(`${name} unavailable: ${error}`)
+        return { name, status: null, raw: dag.directory() }
+      }
+    }))
     let proof = dag.directory()
       .withFile("projection.json", projection)
-      .withDirectory("python", pythonResult.raw)
-      .withNewFile("python-summary.json", pythonResult.summary)
-      .withNewFile("outcomes.json", JSON.stringify({ revision, attempt, python: pythonResult.status,
-        profiles: Object.fromEntries(results.map(({ name, status }) => [name, status])) }))
+      .withNewFile("outcomes.json", JSON.stringify({
+        revision,
+        attempt,
+        profiles: Object.fromEntries(results.map(({ name, status }) => [name, status])),
+      }))
     for (const { name, raw } of results) proof = proof.withDirectory(name, raw)
     return proof
   }
