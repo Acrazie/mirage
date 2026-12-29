@@ -6,6 +6,16 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-29
+
+### 🚀 Features
+- **scripts**: [**breaking**] Migrate plugin and CI scripts to native TypeScript ([#64](https://github.com/Acrazie/mirage/pull/64))
+- **cli**: Add client plugin update helper and docs ([#63](https://github.com/Acrazie/mirage/pull/63))
+
+### 🔧 Maintenance
+- **setup**: Configure Mirage repo and update `verify-mirage` ([#63](https://github.com/Acrazie/mirage/pull/63))
+- **config**: Align `.mirage/config.toml` after main merge ([#65](https://github.com/Acrazie/mirage/pull/65))
+
 ## [2.3.0] - 2026-12-29
 
 ### 🚀 Features
