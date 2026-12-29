@@ -16,7 +16,7 @@ From the checkout root, use Codex plugin marketplace add, then list plugins scop
 Preconditions: Launch succeeded and the isolated doctor found no marketplaces.
 
 - **Register.** Run `codex plugin marketplace add "$PWD"`. Expect the marketplace name mirage and this checkout as its root.
-- **Discover.** Run `codex plugin list --marketplace mirage`. Require this root's `.agents/plugins/marketplace.json` and a `mirage@mirage` row marked `not installed` from `harness/mirage/codex`.
+- **Discover.** Run `codex plugin list --marketplace mirage`. Require this root's `.agents/plugins/marketplace.json` and a `mirage@mirage` row marked `not installed` from `mirage`.
 
 ## Gotchas
 
