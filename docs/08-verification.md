@@ -9,20 +9,20 @@ Mirage treats verification as an independent proof stage backed by strict suite 
 | Command | Scope |
 | --- | --- |
 | `bun run check:docs` | Validates links, heading anchors, and historical link records (`scripts/documentation-link-context.json`). |
-| `bun run check:repo` | Runs every suite in `scripts/test-suite-inventory.json` (`sets.repo`) under Node 26 with strict JUnit/event validation. |
-| `bun check --no-script` | Root TypeScript typecheck (distinct from `bun run check`). |
-| `dagger check` | Runs containerized ShellCheck, GitHub workflow lint, Python tests, repo checks, and multi-engine tool runtime checks. |
+| `bun run check:repo` | Runs typechecks (`check:types`), static validators, and every suite in `scripts/test-suite-inventory.json` (`sets.repo`) under Node 26 with strict JUnit/event validation. |
+| `bun run check:types` | Typechecks both `tsconfig.json` (`scripts/**/*.ts`) and `tsconfig.mirage.json` (`mirage/scripts/*.mts`). |
+| `dagger check` | Runs 4 containerized checks: `lint-shell`, `lint-workflows`, `repo-checks`, and `tool-runtime` (across Bun 1.5.0, Node `>= 24.3.0`, and Node 26). |
 
 ## Mandatory Suite Inventory and Zero-Skip Rules
 
-- `scripts/test-suite-inventory.json` enumerates every required test suite per platform (`darwin-arm64`, `darwin-x64`, `linux-arm64`, `linux-x64`).
-- `scripts/check-matrix.mjs` and `scripts/check-verification-evidence.mjs` fail closed on missing suites, empty test files, skipped-only suites, or missing JUnit/event artifacts.
+- `scripts/test-suite-inventory.json` enumerates every required test suite per platform (`darwin-arm64`, `darwin-x64`, `linux-arm64`, `linux-x64`) across 2 sets (`repo`, `tools`).
+- `scripts/check-matrix.ts` and `scripts/check-verification-evidence.ts` fail closed on missing suites, empty test files, skipped-only suites, or missing JUnit/event artifacts.
 
 ## Built-In Verification Tools
 
-- **`mirage/scripts/spec-integrity.mjs`:** Verifies specification body SHA-256, manifest SHA-256, root path confinement (`check-path`), and consent evidence (`verify-consent`) across Node and Bun with zero dependencies.
-- **`mirage/scripts/watch-pr.mjs`:** Inspects PR status, required checks, stacked bases, and armed auto-merge state (`inspect`, `watch`, `assess-transition`).
-- **`scripts/verify-plugin-v2-readonly.mjs`:** Observes filesystem operations continuously during read-only diagnostics and refusal windows, detecting transient writes and returning `NOT_VERIFIED` if observation is interrupted.
+- **`mirage/scripts/spec-integrity.mts`:** Verifies specification body SHA-256, manifest SHA-256, root path confinement (`check-path`), and consent evidence (`verify-consent`) across Node and Bun with zero dependencies.
+- **`mirage/scripts/watch-pr.mts`:** Inspects PR status, required checks, stacked bases, and armed auto-merge state (`inspect`, `watch`, `assess-transition`).
+- **`scripts/verify-plugin-v2-readonly.ts`:** Observes filesystem operations continuously during read-only diagnostics and refusal windows, detecting transient writes and returning `NOT_VERIFIED` if observation is interrupted.
 
 ## Independent Verifier and Scenario Matrix
 

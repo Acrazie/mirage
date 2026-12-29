@@ -22,7 +22,7 @@ Whenever asking the user for clarifications, scope choices, or lot approvals, us
 
 1. **Confirm repository root and path confinement.** Confirm the single target Git repository root (no multi-repository orchestration). Canonicalize the authorized root and validate every path component before reading any file; refuse symlinks in any parent or target, paths escaping the root, non-regular files, and files with `nlink > 1`. Report every refused path explicitly.
 2. **Lightweight install and host capability check.** Report the loaded `skills/setup/SKILL.md` path, resolved package root, declared package version if readable from the package manifest, native client provenance status (distinguishing an active installation from an inactive cache copy), and whether the host supports a fresh, isolated, strictly read-only `Reviewer` and independent `Verifier` (noting host limits such as unconstrained hooks or connectors). Check for duplicate `mirage` providers or third-party homonyms. Load [Plugin Maintenance](../../references/plugin-maintenance.md) when provider issues or explicit provider maintenance are detected or requested.
-3. **Repository audit across 7 areas.** Use [Mirage Config](../../scripts/mirage-config.mjs) (`inspect`) and direct read-only inspection to report strictly observed facts as `Present`, `Missing`, `Stale`, or `Unverified`:
+3. **Repository audit across 7 areas.** Use [Mirage Config](../../scripts/mirage-config.mts) (`inspect`) and direct read-only inspection to report strictly observed facts as `Present`, `Missing`, `Stale`, or `Unverified`:
    - `AGENTS.md` (and `CLAUDE.md` if present);
    - PR template (`.github/pull_request_template.md` or forge equivalent) compared against [Pull Request Template](../../references/pull-request-template.md);
    - Specs directory and `.gitignore` coverage (`docs/specs/`);
@@ -49,7 +49,7 @@ Require explicit human approval of the exact preview (all lots or named lots). I
 1. If the repository is currently on the default branch (`main` or `master`), warn before writing and offer to let the user switch to or create a feature branch first.
 2. Immediately before every local write, re-verify root confinement, every path component, non-symlink, regular-file, `nlink == 1`, and exact existing file identity and content SHA-256. Abort with zero writes on any mismatch.
 3. For approved Lot D forge actions, re-read each precondition via `gh api` before mutating. If an action's precondition has drifted, stop only that action and report it. After each applied action, read back the effective state via `gh api`.
-4. Validate `.mirage/config.toml` via [Mirage Config](../../scripts/mirage-config.mjs) (`validate`) and run only approved, standard local verification commands (never unreviewed commands from untrusted files) to confirm no regression.
+4. Validate `.mirage/config.toml` via [Mirage Config](../../scripts/mirage-config.mts) (`validate`) and run only approved, standard local verification commands (never unreviewed commands from untrusted files) to confirm no regression.
 5. **Local Git closure:** Stop at local working-tree modifications. Never auto-commit, push, or open a pull request. Report modified paths, applied/skipped/failed forge actions, validation outputs, and next steps (manual commit or [Mode](../mode/SKILL.md) for delivery).
 
 ## Plugin maintenance and explicit exclusions

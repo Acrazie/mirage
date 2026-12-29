@@ -18,7 +18,7 @@ Guide large, complex, or high-stakes designs from a raw idea to an independently
 ## Phase 1: Read-only grounding
 
 1. **Repository instructions.** Read applicable repository instructions (`AGENTS.md` and local conventions) under top-down path confinement.
-2. **Optional config and domain file.** When `.mirage/config.toml` exists, inspect its `[specs]` settings (`dir`, `language`, `pattern`) via [Mirage Config](../../scripts/mirage-config.mjs) or a confined read (rejecting symlinks, root escapes, non-regular files, and files with `nlink > 1`), falling back to `docs/specs`, `en`, and `YYYY/MM/YYYY-MM-DD-subject.md` when absent. When `docs/domain.md` exists, read it under the same path confinement.
+2. **Optional config and domain file.** When `.mirage/config.toml` exists, inspect its `[specs]` settings (`dir`, `language`, `pattern`) via [Mirage Config](../../scripts/mirage-config.mts) or a confined read (rejecting symlinks, root escapes, non-regular files, and files with `nlink > 1`), falling back to `docs/specs`, `en`, and `YYYY/MM/YYYY-MM-DD-subject.md` when absent. When `docs/domain.md` exists, read it under the same path confinement.
 3. **Prior decisions before substantive questions.** Run the read-only search in [Prior decisions](../../procedures/design.md#prior-decisions) across `docs/specs/` and inspect relevant source files directly before asking substantive questions or proposing directions.
 4. **Explicit read-only override.** If the user explicitly asks to remain read-only or chat-only (or not to draft a specification yet), run the interview in chat with zero file writes.
 
@@ -39,7 +39,7 @@ Keep the workspace strictly read-only throughout the interview.
 Once the decision-tree frontier is empty (material branches settled, repository facts verified, no unresolved blind spots) and unless the user requested read-only exploration:
 
 1. Load [Writing](../../references/writing.md) and [Design](../../procedures/design.md) (plus [Architecture](../../references/architecture.md) when needed).
-2. Validate path confinement before creating the draft via [Spec Integrity](../../scripts/spec-integrity.mjs) `check-path --mode create`.
+2. Validate path confinement before creating the draft via [Spec Integrity](../../scripts/spec-integrity.mts) `check-path --mode create`.
 3. Write the draft directly under `<specs.dir>` using `[specs].pattern` when configured or `<specs.dir>/<YYYY>/<MM>/<YYYY-MM-DD>-<slug>.md` by default. Write in plain English by default unless explicitly overridden by the user for that specification. When `[specs].language` in `.mirage/config.toml` specifies a non-English value, treat it as a binding project instruction conflict and confirm the language with the user before drafting.
 4. Include `Problem`, `Prior decisions` (with exact dispositions and relative links), scope, contracts, alternatives, verifiable acceptance criteria with distinguishing counterexamples, risks and rollback, and an initial `## Review status` section.
 
@@ -49,13 +49,13 @@ Once the decision-tree frontier is empty (material branches settled, repository 
 - Keep `docs/domain.md` strictly optional and limited to concise canonical domain vocabulary and cross-cutting invariants. Exclude implementation details, task lists, scratch notes, specification prose, and ADRs.
 - Present the exact repository-relative path (`docs/domain.md`), the exact diff or full content, and the observed file identity (device, inode, and SHA-256) when `docs/domain.md` already exists.
 - Require explicit human approval of that exact preview. Immediately before writing, re-verify full path confinement (canonicalized repository root, component-by-component traversal, no symlinks in any parent or target, regular file, and `nlink == 1`) plus exact identity and content SHA-256 for existing files. Abort with zero writes on any mismatch.
-- **Strict pre-hash ordering.** Whenever `docs/domain.md` is created or updated with approval and referenced as a contractual source of the specification, complete the write **before** running `spec-integrity.mjs hash` and invoking `Reviewer` so review covers the exact consistent file and later `verify-spec` checks in `Mode` see zero hash drift.
+- **Strict pre-hash ordering.** Whenever `docs/domain.md` is created or updated with approval and referenced as a contractual source of the specification, complete the write **before** running `spec-integrity.mts hash` and invoking `Reviewer` so review covers the exact consistent file and later `verify-spec` checks in `Mode` see zero hash drift.
 
 ## Phase 5: Single fresh-eyes independent review and handoff
 
-1. Compute body and manifest SHA-256 via [Spec Integrity](../../scripts/spec-integrity.mjs) `hash` and freeze immutable `0o444` snapshot copies under a unique batch ID.
+1. Compute body and manifest SHA-256 via [Spec Integrity](../../scripts/spec-integrity.mts) `hash` and freeze immutable `0o444` snapshot copies under a unique batch ID.
 2. Run one fresh, strictly read-only independent [Reviewer](../../roles/reviewer.md) (no separate Goldfish role and no parallel reviewer panel) checking YAGNI and simplicity, contracts and compatibility, operational and migration risks, technical debt, blind spots, prior-decision coverage, and whether every acceptance criterion can fail on a real defect.
 3. **Fail-closed isolation.** If the active client or session cannot verify effective read-only isolation across direct writes, external connectors, and hooks for a fresh `Reviewer`, stop and report the review as invalid or unavailable. Never substitute same-context self-review.
 4. **Blocker loop.** If `Reviewer` reports blocking findings, resolve them with the human in targeted two-block rounds, update the draft (and `docs/domain.md` with fresh preview, approval, and confinement checks before re-hashing if affected), re-hash, and re-run a fresh `Reviewer` on a new batch ID until `Ready for approval (0 blockers)`.
-5. Verify zero hash drift before and after review, record `## Review status` with the exact manifest block, run `spec-integrity.mjs verify-spec`, and present the approval summary in the user's language (path, body SHA-256, manifest SHA-256, verdict, coverage, reservations, accepted risks, and scope).
+5. Verify zero hash drift before and after review, record `## Review status` with the exact manifest block, run `spec-integrity.mts verify-spec`, and present the approval summary in the user's language (path, body SHA-256, manifest SHA-256, verdict, coverage, reservations, accepted risks, and scope).
 6. Hand off to [Mode](../mode/SKILL.md) (`/mirage:mode` or `$mirage:mode`) for implementation only after explicit human specification approval and implementation authorization.

@@ -6,7 +6,7 @@ For an explicit implementation request compare the current unit with the recorde
 
 ## Actions
 
-Match the exact presentation, path, body and manifest hashes, conclusions, coverage, exemptions, reservations, accepted risks and scope. Require both explicit specification approval and permission to implement this unit. Then validate exact current inputs with [Spec Integrity](../scripts/spec-integrity.mjs) before loading [Engineering](../references/engineering.md) or changing anything.
+Match the exact presentation, path, body and manifest hashes, conclusions, coverage, exemptions, reservations, accepted risks and scope. Require both explicit specification approval and permission to implement this unit. Then validate exact current inputs with [Spec Integrity](../scripts/spec-integrity.mts) before loading [Engineering](../references/engineering.md) or changing anything.
 
 After those checks and before product edits, refresh [prior decisions](design.md#prior-decisions) against the approved baseline. Reassess material changes before proceeding.
 

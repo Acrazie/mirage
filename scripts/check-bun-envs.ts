@@ -200,6 +200,16 @@ function checkEnvironment(
   if (envKind === "root" && present.get("bun.lock")) {
     checkRootLockfile(join(dirPath, "bun.lock"), `${prefix}bun.lock`, problems);
   }
+  if (envKind === "root") {
+    const mirageDir = join(rootDir, "mirage");
+    if (lstatOrNull(mirageDir)?.isDirectory()) {
+      for (const name of ["package.json", "bun.lock", "bun.lockb", "tsconfig.json", "tsconfig.mirage.json", "node_modules"]) {
+        if (lstatOrNull(join(mirageDir, name)) !== null) {
+          problems.push(`mirage/${name}: manifests, configs, and dependencies are forbidden inside mirage/`);
+        }
+      }
+    }
+  }
 }
 
 function checkBunEnvs(rootDir: string, scope: Scope): string[] {

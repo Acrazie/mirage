@@ -2,7 +2,7 @@
 
 Mirage coordinates independent and dependent pull requests while keeping Ready-for-review and merge decisions strictly in human hands.
 
-![Delivery opens Draft PRs, monitors checks and stacks with watch-pr.mjs, and leaves Ready and merge authority to the human.](diagrams/v2/delivery.svg)
+![Delivery opens Draft PRs, monitors checks and stacks with watch-pr.mts, and leaves Ready and merge authority to the human.](diagrams/v2/delivery.svg)
 
 ## Stacked and Independent PR Groups
 
@@ -13,15 +13,15 @@ Mirage distinguishes two common multi-PR topologies:
 
 When an integration branch is used (for example `integration/feature`), every Draft PR targets that branch and never pushes directly to `main`.
 
-## Monitoring with `watch-pr.mjs`
+## Monitoring with `watch-pr.mts`
 
-Mirage bundles a zero-dependency ESM monitor (`scripts/watch-pr.mjs`) with three core modes:
+Mirage bundles a zero-dependency Native TypeScript monitor (`scripts/watch-pr.mts`) with three core modes:
 
 | Mode | Command | Behavior |
 | --- | --- | --- |
-| One-shot inspect | `node mirage/scripts/watch-pr.mjs inspect --pr <N>` | Queries PR state, draft status, required checks, and auto-merge state via `gh` GraphQL; exits immediately with structured JSON. |
-| Bounded watch | `node mirage/scripts/watch-pr.mjs watch --pr <N> --until checks\|ready\|merged --max-polls <K>` | Polls within explicit bounds until checks complete, PR is ready, or PR is merged, failing closed on missing/malformed `gh` output or timeout. |
-| Transition assessment | `node mirage/scripts/watch-pr.mjs assess-transition --root <DIR> --target-pr <N>` | Evaluates local worktree/branch alignment, stack bases, and armed auto-merge/queue state before authorizing a transition. |
+| One-shot inspect | `node mirage/scripts/watch-pr.mts inspect --pr <N>` | Queries PR state, draft status, required checks, and auto-merge state via `gh` GraphQL; exits immediately with structured JSON. |
+| Bounded watch | `node mirage/scripts/watch-pr.mts watch --pr <N> --until checks\|ready\|merged --max-polls <K>` | Polls within explicit bounds until checks complete, PR is ready, or PR is merged, failing closed on missing/malformed `gh` output or timeout. |
+| Transition assessment | `node mirage/scripts/watch-pr.mts assess-transition --root <DIR> --target-pr <N>` | Evaluates local worktree/branch alignment, stack bases, and armed auto-merge/queue state before authorizing a transition. |
 
 ## Human Authority Over Ready and Merge
 

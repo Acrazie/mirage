@@ -4,7 +4,7 @@
 
 Mirage is a single-source workflow plugin for Codex, Claude Code, Cursor, and Antigravity. Read-only requests stay read-only; every non-trivial change starts with a hashed specification, passes independent read-only review, waits for human approval and implementation authorization, and is verified independently before delivery.
 
-![Mirage overview: 5 public entries, 8 internal procedures, 2 independent roles, and 4 zero-dependency ESM tools.](docs/diagrams/v2/overview.svg)
+![Mirage overview: 5 public entries, 8 internal procedures, 2 independent roles, and 4 zero-dependency Native TypeScript tools.](docs/diagrams/v2/overview.svg)
 
 [How Mirage works](docs/05-how-mirage-works.md) · [Reference](docs/06-reference.md)
 
