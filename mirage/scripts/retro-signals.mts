@@ -7,20 +7,21 @@ import {
   lstatSync,
   mkdirSync,
   readdirSync,
-  readFileSync,
   realpathSync,
   renameSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { join, resolve, sep } from "node:path";
+import type { Stats } from "node:fs";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-
-type ConfinedPathResult =
-  | { ok: false; reason: string }
-  | { ok: true; exists: boolean; resolvedPath: string; canonicalRoot: string };
-
-type AccessMode = "read" | "create";
+import {
+  checkConfinedPath,
+  isInsideRoot,
+  readConfinedFileUtf8,
+  readRegularFileUtf8,
+} from "./_confined.mts";
+import { parseStrictToml, validateConfigObject } from "./mirage-config.mts";
 
 export interface RawSignal {
   source: string;
@@ -44,12 +45,21 @@ export interface ClusteredSignal {
   refs: string[];
 }
 
+export interface GitLogRecord {
+  sha: string;
+  date: string;
+  subject: string;
+  paths: string[] | null;
+}
+
 interface FlagDef {
   required?: boolean;
   boolean?: boolean;
 }
 
 interface RetroConfig {
+  autoDetectSources: boolean;
+  explicitSources: boolean;
   sources: string[];
   layers: string[];
   excludePaths: string[];
@@ -96,10 +106,16 @@ type CollectResult =
 const DEFAULT_CONFIG_PATH = ".mirage/config.toml";
 const STATE_REL_PATH = ".mirage/state.json";
 const MAX_SIGNALS = 200;
+const MAX_REFS = 10;
+const MAX_GIT_META_BYTES = 1024 * 1024;
+const MAX_GIT_LOG_BUFFER = 8 * 1024 * 1024;
 const DEFAULT_GIT_LIMIT = 30;
 const DEFAULT_GH_LIMIT = 20;
 const DEFAULT_SOURCES = ["git-history", "ci-failures", "session-transcripts"];
 const DEFAULT_LAYERS = ["linter", "hooks", "skills", "agents-md"];
+const SHA40_RE = /^[0-9a-f]{40}$/i;
+const STRICT_POS_INT_RE = /^[1-9]\d*$/;
+const SCOPED_COMMIT_RE = /^(?:fix|revert)\(([a-z0-9][a-z0-9._/-]*)\)!?:/i;
 const LAYER_PRECEDENCE: Record<string, string> = {
   "redundant-tests": "linter",
   "escape-hatch-comments": "linter",
@@ -119,10 +135,17 @@ class UsageError extends Error {
   }
 }
 
+function errCode(err: unknown): string | undefined {
+  return err !== null && typeof err === "object" && "code" in err && typeof err.code === "string"
+    ? err.code
+    : undefined;
+}
+
 function errCodeOrMessage(err: unknown): string {
-  if (err !== null && typeof err === "object") {
-    if ("code" in err && typeof err.code === "string") return err.code;
-    if ("message" in err && typeof err.message === "string") return err.message;
+  const code = errCode(err);
+  if (code !== undefined) return code;
+  if (err !== null && typeof err === "object" && "message" in err && typeof err.message === "string") {
+    return err.message;
   }
   return String(err);
 }
@@ -139,77 +162,29 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function isInsideRoot(canonicalRoot: string, candidateRealPath: string): boolean {
-  return candidateRealPath === canonicalRoot || candidateRealPath.startsWith(canonicalRoot + sep);
+function normalizeExcludePrefix(raw: string): string {
+  return raw.replaceAll("\\", "/").replace(/\/+$/u, "");
 }
 
-function validateRelativePathSyntax(relPath: string): string | null {
-  if (typeof relPath !== "string" || relPath.length === 0) return "Path must be a non-empty relative path";
-  if (relPath.includes("\0") || relPath.includes("\\") || relPath.startsWith("/") || relPath.endsWith("/")) {
-    return `Invalid relative path: ${relPath}`;
+function matchesExcludePaths(relPosixPath: string, excludePaths: readonly string[]): boolean {
+  const normalized = normalizeExcludePrefix(relPosixPath);
+  for (const rawExcl of excludePaths) {
+    const excl = normalizeExcludePrefix(rawExcl);
+    if (!excl) continue;
+    if (normalized === excl || normalized.startsWith(excl + "/")) return true;
   }
-  for (const seg of relPath.split("/")) {
-    if (!seg || seg === "." || seg === "..") return `Invalid path segment in: ${relPath}`;
-  }
-  return null;
+  return false;
 }
 
-function checkConfinedPath(root: string, relPath: string, mode: AccessMode = "read"): ConfinedPathResult {
-  const syntaxError = validateRelativePathSyntax(relPath);
-  if (syntaxError) return { ok: false, reason: syntaxError };
-  let canonicalRoot: string;
-  try {
-    const rootStat = lstatSync(root);
-    if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) {
-      return { ok: false, reason: "Repository root must be a non-symlink directory" };
-    }
-    canonicalRoot = realpathSync(root);
-  } catch (err) {
-    return { ok: false, reason: `Unreadable repository root: ${errCodeOrMessage(err)}` };
-  }
-  const segments = relPath.split("/");
-  const resolved = resolve(canonicalRoot, ...segments);
-  if (!isInsideRoot(canonicalRoot, resolved)) return { ok: false, reason: `Path escapes root: ${relPath}` };
-  let current = canonicalRoot;
-  let allParentsExist = true;
-  for (let i = 0; i < segments.length - 1; i++) {
-    const seg = segments[i];
-    if (seg === undefined) return { ok: false, reason: `Missing segment at index ${i}` };
-    current = join(current, seg);
-    let st;
-    try {
-      st = lstatSync(current);
-    } catch (err) {
-      if (isPlainObject(err) && err.code === "ENOENT" && mode === "create") {
-        allParentsExist = false;
-        break;
-      }
-      return { ok: false, reason: `Missing or unreadable parent: ${segments.slice(0, i + 1).join("/")}` };
-    }
-    if (st.isSymbolicLink() || !st.isDirectory()) {
-      return { ok: false, reason: `Unsafe parent component: ${segments.slice(0, i + 1).join("/")}` };
-    }
-    if (!isInsideRoot(canonicalRoot, realpathSync(current))) {
-      return { ok: false, reason: `Parent escapes root: ${segments.slice(0, i + 1).join("/")}` };
-    }
-  }
-  if (!allParentsExist) return { ok: true, exists: false, resolvedPath: resolved, canonicalRoot };
-  let st;
-  try {
-    st = lstatSync(resolved);
-  } catch (err) {
-    if (isPlainObject(err) && err.code === "ENOENT" && mode === "create") {
-      return { ok: true, exists: false, resolvedPath: resolved, canonicalRoot };
-    }
-    return { ok: false, reason: `Target missing or unreadable: ${relPath}` };
-  }
-  if (st.isSymbolicLink() || !st.isFile() || st.nlink > 1) {
-    return { ok: false, reason: `Unsafe destination file: ${relPath}` };
-  }
-  if (!isInsideRoot(canonicalRoot, realpathSync(resolved))) {
-    return { ok: false, reason: `Target escapes root: ${relPath}` };
-  }
-  return { ok: true, exists: true, resolvedPath: resolved, canonicalRoot };
+function parseStrictPositiveInt(value: unknown): number | null {
+  const raw = typeof value === "number"
+    ? (Number.isSafeInteger(value) && value > 0 ? String(value) : "")
+    : typeof value === "string"
+      ? value.trim()
+      : "";
+  if (!STRICT_POS_INT_RE.test(raw)) return null;
+  const num = Number(raw);
+  return Number.isSafeInteger(num) && num > 0 ? num : null;
 }
 
 function classifyCommitMessage(subject: string): string | null {
@@ -221,9 +196,36 @@ function classifyCommitMessage(subject: string): string | null {
   return null;
 }
 
-export function parseGitLogOutput(raw: unknown): RawSignal[] {
-  if (typeof raw !== "string" || raw.trim().length === 0) return [];
-  const signals: RawSignal[] = [];
+export function parseGitLogRecords(raw: unknown): GitLogRecord[] {
+  if (typeof raw !== "string" || raw.length === 0) return [];
+  const records: GitLogRecord[] = [];
+  if (raw.includes("\x1e")) {
+    for (const chunk of raw.split("\x1e")) {
+      if (!chunk) continue;
+      const lines = chunk.split(/\r?\n/);
+      let headerIdx = -1;
+      for (let i = 0; i < lines.length; i++) {
+        if ((lines[i] ?? "").length > 0) {
+          headerIdx = i;
+          break;
+        }
+      }
+      if (headerIdx === -1) continue;
+      const header = lines[headerIdx] ?? "";
+      const parts = header.split("\t");
+      const sha = (parts[0] ?? "").trim();
+      const date = (parts[1] ?? "").trim();
+      const subject = parts.slice(2).join("\t").trim();
+      if (!sha || !subject) continue;
+      const paths: string[] = [];
+      for (let i = headerIdx + 1; i < lines.length; i++) {
+        const line = (lines[i] ?? "").trim();
+        if (line) paths.push(line);
+      }
+      records.push({ sha, date, subject, paths });
+    }
+    return records;
+  }
   for (const line of raw.split(/\r?\n/)) {
     if (!line.trim()) continue;
     const parts = line.split("\t");
@@ -231,21 +233,38 @@ export function parseGitLogOutput(raw: unknown): RawSignal[] {
     const date = (parts[1] ?? "").trim();
     const subject = parts.slice(2).join("\t").trim();
     if (!sha || !subject) continue;
-    const category = classifyCommitMessage(subject);
+    records.push({ sha, date, subject, paths: null });
+  }
+  return records;
+}
+
+export function parseGitLogOutput(raw: unknown, excludePaths: readonly string[] = []): RawSignal[] {
+  const records = parseGitLogRecords(raw);
+  const signals: RawSignal[] = [];
+  for (const rec of records) {
+    if (
+      excludePaths.length > 0 &&
+      rec.paths !== null &&
+      rec.paths.length > 0 &&
+      rec.paths.every((p) => matchesExcludePaths(p, excludePaths))
+    ) {
+      continue;
+    }
+    const category = classifyCommitMessage(rec.subject);
     if (!category) continue;
     signals.push({
       source: "git-history",
       category,
-      summary: subject.slice(0, 120),
-      timestamp: date || null,
-      ref: sha.slice(0, 12),
+      summary: rec.subject.slice(0, 120),
+      timestamp: rec.date || null,
+      ref: rec.sha.slice(0, 12),
       critical: category === "revert-commit",
     });
   }
   return signals;
 }
 
-export function parseGhRunsJson(raw: unknown): RawSignal[] {
+export function parseGhRunsJson(raw: unknown, sinceRunId?: string | null): RawSignal[] {
   let runs: unknown;
   try {
     runs = typeof raw === "string" ? JSON.parse(raw) : raw;
@@ -253,9 +272,14 @@ export function parseGhRunsJson(raw: unknown): RawSignal[] {
     return [];
   }
   if (!Array.isArray(runs)) return [];
+  const priorId = sinceRunId !== undefined && sinceRunId !== null ? parseStrictPositiveInt(sinceRunId) : null;
   const signals: RawSignal[] = [];
   for (const run of runs) {
     if (!isPlainObject(run)) continue;
+    const numericId = parseStrictPositiveInt(run.databaseId);
+    if (priorId !== null) {
+      if (numericId === null || numericId <= priorId) continue;
+    }
     const conclusion = String(run.conclusion ?? "").toLowerCase();
     if (conclusion !== "failure" && conclusion !== "timed_out" && conclusion !== "cancelled") continue;
     const name = String(run.name ?? "CI workflow").trim();
@@ -264,7 +288,7 @@ export function parseGhRunsJson(raw: unknown): RawSignal[] {
       category: "ci-failure",
       summary: `${name} (${conclusion})`,
       timestamp: typeof run.createdAt === "string" ? run.createdAt : null,
-      ref: String(run.databaseId ?? run.headSha ?? "unknown"),
+      ref: String(numericId ?? run.databaseId ?? run.headSha ?? "unknown"),
       critical: conclusion === "failure",
     });
   }
@@ -324,6 +348,20 @@ export function routeToInversePyramid(category: string, allowedLayers: string[] 
   return allowedLayers[0] ?? "agents-md";
 }
 
+function buildClusterKey(sig: RawSignal): string {
+  if (sig.source === "git-history") {
+    const match = SCOPED_COMMIT_RE.exec(sig.summary.trim());
+    const scope = match?.[1];
+    if (scope !== undefined) {
+      return `${sig.source}::${sig.category}::scope:${scope.toLowerCase()}`;
+    }
+  }
+  if (sig.source === "session-transcripts") {
+    return `${sig.source}::${sig.category}`;
+  }
+  return `${sig.source}::${sig.category}::${sig.summary.toLowerCase().replace(/\s+/g, " ").trim()}`;
+}
+
 export function clusterSignals(
   rawSignals: RawSignal[],
   options: { nowIso?: string; allowedLayers?: string[] } = {},
@@ -332,7 +370,7 @@ export function clusterSignals(
   const allowedLayers = options.allowedLayers ?? DEFAULT_LAYERS;
   const buckets = new Map<string, ClusteredSignal>();
   for (const sig of rawSignals) {
-    const key = `${sig.source}::${sig.category}::${sig.summary.toLowerCase().replace(/\s+/g, " ").trim()}`;
+    const key = buildClusterKey(sig);
     const ts = sig.timestamp ?? now;
     let item = buckets.get(key);
     if (!item) {
@@ -349,72 +387,227 @@ export function clusterSignals(
         refs: [],
       };
       buckets.set(key, item);
+    } else if (ts >= item.lastSeenAt) {
+      item.summary = sig.summary;
     }
     item.count++;
     if (sig.critical) item.critical = true;
     if (ts < item.firstSeenAt) item.firstSeenAt = ts;
     if (ts > item.lastSeenAt) item.lastSeenAt = ts;
-    if (sig.ref && !item.refs.includes(sig.ref) && item.refs.length < 10) {
+    if (sig.ref && !item.refs.includes(sig.ref) && item.refs.length < MAX_REFS) {
       item.refs.push(sig.ref);
     }
   }
   return [...buckets.values()]
-    .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
+    .sort((a, b) => b.count - a.count || b.lastSeenAt.localeCompare(a.lastSeenAt) || a.id.localeCompare(b.id))
     .slice(0, MAX_SIGNALS);
 }
 
-function readMinimalRetroConfig(canonicalRoot: string, configPath: string): RetroConfig {
-  const defaults: RetroConfig = { sources: [...DEFAULT_SOURCES], layers: [...DEFAULT_LAYERS], excludePaths: [] };
-  const check = checkConfinedPath(canonicalRoot, configPath, "read");
-  if (!check.ok || !check.exists) return defaults;
-  const text = readFileSync(check.resolvedPath, "utf8");
-  let inRetro = false;
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.replace(/#.*$/, "").trim();
-    if (!line) continue;
-    if (line.startsWith("[")) {
-      inRetro = line === "[retro]";
-      continue;
-    }
-    if (!inRetro) continue;
-    const eq = line.indexOf("=");
-    if (eq <= 0) continue;
-    const key = line.slice(0, eq).trim();
-    const val = line.slice(eq + 1).trim();
-    if (!val.startsWith("[") || !val.endsWith("]")) continue;
-    try {
-      const parsed: unknown = JSON.parse(val.replaceAll("'", '"'));
-      if (!Array.isArray(parsed) || parsed.some((item): item is never => typeof item !== "string")) continue;
-      const strings = parsed as string[];
-      if (key === "sources") defaults.sources = strings.filter((s) => DEFAULT_SOURCES.includes(s));
-      if (key === "layers") defaults.layers = strings.filter((l) => DEFAULT_LAYERS.includes(l));
-      if (key === "exclude_paths") defaults.excludePaths = strings;
-    } catch {
-      continue;
-    }
-  }
-  return defaults;
+function normalizePriorSignal(entry: unknown, allowedLayers: string[]): ClusteredSignal | null {
+  if (!isPlainObject(entry)) return null;
+  if (typeof entry.id !== "string" || entry.id.length === 0) return null;
+  if (typeof entry.source !== "string" || entry.source.length === 0) return null;
+  if (typeof entry.category !== "string" || entry.category.length === 0) return null;
+  if (typeof entry.summary !== "string") return null;
+  if (typeof entry.count !== "number" || !Number.isInteger(entry.count) || entry.count < 0) return null;
+  if (typeof entry.firstSeenAt !== "string" || typeof entry.lastSeenAt !== "string") return null;
+  const refs = Array.isArray(entry.refs)
+    ? entry.refs.filter((r): r is string => typeof r === "string" && r.length > 0).slice(0, MAX_REFS)
+    : [];
+  const layer = typeof entry.layer === "string" && entry.layer.length > 0
+    ? entry.layer
+    : routeToInversePyramid(entry.category, allowedLayers);
+  return {
+    id: entry.id,
+    source: entry.source,
+    category: entry.category,
+    layer,
+    summary: entry.summary,
+    count: entry.count,
+    critical: entry.critical === true,
+    firstSeenAt: entry.firstSeenAt,
+    lastSeenAt: entry.lastSeenAt,
+    refs,
+  };
 }
 
-function hasGitHubRemote(canonicalRoot: string): boolean {
-  const cfgPath = join(canonicalRoot, ".git", "config");
+export function mergeSignals(
+  priorSignals: readonly unknown[],
+  newSignals: readonly ClusteredSignal[],
+  allowedLayers: string[] = DEFAULT_LAYERS,
+): ClusteredSignal[] {
+  const merged = new Map<string, ClusteredSignal>();
+  for (const rawPrior of priorSignals) {
+    const normalized = normalizePriorSignal(rawPrior, allowedLayers);
+    if (!normalized) continue;
+    merged.set(normalized.id, normalized);
+  }
+  for (const sig of newSignals) {
+    const existing = merged.get(sig.id);
+    if (!existing) {
+      merged.set(sig.id, { ...sig, refs: sig.refs.slice(0, MAX_REFS) });
+      continue;
+    }
+    const refs: string[] = [...sig.refs];
+    for (const ref of existing.refs) {
+      if (!refs.includes(ref)) refs.push(ref);
+      if (refs.length >= MAX_REFS) break;
+    }
+    const useNewSummary = sig.lastSeenAt >= existing.lastSeenAt;
+    merged.set(sig.id, {
+      id: existing.id,
+      source: existing.source,
+      category: existing.category,
+      layer: sig.layer || existing.layer,
+      summary: useNewSummary ? sig.summary : existing.summary,
+      count: existing.count + sig.count,
+      critical: existing.critical || sig.critical,
+      firstSeenAt: sig.firstSeenAt < existing.firstSeenAt ? sig.firstSeenAt : existing.firstSeenAt,
+      lastSeenAt: sig.lastSeenAt > existing.lastSeenAt ? sig.lastSeenAt : existing.lastSeenAt,
+      refs: refs.slice(0, MAX_REFS),
+    });
+  }
+  return [...merged.values()]
+    .sort((a, b) => b.count - a.count || b.lastSeenAt.localeCompare(a.lastSeenAt) || a.id.localeCompare(b.id))
+    .slice(0, MAX_SIGNALS);
+}
+
+function loadRetroConfig(
+  canonicalRoot: string,
+  configPath: string,
+): { ok: true; config: RetroConfig } | { ok: false; error: string } {
+  const defaults: RetroConfig = {
+    autoDetectSources: true,
+    explicitSources: false,
+    sources: [...DEFAULT_SOURCES],
+    layers: [...DEFAULT_LAYERS],
+    excludePaths: [],
+  };
+  const existsCheck = checkConfinedPath(canonicalRoot, configPath, "create");
+  if (!existsCheck.ok) {
+    return { ok: false, error: `Config confinement failed: ${existsCheck.reason}` };
+  }
+  if (!existsCheck.exists) {
+    return { ok: true, config: defaults };
+  }
+  const readRes = readConfinedFileUtf8(canonicalRoot, configPath);
+  if (!readRes.ok) {
+    return { ok: false, error: `Config read failed: ${readRes.reason}` };
+  }
+  let parsed: Record<string, unknown>;
   try {
-    const st = lstatSync(cfgPath);
-    if (st.isSymbolicLink() || !st.isFile()) return false;
-    return /github\.com/i.test(readFileSync(cfgPath, "utf8"));
+    parsed = parseStrictToml(readRes.text);
+  } catch (err) {
+    return { ok: false, error: `Invalid TOML config (${configPath}): ${errMessage(err)}` };
+  }
+  const validated = validateConfigObject(parsed);
+  if (!validated.ok) {
+    return { ok: false, error: `Invalid config schema (${configPath}): ${validated.errors.join("; ")}` };
+  }
+  const rawRetro = isPlainObject(parsed.retro) ? parsed.retro : {};
+  const explicitSources = Object.prototype.hasOwnProperty.call(rawRetro, "sources");
+  const retro = validated.config.retro;
+  const autoDetectSources = typeof retro.auto_detect_sources === "boolean" ? retro.auto_detect_sources : true;
+  const sources = Array.isArray(retro.sources)
+    ? retro.sources.filter((s): s is string => typeof s === "string")
+    : [...DEFAULT_SOURCES];
+  const layers = Array.isArray(retro.layers)
+    ? retro.layers.filter((l): l is string => typeof l === "string")
+    : [...DEFAULT_LAYERS];
+  const excludePaths = Array.isArray(retro.exclude_paths)
+    ? retro.exclude_paths.filter((p): p is string => typeof p === "string")
+    : [];
+  return {
+    ok: true,
+    config: { autoDetectSources, explicitSources, sources, layers, excludePaths },
+  };
+}
+
+function isSafeNonSymlinkDir(dirPath: string): boolean {
+  try {
+    const st = lstatSync(dirPath);
+    return !st.isSymbolicLink() && st.isDirectory();
   } catch {
     return false;
   }
 }
 
-function loadExistingState(canonicalRoot: string): Record<string, unknown> | null {
-  const check = checkConfinedPath(canonicalRoot, STATE_REL_PATH, "create");
-  if (!check.ok || !check.exists) return null;
+export function hasGitHubRemote(canonicalRoot: string): boolean {
+  const dotGitPath = join(canonicalRoot, ".git");
+  let dotGitStat: Stats;
   try {
-    const parsed: unknown = JSON.parse(readFileSync(check.resolvedPath, "utf8"));
-    return isPlainObject(parsed) ? parsed : null;
+    dotGitStat = lstatSync(dotGitPath);
   } catch {
-    return null;
+    return false;
+  }
+  if (dotGitStat.isSymbolicLink()) return false;
+
+  let configPath: string;
+  if (dotGitStat.isDirectory()) {
+    configPath = join(dotGitPath, "config");
+  } else if (dotGitStat.isFile() && dotGitStat.nlink === 1) {
+    const dotGitRead = readRegularFileUtf8(dotGitPath, MAX_GIT_META_BYTES);
+    if (!dotGitRead.ok) return false;
+    const match = /^gitdir:[ \t]*(.+)$/m.exec(dotGitRead.text);
+    const rawGitdir = match?.[1];
+    if (rawGitdir === undefined) return false;
+    const gitdirValue = rawGitdir.trim();
+    if (!gitdirValue || gitdirValue.includes("\r") || gitdirValue.includes("\0")) return false;
+    const resolvedGitdir = isAbsolute(gitdirValue) ? resolve(gitdirValue) : resolve(canonicalRoot, gitdirValue);
+    if (!isSafeNonSymlinkDir(resolvedGitdir)) return false;
+
+    const commonDirFile = join(resolvedGitdir, "commondir");
+    let commonDir = resolvedGitdir;
+    let hasCommonDir = false;
+    try {
+      const cdStat = lstatSync(commonDirFile);
+      if (cdStat.isSymbolicLink() || !cdStat.isFile() || cdStat.nlink !== 1) return false;
+      hasCommonDir = true;
+    } catch (err) {
+      if (errCode(err) !== "ENOENT") return false;
+    }
+
+    if (hasCommonDir) {
+      const cdRead = readRegularFileUtf8(commonDirFile, MAX_GIT_META_BYTES);
+      if (!cdRead.ok) return false;
+      const cdValue = cdRead.text.trim();
+      if (!cdValue || cdValue.includes("\r") || cdValue.includes("\0")) return false;
+      const resolvedCommonDir = isAbsolute(cdValue) ? resolve(cdValue) : resolve(resolvedGitdir, cdValue);
+      if (!isSafeNonSymlinkDir(resolvedCommonDir)) return false;
+      commonDir = resolvedCommonDir;
+    }
+
+    const commonConfigPath = join(commonDir, "config");
+    const commonConfigRead = readRegularFileUtf8(commonConfigPath, MAX_GIT_META_BYTES);
+    if (commonConfigRead.ok) {
+      return /github\.com/i.test(commonConfigRead.text);
+    }
+    if (commonConfigRead.code !== "ENOENT" || commonDir === resolvedGitdir) {
+      return false;
+    }
+    configPath = join(resolvedGitdir, "config");
+  } else {
+    return false;
+  }
+
+  const cfgRead = readRegularFileUtf8(configPath, MAX_GIT_META_BYTES);
+  if (!cfgRead.ok) return false;
+  return /github\.com/i.test(cfgRead.text);
+}
+
+function loadExistingState(
+  canonicalRoot: string,
+): { ok: true; state: Record<string, unknown> | null } | { ok: false; error: string } {
+  const check = checkConfinedPath(canonicalRoot, STATE_REL_PATH, "create");
+  if (!check.ok) return { ok: false, error: `State confinement failed: ${check.reason}` };
+  if (!check.exists) return { ok: true, state: null };
+  const readRes = readConfinedFileUtf8(canonicalRoot, STATE_REL_PATH);
+  if (!readRes.ok) return { ok: false, error: `State read failed: ${readRes.reason}` };
+  try {
+    const parsed: unknown = JSON.parse(readRes.text);
+    return { ok: true, state: isPlainObject(parsed) ? parsed : null };
+  } catch {
+    return { ok: true, state: null };
   }
 }
 
@@ -443,6 +636,15 @@ function writeStateAtomic(canonicalRoot: string, state: Record<string, unknown>)
   }
 }
 
+function isSafeGitEntry(canonicalRoot: string): boolean {
+  try {
+    const st = lstatSync(join(canonicalRoot, ".git"));
+    return !st.isSymbolicLink() && (st.isDirectory() || (st.isFile() && st.nlink === 1));
+  } catch {
+    return false;
+  }
+}
+
 export function collectSignals({
   root,
   configPath = DEFAULT_CONFIG_PATH,
@@ -452,61 +654,83 @@ export function collectSignals({
   updateStateFlag = false,
   dryRun = false,
 }: CollectOptions): CollectResult {
+  const normalizedRoot = resolve(root);
   let canonicalRoot: string;
   try {
-    const st = lstatSync(root);
+    const st = lstatSync(normalizedRoot);
     if (st.isSymbolicLink() || !st.isDirectory()) {
       return { ok: false, command: "collect", error: "Repository root must be a non-symlink directory" };
     }
-    canonicalRoot = realpathSync(root);
+    canonicalRoot = realpathSync(normalizedRoot);
   } catch (err) {
     return { ok: false, command: "collect", error: `Unreadable repository root: ${errCodeOrMessage(err)}` };
   }
 
-  const retroConfig = readMinimalRetroConfig(canonicalRoot, configPath);
-  const existingState = loadExistingState(canonicalRoot);
-  const priorCursor = isPlainObject(existingState?.retroCursor) ? existingState.retroCursor : {};
-  const effectiveSince = sinceCommit ?? (typeof priorCursor.lastCommitSha === "string" ? priorCursor.lastCommitSha : null);
+  const configLoad = loadRetroConfig(canonicalRoot, configPath);
+  if (!configLoad.ok) {
+    return { ok: false, command: "collect", error: configLoad.error };
+  }
+  const retroConfig = configLoad.config;
 
+  const stateLoad = loadExistingState(canonicalRoot);
+  if (!stateLoad.ok) {
+    return { ok: false, command: "collect", error: stateLoad.error };
+  }
+  const existingState = stateLoad.state;
+  const priorCursor = isPlainObject(existingState?.retroCursor) ? existingState.retroCursor : {};
+  const priorSignals = Array.isArray(existingState?.signals) ? existingState.signals : [];
+  const effectiveSince = sinceCommit ?? (typeof priorCursor.lastCommitSha === "string" ? priorCursor.lastCommitSha : null);
+  const priorCiRunId = typeof priorCursor.lastCiRunId === "string" ? priorCursor.lastCiRunId : null;
+  const priorTranscriptWatermark =
+    typeof priorCursor.lastTranscriptWatermark === "string" && priorCursor.lastTranscriptWatermark.length > 0
+      ? priorCursor.lastTranscriptWatermark
+      : null;
+
+  const autoProbesAllowed = retroConfig.explicitSources || retroConfig.autoDetectSources;
   const detectedSources: Record<string, SourceStatus> = {
-    "git-history": { available: false, detail: "disabled" },
-    "ci-failures": { available: false, detail: "disabled" },
+    "git-history": { available: false, detail: autoProbesAllowed ? "disabled" : "auto-detect disabled" },
+    "ci-failures": { available: false, detail: autoProbesAllowed ? "disabled" : "auto-detect disabled" },
     "session-transcripts": { available: false, detail: "not provided" },
   };
   const harvested: RawSignal[] = [];
   let newestCommitSha: string | null = effectiveSince;
-  let newestCiRunId: string | null = typeof priorCursor.lastCiRunId === "string" ? priorCursor.lastCiRunId : null;
-  let transcriptWatermark: string | null =
-    typeof priorCursor.lastTranscriptWatermark === "string" ? priorCursor.lastTranscriptWatermark : null;
+  let newestCiRunId: string | null = priorCiRunId;
+  let transcriptWatermark: string | null = priorTranscriptWatermark;
 
-  const hasGit = existsSync(join(canonicalRoot, ".git"));
-  if (retroConfig.sources.includes("git-history")) {
+  const hasGit = isSafeGitEntry(canonicalRoot);
+  if (autoProbesAllowed && retroConfig.sources.includes("git-history")) {
     if (!hasGit) {
       detectedSources["git-history"] = { available: false, detail: "not a git repository" };
     } else {
       const rangeArgs = effectiveSince ? [`${effectiveSince}..HEAD`] : ["-n", String(DEFAULT_GIT_LIMIT)];
-      const gitRes = spawnSync("git", ["log", ...rangeArgs, "--format=%H\t%cI\t%s"], {
-        cwd: canonicalRoot,
-        encoding: "utf8",
-        timeout: 15_000,
-      });
+      const gitRes = spawnSync(
+        "git",
+        ["-c", "core.quotepath=false", "log", ...rangeArgs, "--name-only", "--format=%x1e%H%x09%cI%x09%s"],
+        {
+          cwd: canonicalRoot,
+          encoding: "utf8",
+          timeout: 15_000,
+          maxBuffer: MAX_GIT_LOG_BUFFER,
+        },
+      );
       if (gitRes.error) {
         detectedSources["git-history"] = { available: false, detail: "git unavailable" };
       } else if (gitRes.status !== 0) {
         detectedSources["git-history"] = { available: false, detail: "git log failed" };
       } else {
-        const lines = (gitRes.stdout ?? "").trim().split(/\r?\n/).filter(Boolean);
-        const firstLine = lines[0];
-        if (firstLine !== undefined) {
-          newestCommitSha = firstLine.split("\t")[0] ?? newestCommitSha;
+        const stdout = gitRes.stdout ?? "";
+        const records = parseGitLogRecords(stdout);
+        const firstSha = records[0]?.sha;
+        if (firstSha !== undefined && SHA40_RE.test(firstSha)) {
+          newestCommitSha = firstSha;
         }
-        harvested.push(...parseGitLogOutput(gitRes.stdout ?? ""));
-        detectedSources["git-history"] = { available: true, detail: `scanned ${lines.length} commits` };
+        harvested.push(...parseGitLogOutput(stdout, retroConfig.excludePaths));
+        detectedSources["git-history"] = { available: true, detail: `scanned ${records.length} commits` };
       }
     }
   }
 
-  if (retroConfig.sources.includes("ci-failures")) {
+  if (autoProbesAllowed && retroConfig.sources.includes("ci-failures")) {
     if (!hasGit || !hasGitHubRemote(canonicalRoot)) {
       detectedSources["ci-failures"] = { available: false, detail: "no github remote" };
     } else {
@@ -523,10 +747,18 @@ export function collectSignals({
       } else {
         try {
           const runs: unknown = JSON.parse(ghRes.stdout ?? "[]");
-          if (Array.isArray(runs) && runs.length > 0 && isPlainObject(runs[0]) && runs[0].databaseId !== undefined) {
-            newestCiRunId = String(runs[0].databaseId);
+          if (Array.isArray(runs)) {
+            let maxRunId = priorCiRunId !== null ? parseStrictPositiveInt(priorCiRunId) : null;
+            for (const run of runs) {
+              if (!isPlainObject(run)) continue;
+              const id = parseStrictPositiveInt(run.databaseId);
+              if (id !== null && (maxRunId === null || id > maxRunId)) {
+                maxRunId = id;
+              }
+            }
+            if (maxRunId !== null) newestCiRunId = String(maxRunId);
           }
-          harvested.push(...parseGhRunsJson(runs));
+          harvested.push(...parseGhRunsJson(runs, priorCiRunId));
           detectedSources["ci-failures"] = { available: true, detail: `scanned ${Array.isArray(runs) ? runs.length : 0} runs` };
         } catch {
           detectedSources["ci-failures"] = { available: false, detail: "malformed gh output" };
@@ -535,33 +767,48 @@ export function collectSignals({
     }
   }
 
-  if (retroConfig.sources.includes("session-transcripts") && transcriptDir) {
-    let dirStat;
+  if (transcriptDir) {
+    const normalizedTranscriptDir = resolve(transcriptDir);
+    let dirStat: Stats;
     try {
-      dirStat = lstatSync(transcriptDir);
+      dirStat = lstatSync(normalizedTranscriptDir);
     } catch {
       return { ok: false, command: "collect", error: "Transcript directory missing or unreadable" };
     }
     if (dirStat.isSymbolicLink() || !dirStat.isDirectory()) {
       return { ok: false, command: "collect", error: "Transcript directory must be a non-symlink directory" };
     }
-    const entries = readdirSync(transcriptDir).filter((name) => name.endsWith(".jsonl")).sort().slice(0, 20);
+    const canonicalTranscriptDir = realpathSync(normalizedTranscriptDir);
+    const eligibleEntries = readdirSync(canonicalTranscriptDir)
+      .filter((name) => name.endsWith(".jsonl"))
+      .sort()
+      .filter((name) => priorTranscriptWatermark === null || name > priorTranscriptWatermark)
+      .filter((name) => {
+        if (retroConfig.excludePaths.length === 0) return true;
+        const full = join(canonicalTranscriptDir, name);
+        if (!isInsideRoot(canonicalRoot, full)) return true;
+        const relPosix = relative(canonicalRoot, full).split(sep).join("/");
+        return !matchesExcludePaths(relPosix, retroConfig.excludePaths);
+      })
+      .slice(-20);
+
     let scanned = 0;
-    for (const name of entries) {
-      const full = join(transcriptDir, name);
-      const st = lstatSync(full);
-      if (st.isSymbolicLink() || !st.isFile() || st.nlink > 1) {
-        return { ok: false, command: "collect", error: `Unsafe transcript file: ${name}` };
+    for (const name of eligibleEntries) {
+      const full = join(canonicalTranscriptDir, name);
+      const readRes = readRegularFileUtf8(full);
+      if (!readRes.ok) {
+        return { ok: false, command: "collect", error: `Unsafe transcript file (${name}): ${readRes.reason}` };
       }
-      harvested.push(...parseTranscriptEntries(readFileSync(full, "utf8"), name));
+      harvested.push(...parseTranscriptEntries(readRes.text, name));
       transcriptWatermark = name;
       scanned++;
     }
     detectedSources["session-transcripts"] = { available: true, detail: `scanned ${scanned} transcript files` };
   }
 
-  const clustered = clusterSignals(harvested, { nowIso, allowedLayers: retroConfig.layers });
-  const actionable = clustered.filter((sig) => sig.count >= 2 || sig.critical);
+  const newlyClustered = clusterSignals(harvested, { nowIso, allowedLayers: retroConfig.layers });
+  const effectiveSignals = mergeSignals(priorSignals, newlyClustered, retroConfig.layers);
+  const actionable = effectiveSignals.filter((sig) => sig.count >= 2 || sig.critical);
   const retroCursor: RetroCursor = {
     lastRunAt: nowIso,
     lastCommitSha: newestCommitSha,
@@ -572,7 +819,7 @@ export function collectSignals({
     schemaVersion: 1,
     detectedSources,
     retroCursor,
-    signals: clustered,
+    signals: effectiveSignals,
   };
 
   let stateUpdated = false;
@@ -592,10 +839,10 @@ export function collectSignals({
     statePath: STATE_REL_PATH,
     detectedSources,
     retroCursor,
-    signalCount: clustered.length,
+    signalCount: effectiveSignals.length,
     actionableCount: actionable.length,
     excludePaths: retroConfig.excludePaths,
-    signals: clustered,
+    signals: effectiveSignals,
   };
 }
 

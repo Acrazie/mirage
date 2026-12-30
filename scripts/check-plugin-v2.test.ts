@@ -89,7 +89,25 @@ const LINKED_RESOURCES = [
   "Mirage Config",
   "Retro Signals",
 ];
-const FUNCTIONAL_FILES = [...SKILL_FILES, ...CANONICAL_RESOURCE_PATHS.map(path => path.slice(6))];
+const INTERNAL_SCRIPT_FILES = ["scripts/_confined.mts"];
+const FUNCTIONAL_FILES = [...SKILL_FILES, ...CANONICAL_RESOURCE_PATHS.map(path => path.slice(6)), ...INTERNAL_SCRIPT_FILES];
+const SIBLING_MTS_IMPORT_RE = /^\.\/(?:_[a-z0-9]|[a-z0-9])[a-z0-9._-]*\.mts$/i;
+
+function extractModuleSpecifiers(source: string): string[] {
+  const specifiers: string[] = [];
+  const patterns = [
+    /\bfrom\s+["']([^"']+)["']/g,
+    /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
+    /\bimport\s+["']([^"']+)["']/g,
+    /\brequire\s*\(\s*["']([^"']+)["']\s*\)/g,
+  ];
+  for (const pattern of patterns) {
+    for (const match of source.matchAll(pattern)) {
+      if (match[1] !== undefined) specifiers.push(match[1]);
+    }
+  }
+  return specifiers;
+}
 const MANIFESTS = {
   antigravity: "plugin.json",
   cursor: ".cursor-plugin/plugin.json",
@@ -266,9 +284,21 @@ export function validatePluginV2(packageRoot: string): string[] {
       if (!text.endsWith("\n") || /\b(todo|tbd|placeholder|stub|fixme|coming soon)\b|https?:\/\//i.test(text)) {
         errors.push(`${rel}: invalid script or placeholder`);
       }
-      for (const [, specifier] of text.matchAll(/(?:from\s+|import\s*\()\s*["']([^"']+)["']/g)) {
-        if (specifier && !specifier.startsWith("node:")) {
+      const scriptDir = posix.dirname(rel);
+      for (const specifier of extractModuleSpecifiers(text)) {
+        if (specifier.startsWith("node:")) continue;
+        if (!SIBLING_MTS_IMPORT_RE.test(specifier)) {
           errors.push(`${rel}: external or non-node import forbidden: ${specifier}`);
+          continue;
+        }
+        const targetRel = posix.normalize(posix.join(scriptDir, specifier));
+        if (targetRel === rel) {
+          errors.push(`${rel}: self-import forbidden: ${specifier}`);
+          continue;
+        }
+        const targetFull = join(root, targetRel);
+        if (!existsSync(targetFull) || lstatSync(targetFull).isSymbolicLink() || !lstatSync(targetFull).isFile()) {
+          errors.push(`${rel}: missing sibling .mts import target: ${specifier}`);
         }
       }
     } else {
@@ -337,6 +367,34 @@ export function validatePluginV2(packageRoot: string): string[] {
       }
     }
   }
+
+  const mtsGraph = new Map<string, string[]>();
+  for (const [rel, text] of docsByRel) {
+    if (!rel.endsWith(".mts")) continue;
+    const scriptDir = posix.dirname(rel);
+    const deps: string[] = [];
+    for (const specifier of extractModuleSpecifiers(text)) {
+      if (SIBLING_MTS_IMPORT_RE.test(specifier)) {
+        const targetRel = posix.normalize(posix.join(scriptDir, specifier));
+        if (docsByRel.has(targetRel)) deps.push(targetRel);
+      }
+    }
+    mtsGraph.set(rel, deps);
+  }
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const visitMts = (node: string): void => {
+    if (visited.has(node)) return;
+    if (visiting.has(node)) {
+      errors.push(`${node}: circular sibling .mts import detected`);
+      return;
+    }
+    visiting.add(node);
+    for (const dep of mtsGraph.get(node) ?? []) visitMts(dep);
+    visiting.delete(node);
+    visited.add(node);
+  };
+  for (const node of mtsGraph.keys()) visitMts(node);
 
   for (const [rel, text] of docsByRel) {
     if (rel.endsWith(".mts")) continue;
@@ -496,11 +554,21 @@ export function validatePluginV2(packageRoot: string): string[] {
   }
 
   const designDoc = docsByRel.get("procedures/design.md") ?? "";
+  const deliveryDoc = docsByRel.get("procedures/delivery.md") ?? "";
   if (mode && !/two-block layout/i.test(mode)) {
     errors.push("skills/mode/SKILL.md: RSR-09 missing 2-block decision-interview format");
   }
+  if (mode && (!/\.mirage\/config\.toml/.test(mode) || !/\[specs\]\.dir/.test(mode) || !/\[specs\]\.pattern/.test(mode) || !/\[specs\]\.language/.test(mode))) {
+    errors.push("skills/mode/SKILL.md: W1-06 missing .mirage/config.toml [specs] wiring");
+  }
   if (designDoc && !/two-block layout/i.test(designDoc)) {
     errors.push("procedures/design.md: RSR-09 missing 2-block decision-interview format");
+  }
+  if (designDoc && (!/\.mirage\/config\.toml/.test(designDoc) || !/confirm the language with the user before drafting/i.test(designDoc))) {
+    errors.push("procedures/design.md: W1-06 missing .mirage/config.toml [specs] wiring or non-English confirmation");
+  }
+  if (deliveryDoc && (!/\.mirage\/config\.toml/.test(deliveryDoc) || !/draft_by_default/.test(deliveryDoc) || !/default_branch/.test(deliveryDoc) || !/pr_template/.test(deliveryDoc) || !/merge_method/.test(deliveryDoc) || !/never bypasses Ready prerequisites/i.test(deliveryDoc) || !/open the PR in Draft/i.test(deliveryDoc))) {
+    errors.push("procedures/delivery.md: W1-06 missing .mirage/config.toml wiring or draft_by_default fail-safe");
   }
 
   for (const skillFile of ["skills/mode/SKILL.md", "skills/shape/SKILL.md", "skills/setup/SKILL.md", "skills/retro/SKILL.md", "skills/help/SKILL.md"]) {
@@ -1025,4 +1093,70 @@ test("AC-02: relocated package rejects incomplete procedures and registry substi
     rmSync(join(pkg, "scripts/spec-integrity.mts"));
     assert.match(validatePluginV2(pkg)[0] ?? "", /inventory/);
   });
+});
+
+test("W1-02 / W1-06 / W1-07: sibling .mts import allowlist, cycle rejection, config wiring, and marketplace version guard", () => {
+  const mtsNegatives: Array<readonly [string, string, RegExp]> = [
+    ["scripts/retro-signals.mts", 'import "../escape.mts";\n', /external or non-node import forbidden/],
+    ["scripts/retro-signals.mts", 'import "evil-pkg";\n', /external or non-node import forbidden/],
+    ["scripts/retro-signals.mts", 'const x = require("evil-pkg");\nvoid x;\n', /external or non-node import forbidden/],
+    ["scripts/retro-signals.mts", 'import "./missing.mts";\n', /missing sibling \.mts import target/],
+    ["scripts/retro-signals.mts", 'import "./_.mts";\n', /external or non-node import forbidden/],
+    ["scripts/retro-signals.mts", 'import "./retro-signals.mts";\n', /self-import forbidden/],
+    ["scripts/_confined.mts", 'import "./retro-signals.mts";\n', /circular sibling \.mts import detected/],
+  ];
+  for (const [rel, snippet, expected] of mtsNegatives) {
+    withTempCopy(pkg => {
+      const target = join(pkg, rel);
+      writeFileSync(target, snippet + readFileSync(target, "utf8"));
+      assert.ok(validatePluginV2(pkg).some(error => expected.test(error)), `Expected ${expected} for ${rel}: ${snippet}`);
+    });
+  }
+
+  withTempCopy(pkg => {
+    const p = join(pkg, "skills/mode/SKILL.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/\.mirage\/config\.toml/g, "config.txt"));
+    assert.ok(validatePluginV2(pkg).some(error => /W1-06/.test(error)));
+  });
+  withTempCopy(pkg => {
+    const p = join(pkg, "procedures/design.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/confirm the language with the user before drafting/i, "draft silently"));
+    assert.ok(validatePluginV2(pkg).some(error => /W1-06/.test(error)));
+  });
+  withTempCopy(pkg => {
+    const p = join(pkg, "procedures/delivery.md");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/never bypasses Ready prerequisites/i, "bypasses Ready prerequisites"));
+    assert.ok(validatePluginV2(pkg).some(error => /W1-06/.test(error)));
+  });
+  withTempCopy(pkg => {
+    const p = join(pkg, "procedures/delivery.md");
+    writeFileSync(p, readFileSync(p, "utf8") + "\nSee `.mirage/config.toml`.\n");
+    assert.ok(validatePluginV2(pkg).some(error => /unsafe path/.test(error)));
+  });
+
+  for (const mktRel of [
+    ".claude-plugin/marketplace.json",
+    ".cursor-plugin/marketplace.json",
+    ".agents/plugins/marketplace.json",
+  ]) {
+    for (const badVersion of ["Mirage 3.0.0", "Mirage v3.0", "Mirage 2.0.0"]) {
+      const tempRepo = join(tmpdir(), `mirage-mkt-test-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+      try {
+        cpSync(join(REPO_ROOT, "mirage"), join(tempRepo, "mirage"), { recursive: true });
+        cpSync(join(REPO_ROOT, "schemas"), join(tempRepo, "schemas"), { recursive: true });
+        cpSync(join(REPO_ROOT, "LICENSE"), join(tempRepo, "LICENSE"));
+        for (const cat of [".claude-plugin/marketplace.json", ".cursor-plugin/marketplace.json", ".agents/plugins/marketplace.json"]) {
+          mkdirSync(dirname(join(tempRepo, cat)), { recursive: true });
+          cpSync(join(REPO_ROOT, cat), join(tempRepo, cat));
+        }
+        const badPath = join(tempRepo, mktRel);
+        const parsed = JSON.parse(readFileSync(badPath, "utf8")) as Record<string, unknown>;
+        parsed.metadata = { description: `${badVersion} test description.` };
+        writeFileSync(badPath, JSON.stringify(parsed, null, 2) + "\n");
+        assert.throws(() => validatePlugins(tempRepo), /hardcoded Mirage version string forbidden/);
+      } finally {
+        rmSync(tempRepo, { recursive: true, force: true });
+      }
+    }
+  }
 });

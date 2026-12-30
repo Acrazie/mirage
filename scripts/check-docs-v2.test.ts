@@ -210,8 +210,10 @@ test("SD-02/SD-03/SD-04: active docs match plugin structure and omit version/v1 
   assert.deepEqual(skills, ["help", "mode", "retro", "setup", "shape"]);
 
   const howItWorks = fs.readFileSync(path.join(REPO_ROOT, "docs/05-how-mirage-works.md"), "utf8");
-  assert.match(howItWorks, /\*\*29 functional files\*\*/);
+  assert.match(howItWorks, /\*\*30 functional files\*\*/);
+  assert.match(howItWorks, /_confined\.mts/);
   assert.match(howItWorks, /\|\s*Public entries \(`skills\/`\)\s*\|\s*5\s*\|/);
+  assert.match(howItWorks, /\|\s*Shared internal helper \(`scripts\/`\)\s*\|\s*1\s*\|/);
   const extractRowNames = (label: string): string[] => {
     const match = howItWorks.match(new RegExp(`\\|\\s*${label}\\s*\\|\\s*\\d+\\s*\\|\\s*([^|]+)\\|`));
     assert.ok(match?.[1], `Missing architecture row: ${label}`);
@@ -305,6 +307,19 @@ test("SD-02/SD-03/SD-04: active docs match plugin structure and omit version/v1 
       assert.doesNotMatch(text, pattern, `${relPath} matched forbidden pattern ${pattern}`);
     }
   }
+  const hardcodedMirageVersion = /\bMirage\s+v?\d+\.\d+(?:\.\d+)?\b/i;
+  for (const mktRel of [
+    ".claude-plugin/marketplace.json",
+    ".cursor-plugin/marketplace.json",
+    ".agents/plugins/marketplace.json",
+  ]) {
+    const mktText = fs.readFileSync(path.join(REPO_ROOT, mktRel), "utf8");
+    assert.doesNotMatch(mktText, hardcodedMirageVersion, `${mktRel} must not hardcode a Mirage version`);
+  }
+  const claudeMkt = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, ".claude-plugin/marketplace.json"), "utf8")) as {
+    metadata?: { description?: string };
+  };
+  assert.equal(claudeMkt.metadata?.description, "Mirage for Claude Code.");
   const scenariosText = fs.readFileSync(path.join(REPO_ROOT, "tests/scenarios.md"), "utf8");
   for (const pattern of retiredScriptPatterns) {
     assert.doesNotMatch(scenariosText, pattern, `tests/scenarios.md matched retired script pattern ${pattern}`);

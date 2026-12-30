@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { readConfinedFileUtf8 } from "../mirage/scripts/_confined.mts";
 import {
   isStateGitignored,
   parseStrictToml,
@@ -215,5 +217,77 @@ test("RSR-03: state-read and state-update work without git, preserve TOML commen
     const hardStateRes = runCli(["state-update", "--root", root, "--input", inputPath]);
     assert.equal(hardStateRes.exitCode, 1);
     assert.match(String(hardStateRes.result.error), /nlink=2/);
+  });
+});
+
+test("W1-01 / W1-05: inspect honors custom specs.dir and forge.pr_template, fails closed on symlinks/missing root/FIFO/dev-ino swap", () => {
+  withTempDir((root) => {
+    const mirageDir = join(root, ".mirage");
+    mkdirSync(mirageDir, { recursive: true });
+    mkdirSync(join(root, "rfcs"), { recursive: true });
+    mkdirSync(join(root, ".github"), { recursive: true });
+    writeFileSync(join(root, ".github/PR.md"), "# PR\n");
+    writeFileSync(
+      join(mirageDir, "config.toml"),
+      'version = 1\n[specs]\ndir = "rfcs"\n[forge]\npr_template = ".github/PR.md"\n',
+    );
+
+    const res = runCli(["inspect", "--root", root]);
+    assert.equal(res.exitCode, 0);
+    assert.equal(res.result.effectiveSpecsDir, "rfcs");
+    assert.equal(res.result.effectivePrTemplate, ".github/PR.md");
+    const files = res.result.files as Record<string, boolean>;
+    assert.equal(files["rfcs"], true);
+    assert.equal(files[".github/PR.md"], true);
+    assert.deepEqual(res.result.confinementErrors, []);
+
+    const missingRoot = runCli(["inspect", "--root", join(root, "does-not-exist")]);
+    assert.equal(missingRoot.exitCode, 1);
+    assert.equal(missingRoot.result.ok, false);
+
+    const outer = mkdtempSync(join(realpathSync(tmpdir()), "mirage-sym-outer-"));
+    try {
+      mkdirSync(join(outer, "specs"), { recursive: true });
+      mkdirSync(join(root, "docs"), { recursive: true });
+      symlinkSync(outer, join(root, "docs/sym"));
+      writeFileSync(
+        join(mirageDir, "config.toml"),
+        'version = 1\n[specs]\ndir = "docs/sym/specs"\n[forge]\npr_template = ".github/PR.md"\n',
+      );
+      const symParentRes = runCli(["inspect", "--root", root]);
+      assert.equal(symParentRes.exitCode, 0);
+      assert.equal((symParentRes.result.files as Record<string, boolean>)["docs/sym/specs"], false);
+      assert.ok((symParentRes.result.confinementErrors as string[]).some((e) => /Symlink/.test(e)));
+
+      const symRoot = join(outer, "sym-root");
+      symlinkSync(root, symRoot);
+      const trailingSlashRes = runCli(["validate", "--root", symRoot + "/"]);
+      assert.equal(trailingSlashRes.exitCode, 1);
+      assert.match((trailingSlashRes.result.errors as string[]).join("\n"), /symlink/i);
+
+      writeFileSync(join(root, "swap.txt"), "original\n");
+      const swapRes = readConfinedFileUtf8(root, "swap.txt", {
+        beforeOpen: () => {
+          writeFileSync(join(root, "swap-new.txt"), "swapped\n");
+          renameSync(join(root, "swap-new.txt"), join(root, "swap.txt"));
+        },
+      });
+      assert.equal(swapRes.ok, false);
+      if (!swapRes.ok) assert.match(swapRes.reason, /dev\/ino mismatch/);
+    } finally {
+      rmSync(outer, { recursive: true, force: true });
+    }
+
+    const fifoConfig = join(mirageDir, "fifo.toml");
+    const mk = spawnSync("mkfifo", [fifoConfig]);
+    if (mk.status === 0) {
+      const fifoVal = runCli(["validate", "--root", root, "--config", ".mirage/fifo.toml"]);
+      assert.equal(fifoVal.exitCode, 1);
+      assert.match((fifoVal.result.errors as string[]).join("\n"), /Non-regular/);
+
+      const fifoInput = runCli(["state-update", "--root", root, "--input", fifoConfig]);
+      assert.equal(fifoInput.exitCode, 1);
+      assert.match(String(fifoInput.result.error), /Non-regular/);
+    }
   });
 });

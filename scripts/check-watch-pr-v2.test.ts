@@ -562,3 +562,13 @@ test("Node 26 and Bun 1.5.0 CLI output and exit parity for all verdicts", { time
     assert.deepEqual(run("bun", args), node);
   }
 }));
+
+test("W1-01: watch-pr assess-transition rejects POSIX FIFO input without hanging", () => withDirectory(async (root) => {
+  const fifoPath = join(root, "input.fifo");
+  const mk = spawnSync("mkfifo", [fifoPath]);
+  if (mk.status === 0) {
+    const out = await runCli(["assess-transition", "--root", root, "--input", "input.fifo", "--transition", "ready"]);
+    assert.equal(out.report.ok, false);
+    assert.deepEqual(out.report.errors, ["input_confinement_failed"]);
+  }
+}));

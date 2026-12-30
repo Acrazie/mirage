@@ -384,15 +384,42 @@ function writeToolReport(path: string, suite: string, cases: ToolCaseEvent[]): v
   writeFileSync(path, `<testsuite name="${escapeXml(suite)}" tests="${cases.length}">\n${xml}\n</testsuite>\n`, { flag: "wx" });
 }
 
-function verifyCommonJsAncestor(executable: string, scriptPath: string, project: string, env: Record<string, string | undefined>, dir: string): void {
+function verifyCommonJsAncestor(
+  executable: string,
+  installedDir: string,
+  tool: string,
+  project: string,
+  env: Record<string, string | undefined>,
+  dir: string,
+  watchGh?: string,
+): void {
   const cjsRoot = join(dir, "cjs-ancestor");
-  const cjsProject = join(cjsRoot, "sub");
-  mkdirSync(cjsProject, { recursive: true });
+  const cjsMirage = join(cjsRoot, "mirage");
+  mkdirSync(cjsRoot, { recursive: true });
   writeFileSync(join(cjsRoot, "package.json"), JSON.stringify({ name: "cjs-check", type: "commonjs" }) + "\n");
-  const checkRes = spawnSync(executable, [scriptPath, "validate", "--root", project], { cwd: cjsProject, env, encoding: "utf8", timeout: 15_000 });
-  requireProof(checkRes.status === 0 && !checkRes.stderr, `CommonJS ancestor execution failed: exit=${checkRes.status} stderr=${checkRes.stderr}`);
+  cpSync(installedDir, cjsMirage, { recursive: true });
+  const cjsScriptPath = join(cjsMirage, "scripts", tool);
+  let argv: string[];
+  let runEnv: Record<string, string | undefined> = env;
+  if (tool === "mirage-config.mts") {
+    argv = [cjsScriptPath, "validate", "--root", project];
+  } else if (tool === "retro-signals.mts") {
+    argv = [cjsScriptPath, "collect", "--root", project, "--dry-run"];
+  } else if (tool === "spec-integrity.mts") {
+    argv = [cjsScriptPath, "check-path", "--root", project, "--spec", "spec.md", "--mode", "read"];
+  } else if (tool === "watch-pr.mts") {
+    argv = [cjsScriptPath, "inspect", "--repo", repo, "--pr", "101"];
+    if (watchGh) runEnv = { ...env, MIRAGE_GH_BIN: watchGh };
+  } else {
+    throw new Error(`Unsupported tool for CommonJS ancestor check: ${tool}`);
+  }
+  const checkRes = spawnSync(executable, argv, { cwd: cjsRoot, env: runEnv, encoding: "utf8", timeout: 15_000 });
+  requireProof(
+    checkRes.status === 0 && !checkRes.stderr,
+    `CommonJS ancestor execution failed for ${tool}: exit=${checkRes.status} stderr=${checkRes.stderr}`,
+  );
   const parsed = JSON.parse(checkRes.stdout) as { ok?: unknown };
-  requireProof(parsed.ok === true, "CommonJS ancestor returned unexpected JSON payload");
+  requireProof(parsed.ok === true, `CommonJS ancestor returned unexpected JSON payload for ${tool}`);
 }
 
 export function runToolSuite(
@@ -452,8 +479,8 @@ export function runToolSuite(
   );
   const env: Record<string, string | undefined> = { HOME: home, PATH: bin, BUN_CONFIG_NO_ENV_FILE: "1" };
   const runtime = inspectRuntime(suppliedRuntime.executable, engine, { cwd: dir, env, trust: suppliedRuntime });
-  if (tool === "mirage-config.mts" && (engine === "node24" || engine === "node26")) {
-    verifyCommonJsAncestor(runtime.executable, join(installed, "scripts", tool), project, env, dir);
+  if (engine === "node24" || engine === "node26") {
+    verifyCommonJsAncestor(runtime.executable, installed, tool, project, env, dir, audit ? join(bin, "gh") : undefined);
   }
   const reportPath = join(dir, "report.xml");
   const results: ToolCaseEvent[] = cases.map((scenario) => {
