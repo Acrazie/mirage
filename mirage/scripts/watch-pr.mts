@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
 import { execFile } from "node:child_process";
-import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, realpathSync } from "node:fs";
-import { isAbsolute, join, relative, resolve } from "node:path";
+import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { readConfinedFileUtf8 } from "./_confined.mts";
 
 interface Clock {
   now: () => number;
@@ -1051,35 +1051,11 @@ export function assessTransition({
 }
 
 function readTransitionInput(root: string, inputPath: string): unknown {
-  const segments = inputPath.split("/");
-  if (isAbsolute(inputPath) || /[\\\0]/.test(inputPath) || segments.some((segment) => ["", ".", ".."].includes(segment))) {
+  const res = readConfinedFileUtf8(root, inputPath);
+  if (!res.ok) {
     throw new Error("input_confinement_failed");
   }
-  if (!lstatSync(resolve(root)).isDirectory()) throw new Error("input_confinement_failed");
-  const canonicalRoot = realpathSync(root);
-  let current = canonicalRoot;
-  for (const segment of segments.slice(0, -1)) {
-    current = join(current, segment);
-    if (!lstatSync(current).isDirectory()) throw new Error("input_confinement_failed");
-  }
-  const lastSegment = segments.at(-1);
-  if (lastSegment === undefined) throw new Error("input_confinement_failed");
-  const candidate = join(current, lastSegment);
-  const stats = lstatSync(candidate);
-  const confined = relative(canonicalRoot, realpathSync(candidate));
-  if (!stats.isFile() || stats.nlink !== 1 || confined !== segments.join("/") || isAbsolute(confined)) {
-    throw new Error("input_confinement_failed");
-  }
-  const fd = openSync(candidate, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-  try {
-    const opened = fstatSync(fd);
-    if (!opened.isFile() || opened.nlink !== 1 || opened.ino !== stats.ino || opened.dev !== stats.dev) {
-      throw new Error("input_confinement_failed");
-    }
-    return JSON.parse(readFileSync(fd, "utf8"));
-  } finally {
-    closeSync(fd);
-  }
+  return JSON.parse(res.text);
 }
 
 function parseArgs(args: string[], flags: Record<string, "single" | "repeat" | "switch">): Map<string, string | string[] | boolean> {

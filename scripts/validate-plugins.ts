@@ -27,6 +27,23 @@ const DEFAULT_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const LOGO_PATH = "./assets/logo.png";
 const LOGO_SHA256 = "fe32f44212bc3f09cf5a6856543dd086757af38b50891090d31c6f6a8fc56dee";
 const SEMVER_2_0_0 = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+const HARDCODED_MIRAGE_VERSION_RE = /\bMirage\s+v?\d+\.\d+(?:\.\d+)?\b/i;
+
+function assertNoHardcodedMirageVersion(value: unknown, location: string): void {
+  if (typeof value === "string") {
+    assert.doesNotMatch(value, HARDCODED_MIRAGE_VERSION_RE, `${location}: hardcoded Mirage version string forbidden: ${value}`);
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, idx) => assertNoHardcodedMirageVersion(item, `${location}[${idx}]`));
+    return;
+  }
+  if (value !== null && typeof value === "object") {
+    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+      assertNoHardcodedMirageVersion(entry, `${location}.${key}`);
+    }
+  }
+}
 
 export function validatePlugins(rootDir: string = DEFAULT_ROOT): string[] {
   const root = realpathSync(rootDir);
@@ -99,6 +116,7 @@ export function validatePlugins(rootDir: string = DEFAULT_ROOT): string[] {
     assert.ok(Array.isArray(market.plugins) && market.plugins.length === 1, catalog);
     assert.equal(market.plugins[0]?.name, "mirage", catalog);
     assert.deepEqual(market.plugins[0]?.source, expectedSource, catalog);
+    assertNoHardcodedMirageVersion(market, catalog);
   }
 
   const skills = readdirSync(join(root, "mirage/skills"), { withFileTypes: true })

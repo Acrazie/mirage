@@ -719,3 +719,34 @@ test("SI-D2: uniform exit code 2 on CLI usage errors across Node 26 and Bun 1.5.
     }
   }
 });
+
+test("W1-01: spec-integrity rejects POSIX FIFO and trailing-slash symlink root without hanging", () => {
+  withTempDir((root) => {
+    const fifoSpec = join(root, "spec.fifo");
+    const mk = spawnSync("mkfifo", [fifoSpec]);
+    if (mk.status === 0) {
+      const checkRes = checkPath({ root, specPath: "spec.fifo", mode: "read" });
+      assert.equal(checkRes.ok, false);
+      const verifyRes = verifySpec({ root, specPath: "spec.fifo" });
+      assert.equal(verifyRes.ok, false);
+      const consentRes = verifyConsent({
+        root,
+        specPath: "spec.fifo",
+        presentationPath: "spec.fifo",
+        responsePath: "spec.fifo",
+        action: "implement",
+      });
+      assert.equal(consentRes.ok, false);
+    }
+    const outer = mkdtempSync(join(tmpdir(), "mirage-si-symroot-"));
+    try {
+      const symRoot = join(outer, "link");
+      symlinkSync(root, symRoot);
+      const res = checkPath({ root: symRoot + "/", specPath: "spec.md", mode: "create" });
+      assert.equal(res.ok, false);
+      if (!res.ok) assert.match(res.reason, /symlink/i);
+    } finally {
+      rmSync(outer, { recursive: true, force: true });
+    }
+  });
+});

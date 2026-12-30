@@ -13,20 +13,20 @@ import {
   writeFileSync,
 } from "node:fs";
 import type { Stats } from "node:fs";
-import { join, resolve, sep } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  checkConfinedDir,
+  checkConfinedPath,
+  readConfinedFileBuffer,
+  readConfinedFileUtf8,
+  readRegularFileUtf8,
+  validateRelativePathSyntax,
+} from "./_confined.mts";
 
-type AccessMode = "read" | "create";
+export { checkConfinedPath };
 
-type ConfinedPathResult =
-  | { ok: false; path: string; reason: string; exists?: boolean }
-  | { ok: true; path: string; exists: boolean; resolvedPath: string; canonicalRoot: string; stat?: Stats };
-
-interface FlagDef {
-  required?: boolean;
-}
-
-interface NormalizedConfig {
+type NormalizedConfig = {
   version: number;
   specs: Record<string, unknown>;
   verification: Record<string, unknown>;
@@ -34,12 +34,15 @@ interface NormalizedConfig {
   forge: Record<string, unknown>;
   dx: Record<string, unknown>;
   retro: Record<string, unknown>;
+};
+
+interface FlagDef {
+  required?: boolean;
 }
 
 const DEFAULT_CONFIG_PATH = ".mirage/config.toml";
 const STATE_REL_PATH = ".mirage/state.json";
 const MAX_SIGNALS = 200;
-const ALLOWED_MODES = new Set<string>(["read", "create"]);
 const VALID_FORGE_PROVIDERS = new Set(["github", "gitlab", "none"]);
 const VALID_MERGE_METHODS = new Set(["merge", "squash", "rebase", "any"]);
 const VALID_FORGE_PROFILES = new Set(["solo", "team"]);
@@ -130,22 +133,8 @@ class UsageError extends Error {
   }
 }
 
-function errCodeOrMessage(err: unknown): string {
-  if (err !== null && typeof err === "object") {
-    if ("code" in err && typeof err.code === "string") return err.code;
-    if ("message" in err && typeof err.message === "string") return err.message;
-  }
-  return String(err);
-}
-
 function errMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
-}
-
-function errCode(err: unknown): string | undefined {
-  return err !== null && typeof err === "object" && "code" in err && typeof err.code === "string"
-    ? err.code
-    : undefined;
 }
 
 function sha256Buffer(buffer: Buffer): string {
@@ -154,155 +143,6 @@ function sha256Buffer(buffer: Buffer): string {
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function isInsideRoot(canonicalRoot: string, candidateRealPath: string): boolean {
-  return candidateRealPath === canonicalRoot || candidateRealPath.startsWith(canonicalRoot + sep);
-}
-
-function validateRelativePathSyntax(relPath: unknown): string | null {
-  if (typeof relPath !== "string" || relPath.length === 0) {
-    return "Path must be a non-empty relative path";
-  }
-  if (relPath.includes("\0")) {
-    return `Path contains NUL byte: ${relPath}`;
-  }
-  if (relPath.includes("\\")) {
-    return `Backslashes forbidden in relative path: ${relPath}`;
-  }
-  if (relPath.startsWith("/")) {
-    return `Absolute path forbidden: ${relPath}`;
-  }
-  if (relPath.endsWith("/")) {
-    return `Trailing slash forbidden: ${relPath}`;
-  }
-  for (const seg of relPath.split("/")) {
-    if (seg.length === 0) return `Empty path segment forbidden: ${relPath}`;
-    if (seg === "." || seg === "..") return `Dot traversal segment forbidden: ${relPath}`;
-  }
-  return null;
-}
-
-export function checkConfinedPath(root: string, relPath: string, mode: AccessMode = "read"): ConfinedPathResult {
-  if (!ALLOWED_MODES.has(mode)) {
-    throw new UsageError(`Invalid mode: ${String(mode)}`);
-  }
-  const syntaxError = validateRelativePathSyntax(relPath);
-  if (syntaxError) {
-    return { ok: false, path: relPath, reason: syntaxError };
-  }
-
-  let canonicalRoot: string;
-  try {
-    const rootStat = lstatSync(root);
-    if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) {
-      return { ok: false, path: relPath, reason: "Repository root must be a non-symlink directory" };
-    }
-    canonicalRoot = realpathSync(root);
-  } catch (err) {
-    return { ok: false, path: relPath, reason: `Unreadable repository root: ${errCodeOrMessage(err)}` };
-  }
-
-  const segments = relPath.split("/");
-  const candidateResolved = resolve(canonicalRoot, ...segments);
-  if (!isInsideRoot(canonicalRoot, candidateResolved)) {
-    return { ok: false, path: relPath, reason: `Path escapes repository root: ${relPath}` };
-  }
-
-  let current = canonicalRoot;
-  let allParentsExist = true;
-  for (let i = 0; i < segments.length - 1; i++) {
-    const seg = segments[i];
-    if (seg === undefined) {
-      return { ok: false, path: relPath, reason: `Missing parent segment at index ${i}` };
-    }
-    current = join(current, seg);
-    let st: Stats;
-    try {
-      st = lstatSync(current);
-    } catch (err) {
-      if (errCode(err) === "ENOENT") {
-        if (mode === "read") {
-          return { ok: false, path: relPath, reason: `Missing parent directory: ${segments.slice(0, i + 1).join("/")}` };
-        }
-        allParentsExist = false;
-        break;
-      }
-      return { ok: false, path: relPath, reason: `Unreadable parent directory: ${segments.slice(0, i + 1).join("/")}` };
-    }
-    if (st.isSymbolicLink()) {
-      return { ok: false, path: relPath, reason: `Symlink parent directory forbidden: ${segments.slice(0, i + 1).join("/")}` };
-    }
-    if (!st.isDirectory()) {
-      return { ok: false, path: relPath, reason: `Non-directory parent component: ${segments.slice(0, i + 1).join("/")}` };
-    }
-    let realParent: string;
-    try {
-      realParent = realpathSync(current);
-    } catch {
-      return { ok: false, path: relPath, reason: `Unable to resolve parent directory: ${segments.slice(0, i + 1).join("/")}` };
-    }
-    if (!isInsideRoot(canonicalRoot, realParent)) {
-      return { ok: false, path: relPath, reason: `Parent directory resolves outside repository root: ${segments.slice(0, i + 1).join("/")}` };
-    }
-  }
-
-  if (!allParentsExist) {
-    return { ok: true, path: relPath, exists: false, resolvedPath: candidateResolved, canonicalRoot };
-  }
-
-  let st: Stats;
-  try {
-    st = lstatSync(candidateResolved);
-  } catch (err) {
-    if (errCode(err) === "ENOENT") {
-      if (mode === "read") {
-        return { ok: false, path: relPath, exists: false, reason: `Target file does not exist: ${relPath}` };
-      }
-      return { ok: true, path: relPath, exists: false, resolvedPath: candidateResolved, canonicalRoot };
-    }
-    return { ok: false, path: relPath, reason: `Unreadable target path: ${relPath}` };
-  }
-
-  if (st.isSymbolicLink()) {
-    return { ok: false, path: relPath, reason: `Symlink destination forbidden: ${relPath}` };
-  }
-  if (!st.isFile()) {
-    return { ok: false, path: relPath, reason: `Non-regular destination file forbidden: ${relPath}` };
-  }
-  if (st.nlink > 1) {
-    return { ok: false, path: relPath, reason: `Multi-hard-link file forbidden (nlink=${st.nlink}): ${relPath}` };
-  }
-  let realTarget: string;
-  try {
-    realTarget = realpathSync(candidateResolved);
-  } catch {
-    return { ok: false, path: relPath, reason: `Unable to resolve target file: ${relPath}` };
-  }
-  if (!isInsideRoot(canonicalRoot, realTarget)) {
-    return { ok: false, path: relPath, reason: `Target file resolves outside repository root: ${relPath}` };
-  }
-
-  return { ok: true, path: relPath, exists: true, resolvedPath: candidateResolved, canonicalRoot, stat: st };
-}
-
-function checkStandaloneFile(filePath: string): { ok: false; reason: string } | { ok: true; resolvedPath: string } {
-  let st: Stats;
-  try {
-    st = lstatSync(filePath);
-  } catch (err) {
-    return { ok: false, reason: `Unreadable input file: ${errCodeOrMessage(err)}` };
-  }
-  if (st.isSymbolicLink()) {
-    return { ok: false, reason: "Symlink input file forbidden" };
-  }
-  if (!st.isFile()) {
-    return { ok: false, reason: "Non-regular input file forbidden" };
-  }
-  if (st.nlink > 1) {
-    return { ok: false, reason: `Multi-hard-link input file forbidden (nlink=${st.nlink})` };
-  }
-  return { ok: true, resolvedPath: realpathSync(filePath) };
 }
 
 function stripInlineComment(raw: string): string {
@@ -659,10 +499,9 @@ export function isStateGitignored(root: string): { gitignored: boolean; matchedF
     { file: ".mirage/.gitignore", rel: "state.json" },
   ];
   for (const { file, rel } of checks) {
-    const check = checkConfinedPath(root, file, "read");
-    if (!check.ok || !check.exists) continue;
-    const content = readFileSync(check.resolvedPath, "utf8");
-    for (const rawLine of content.split(/\r?\n/)) {
+    const readRes = readConfinedFileUtf8(root, file);
+    if (!readRes.ok) continue;
+    for (const rawLine of readRes.text.split(/\r?\n/)) {
       const result = matchesGitignorePattern(rawLine, rel);
       if (result !== null) {
         ignored = result;
@@ -684,11 +523,11 @@ export function validateConfig({
   root: string;
   configPath?: string;
 }): Record<string, unknown> & { ok: boolean; errors: string[] } {
-  const pathCheck = checkConfinedPath(root, configPath, "read");
-  if (!pathCheck.ok) {
-    return { ok: false, command: "validate", configPath, errors: [pathCheck.reason] };
+  const readRes = readConfinedFileBuffer(root, configPath);
+  if (!readRes.ok) {
+    return { ok: false, command: "validate", configPath, errors: [readRes.reason] };
   }
-  const raw = readFileSync(pathCheck.resolvedPath);
+  const raw = readRes.buffer;
   const sha256 = sha256Buffer(raw);
   let parsed: Record<string, unknown>;
   try {
@@ -766,11 +605,16 @@ export function inspectRepo({
   root: string;
   configPath?: string;
 }): Record<string, unknown> & { ok: boolean } {
-  const rootCheck = lstatSync(root);
+  let rootCheck: Stats;
+  try {
+    rootCheck = lstatSync(resolve(root));
+  } catch (err) {
+    return { ok: false, command: "inspect", errors: [`Unreadable repository root: ${errMessage(err)}`] };
+  }
   if (rootCheck.isSymbolicLink() || !rootCheck.isDirectory()) {
     return { ok: false, command: "inspect", errors: ["Repository root must be a non-symlink directory"] };
   }
-  const canonicalRoot = realpathSync(root);
+  const canonicalRoot = realpathSync(resolve(root));
 
   const keyFiles: Record<string, boolean> = {};
   for (const rel of ["AGENTS.md", "CLAUDE.md", ".github/pull_request_template.md", configPath, STATE_REL_PATH]) {
@@ -778,20 +622,42 @@ export function inspectRepo({
     keyFiles[rel] = check.ok && check.exists;
   }
 
-  let specsDirPresent = false;
-  const specsCandidate = join(canonicalRoot, "docs", "specs");
-  if (existsSync(specsCandidate)) {
-    try {
-      const st = lstatSync(specsCandidate);
-      specsDirPresent = !st.isSymbolicLink() && st.isDirectory();
-    } catch {
-      specsDirPresent = false;
-    }
-  }
-
   const configResult = keyFiles[configPath]
     ? validateConfig({ root: canonicalRoot, configPath })
     : { ok: false, command: "validate", configPath, errors: ["Config file not present"] };
+
+  const normalizedConfig = configResult.ok && isPlainObject(configResult.config)
+    ? (configResult.config as unknown as NormalizedConfig)
+    : DEFAULT_CONFIG;
+  const effectiveSpecsDir = typeof normalizedConfig.specs.dir === "string"
+    ? normalizedConfig.specs.dir
+    : "docs/specs";
+  const effectivePrTemplate = typeof normalizedConfig.forge.pr_template === "string"
+    ? normalizedConfig.forge.pr_template
+    : ".github/pull_request_template.md";
+
+  const confinementErrors: string[] = [];
+  const specsDirCheck = checkConfinedDir(canonicalRoot, effectiveSpecsDir);
+  if (!specsDirCheck.ok) {
+    confinementErrors.push(specsDirCheck.reason);
+  }
+  const specsDirPresent = specsDirCheck.ok && specsDirCheck.exists;
+
+  const prTemplateCheck = checkConfinedPath(canonicalRoot, effectivePrTemplate, "read");
+  if (!prTemplateCheck.ok && prTemplateCheck.code !== "ENOENT") {
+    confinementErrors.push(prTemplateCheck.reason);
+  }
+  const prTemplatePresent = prTemplateCheck.ok && prTemplateCheck.exists;
+
+  const files: Record<string, boolean> = {
+    ...keyFiles,
+    [effectiveSpecsDir]: specsDirPresent,
+    [effectivePrTemplate]: prTemplatePresent,
+  };
+  if (!Object.hasOwn(files, "docs/specs")) {
+    const defaultSpecsCheck = checkConfinedDir(canonicalRoot, "docs/specs");
+    files["docs/specs"] = defaultSpecsCheck.ok && defaultSpecsCheck.exists;
+  }
 
   return {
     ok: true,
@@ -800,10 +666,10 @@ export function inspectRepo({
     configPresent: keyFiles[configPath] ?? false,
     configValid: configResult.ok,
     configErrors: configResult.ok ? [] : configResult.errors,
-    files: {
-      ...keyFiles,
-      "docs/specs": specsDirPresent,
-    },
+    confinementErrors,
+    effectiveSpecsDir,
+    effectivePrTemplate,
+    files,
     verificationSkills: findVerifySkills(canonicalRoot),
     dxTools: detectDxTools(canonicalRoot),
     stateGitignored: isStateGitignored(canonicalRoot),
@@ -829,7 +695,11 @@ export function readState({ root }: { root: string }): Record<string, unknown> &
     return { ok: true, command: "state-read", statePath: STATE_REL_PATH, exists: false, state: null };
   }
   try {
-    const raw = readFileSync(check.resolvedPath);
+    const readRes = readConfinedFileBuffer(root, STATE_REL_PATH);
+    if (!readRes.ok) {
+      return { ok: false, command: "state-read", statePath: STATE_REL_PATH, error: readRes.reason };
+    }
+    const raw = readRes.buffer;
     const parsed: unknown = JSON.parse(raw.toString("utf8"));
     return {
       ok: true,
@@ -953,11 +823,11 @@ export function runCli(argv: string[]): { exitCode: number; result: Record<strin
       if (inputArg === "-") {
         raw = readFileSync(0, "utf8");
       } else {
-        const inputCheck = checkStandaloneFile(inputArg);
-        if (!inputCheck.ok) {
-          return { exitCode: 1, result: { ok: false, command: "state-update", error: inputCheck.reason } };
+        const inputRes = readRegularFileUtf8(inputArg);
+        if (!inputRes.ok) {
+          return { exitCode: 1, result: { ok: false, command: "state-update", error: inputRes.reason } };
         }
-        raw = readFileSync(inputCheck.resolvedPath, "utf8");
+        raw = inputRes.text;
       }
       let parsed: unknown;
       try {

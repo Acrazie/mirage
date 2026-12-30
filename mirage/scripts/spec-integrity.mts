@@ -1,10 +1,15 @@
 #!/usr/bin/env node
 
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync, realpathSync } from "node:fs";
-import type { Stats } from "node:fs";
-import { join, resolve, sep } from "node:path";
+import { realpathSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  checkConfinedPath,
+  readConfinedFileBuffer,
+  readConfinedFileUtf8,
+  validateRelativePathSyntax,
+} from "./_confined.mts";
 
 const SHA256_RE = /^[0-9a-f]{64}$/;
 const DEFAULT_REVIEW_HEADINGS = ["## Review status", "## État de la revue"];
@@ -52,20 +57,6 @@ class UsageError extends Error {
   }
 }
 
-function errCodeOrMessage(err: unknown): string {
-  if (err !== null && typeof err === "object") {
-    if ("code" in err && typeof err.code === "string") return err.code;
-    if ("message" in err && typeof err.message === "string") return err.message;
-  }
-  return String(err);
-}
-
-function errCode(err: unknown): string | undefined {
-  return err !== null && typeof err === "object" && "code" in err && typeof err.code === "string"
-    ? err.code
-    : undefined;
-}
-
 function errMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
@@ -103,37 +94,6 @@ export function computePresentationSha256(presentation: unknown): string {
   return sha256Text(canonicalJson(presentation));
 }
 
-function validateRelativePathSyntax(relPath: unknown): string | null {
-  if (typeof relPath !== "string" || relPath.length === 0) {
-    return "Path must be a non-empty relative path";
-  }
-  if (relPath.includes("\0")) {
-    return `Path contains NUL byte: ${relPath}`;
-  }
-  if (relPath.includes("\\")) {
-    return `Backslashes forbidden in relative path: ${relPath}`;
-  }
-  if (relPath.startsWith("/")) {
-    return `Absolute path forbidden: ${relPath}`;
-  }
-  if (relPath.endsWith("/")) {
-    return `Trailing slash forbidden: ${relPath}`;
-  }
-  for (const seg of relPath.split("/")) {
-    if (seg.length === 0) {
-      return `Empty path segment forbidden: ${relPath}`;
-    }
-    if (seg === "." || seg === "..") {
-      return `Dot traversal segment forbidden: ${relPath}`;
-    }
-  }
-  return null;
-}
-
-function isInsideRoot(canonicalRoot: string, candidateRealPath: string): boolean {
-  return candidateRealPath === canonicalRoot || candidateRealPath.startsWith(canonicalRoot + sep);
-}
-
 export function checkPath({
   root,
   specPath,
@@ -146,156 +106,27 @@ export function checkPath({
   if (!ALLOWED_MODES.has(mode)) {
     throw new UsageError(`Invalid --mode value: ${String(mode)} (expected read or create)`);
   }
-
-  const baseResult = {
-    ok: false as const,
-    command: "check-path" as const,
-    mode,
-    root: typeof root === "string" ? root : "",
-    specPath: typeof specPath === "string" ? specPath : "",
-    resolvedPath: null as string | null,
-    exists: false,
-  };
-
-  if (!isNonEmptyString(root)) {
-    return { ...baseResult, reason: "Root path must be a non-empty directory path" };
-  }
-
-  let rootStat: Stats;
-  try {
-    rootStat = lstatSync(root);
-  } catch (err) {
-    return { ...baseResult, reason: `Root directory does not exist or is unreadable: ${root} (${errCodeOrMessage(err)})` };
-  }
-
-  if (rootStat.isSymbolicLink()) {
-    return { ...baseResult, reason: `Root directory must not be a symlink: ${root}` };
-  }
-  if (!rootStat.isDirectory()) {
-    return { ...baseResult, reason: `Root path is not a directory: ${root}` };
-  }
-
-  let canonicalRoot: string;
-  try {
-    canonicalRoot = realpathSync(root);
-  } catch (err) {
-    return { ...baseResult, reason: `Unable to canonicalize root directory: ${root} (${errCodeOrMessage(err)})` };
-  }
-  baseResult.root = canonicalRoot;
-
-  const syntaxError = validateRelativePathSyntax(specPath);
-  if (syntaxError) {
-    return { ...baseResult, reason: syntaxError };
-  }
-
-  const segments = specPath.split("/");
-  const candidateResolved = join(canonicalRoot, ...segments);
-  if (!isInsideRoot(canonicalRoot, resolve(candidateResolved))) {
-    return { ...baseResult, reason: `Resolved path escapes canonical root: ${specPath}` };
-  }
-  baseResult.resolvedPath = candidateResolved;
-
-  let current = canonicalRoot;
-  let allParentsExist = true;
-  for (let i = 0; i < segments.length - 1; i++) {
-    const seg = segments[i];
-    if (seg === undefined) {
-      return { ...baseResult, reason: `Missing parent segment at index ${i}` };
-    }
-    current = join(current, seg);
-    let st: Stats;
-    try {
-      st = lstatSync(current);
-    } catch (err) {
-      if (errCode(err) === "ENOENT") {
-        if (mode === "read") {
-          return { ...baseResult, reason: `Parent directory does not exist: ${segments.slice(0, i + 1).join("/")}` };
-        }
-        allParentsExist = false;
-        break;
-      }
-      return { ...baseResult, reason: `Unreadable parent directory: ${segments.slice(0, i + 1).join("/")} (${errCodeOrMessage(err)})` };
-    }
-
-    if (st.isSymbolicLink()) {
-      return { ...baseResult, reason: `Symlink parent directory forbidden: ${segments.slice(0, i + 1).join("/")}` };
-    }
-    if (!st.isDirectory()) {
-      return { ...baseResult, reason: `Non-directory parent component: ${segments.slice(0, i + 1).join("/")}` };
-    }
-
-    let realParent: string;
-    try {
-      realParent = realpathSync(current);
-    } catch (err) {
-      return { ...baseResult, reason: `Unable to resolve parent directory: ${segments.slice(0, i + 1).join("/")} (${errCodeOrMessage(err)})` };
-    }
-    if (!isInsideRoot(canonicalRoot, realParent)) {
-      return { ...baseResult, reason: `Parent directory resolves outside canonical root: ${segments.slice(0, i + 1).join("/")}` };
-    }
-  }
-
-  if (!allParentsExist) {
+  const res = checkConfinedPath(root, specPath, mode as "read" | "create");
+  if (!res.ok) {
     return {
-      ok: true,
+      ok: false,
       command: "check-path",
       mode,
-      root: canonicalRoot,
-      specPath,
-      resolvedPath: candidateResolved,
+      root: res.root,
+      specPath: res.path,
+      resolvedPath: res.resolvedPath,
       exists: false,
+      reason: res.reason,
     };
   }
-
-  let targetStat: Stats;
-  try {
-    targetStat = lstatSync(candidateResolved);
-  } catch (err) {
-    if (errCode(err) === "ENOENT") {
-      if (mode === "read") {
-        return { ...baseResult, reason: `Target file does not exist: ${specPath}` };
-      }
-      return {
-        ok: true,
-        command: "check-path",
-        mode,
-        root: canonicalRoot,
-        specPath,
-        resolvedPath: candidateResolved,
-        exists: false,
-      };
-    }
-    return { ...baseResult, reason: `Unreadable target path: ${specPath} (${errCodeOrMessage(err)})` };
-  }
-
-  if (targetStat.isSymbolicLink()) {
-    return { ...baseResult, reason: `Symlink destination forbidden: ${specPath}` };
-  }
-  if (!targetStat.isFile()) {
-    return { ...baseResult, reason: `Non-regular destination file forbidden: ${specPath}` };
-  }
-  if (targetStat.nlink > 1) {
-    return { ...baseResult, reason: `Multi-hard-link file forbidden (nlink=${targetStat.nlink}): ${specPath}` };
-  }
-
-  let realTarget: string;
-  try {
-    realTarget = realpathSync(candidateResolved);
-  } catch (err) {
-    return { ...baseResult, reason: `Unable to resolve target file: ${specPath} (${errCodeOrMessage(err)})` };
-  }
-  if (!isInsideRoot(canonicalRoot, realTarget)) {
-    return { ...baseResult, reason: `Target file resolves outside canonical root: ${specPath}` };
-  }
-
   return {
     ok: true,
     command: "check-path",
     mode,
-    root: canonicalRoot,
-    specPath,
-    resolvedPath: candidateResolved,
-    exists: true,
+    root: res.root,
+    specPath: res.path,
+    resolvedPath: res.resolvedPath,
+    exists: res.exists,
   };
 }
 
@@ -479,27 +310,17 @@ export function hashSpec({
     };
   }
 
-  const specCheck = checkPath({ root, specPath, mode: "read" });
-  if (!specCheck.ok) {
+  const specRead = readConfinedFileBuffer(root, specPath);
+  if (!specRead.ok) {
     return {
       ok: false,
       command: "hash",
       specPath,
-      reason: specCheck.reason,
+      reason: specRead.reason,
     };
   }
-
-  let rawSpec: Buffer;
-  try {
-    rawSpec = readFileSync(specCheck.resolvedPath);
-  } catch (err) {
-    return {
-      ok: false,
-      command: "hash",
-      specPath,
-      reason: `Unable to read specification: ${errCodeOrMessage(err)}`,
-    };
-  }
+  const rawSpec = specRead.buffer;
+  const specRoot = specRead.canonicalRoot;
 
   const boundary = parseSpecBoundary(rawSpec, heading);
   if (!boundary.ok) {
@@ -524,27 +345,16 @@ export function hashSpec({
       };
     }
     seen.add(src);
-    const srcCheck = checkPath({ root: specCheck.root, specPath: src, mode: "read" });
-    if (!srcCheck.ok) {
+    const srcRead = readConfinedFileBuffer(specRoot, src);
+    if (!srcRead.ok) {
       return {
         ok: false,
         command: "hash",
         specPath,
-        reason: `Source check failed for ${src}: ${srcCheck.reason}`,
+        reason: `Source check failed for ${src}: ${srcRead.reason}`,
       };
     }
-    let srcBytes: Buffer;
-    try {
-      srcBytes = readFileSync(srcCheck.resolvedPath);
-    } catch (err) {
-      return {
-        ok: false,
-        command: "hash",
-        specPath,
-        reason: `Unable to read source ${src}: ${errCodeOrMessage(err)}`,
-      };
-    }
-    lines.push(`${src} ${rev} ${sha256Buffer(srcBytes)}`);
+    lines.push(`${src} ${rev} ${sha256Buffer(srcRead.buffer)}`);
   }
 
   for (const abs of absents) {
@@ -557,7 +367,7 @@ export function hashSpec({
       };
     }
     seen.add(abs);
-    const absCheck = checkPath({ root: specCheck.root, specPath: abs, mode: "create" });
+    const absCheck = checkPath({ root: specRoot, specPath: abs, mode: "create" });
     if (!absCheck.ok) {
       return {
         ok: false,
@@ -612,9 +422,9 @@ export function verifySpec({
   const mode = specOnly ? "spec-only" : "full";
   const errors: string[] = [];
 
-  const specCheck = checkPath({ root, specPath, mode: "read" });
-  if (!specCheck.ok) {
-    errors.push(specCheck.reason);
+  const specRead = readConfinedFileBuffer(root, specPath);
+  if (!specRead.ok) {
+    errors.push(specRead.reason);
     return {
       ok: false,
       command: "verify-spec",
@@ -631,22 +441,8 @@ export function verifySpec({
     errors.push(`Path substitution detected: expected ${expectedPath}, got ${specPath}`);
   }
 
-  let rawSpec: Buffer;
-  try {
-    rawSpec = readFileSync(specCheck.resolvedPath);
-  } catch (err) {
-    errors.push(`Unable to read specification: ${errCodeOrMessage(err)}`);
-    return {
-      ok: false,
-      command: "verify-spec",
-      mode,
-      specPath,
-      bodySha256: null,
-      manifestSha256: null,
-      entriesChecked: 0,
-      errors,
-    };
-  }
+  const rawSpec = specRead.buffer;
+  const specRoot = specRead.canonicalRoot;
 
   const boundary = parseSpecBoundary(rawSpec, heading);
   if (!boundary.ok) {
@@ -742,24 +538,20 @@ export function verifySpec({
       }
 
       if (hashOrAbsent === "absent") {
-        const absCheck = checkPath({ root: specCheck.root, specPath: entryPath, mode: "create" });
+        const absCheck = checkPath({ root: specRoot, specPath: entryPath, mode: "create" });
         if (!absCheck.ok) {
           errors.push(`Expected absent path violated (${entryPath}): ${absCheck.reason}`);
         } else if (absCheck.exists) {
           errors.push(`Expected absent path exists: ${entryPath}`);
         }
       } else {
-        const srcCheck = checkPath({ root: specCheck.root, specPath: entryPath, mode: "read" });
-        if (!srcCheck.ok) {
-          errors.push(`Contractual source check failed (${entryPath}): ${srcCheck.reason}`);
+        const srcRead = readConfinedFileBuffer(specRoot, entryPath);
+        if (!srcRead.ok) {
+          errors.push(`Contractual source check failed (${entryPath}): ${srcRead.reason}`);
         } else {
-          try {
-            const actualSha = sha256Buffer(readFileSync(srcCheck.resolvedPath));
-            if (actualSha !== hashOrAbsent) {
-              errors.push(`Contractual source SHA-256 mismatch for ${entryPath}: expected ${hashOrAbsent}, computed ${actualSha}`);
-            }
-          } catch (err) {
-            errors.push(`Unable to read contractual source ${entryPath}: ${errCodeOrMessage(err)}`);
+          const actualSha = sha256Buffer(srcRead.buffer);
+          if (actualSha !== hashOrAbsent) {
+            errors.push(`Contractual source SHA-256 mismatch for ${entryPath}: expected ${hashOrAbsent}, computed ${actualSha}`);
           }
         }
       }
@@ -783,16 +575,11 @@ function readConfinedJson(
   relPath: string,
   label: string,
 ): { ok: false; error: string } | { ok: true; value: Record<string, unknown> } {
-  const pathCheck = checkPath({ root, specPath: relPath, mode: "read" });
-  if (!pathCheck.ok) {
-    return { ok: false, error: `${label} confinement failed: ${pathCheck.reason}` };
+  const readRes = readConfinedFileUtf8(root, relPath);
+  if (!readRes.ok) {
+    return { ok: false, error: `${label} confinement failed: ${readRes.reason}` };
   }
-  let raw: string;
-  try {
-    raw = readFileSync(pathCheck.resolvedPath, "utf8");
-  } catch (err) {
-    return { ok: false, error: `Unable to read ${label}: ${errCodeOrMessage(err)}` };
-  }
+  const raw = readRes.text;
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);

@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import {
   clusterSignals,
+  hasGitHubRemote,
+  mergeSignals,
   parseGhRunsJson,
   parseGitLogOutput,
+  parseGitLogRecords,
   parseTranscriptEntries,
   routeToInversePyramid,
   runCli,
@@ -111,5 +115,147 @@ test("RSR-07: collect respects --dry-run, updates state cursor only on --update-
 
     const badFlag = runCli(["collect", "--unknown"]);
     assert.equal(badFlag.exitCode, 2);
+  });
+});
+
+test("W1-01 / W1-03: worktree .git/commondir, strict TOML, auto_detect_sources=false, \\x1e git log parsing, and exclude_paths", () => {
+  withTempDir((base) => {
+    const commonGit = join(base, "main-repo/.git");
+    const wtGit = join(commonGit, "worktrees/wt1");
+    const worktree = join(base, "wt1");
+    mkdirSync(wtGit, { recursive: true });
+    mkdirSync(worktree, { recursive: true });
+    writeFileSync(join(commonGit, "config"), '[remote "origin"]\n  url = https://github.com/Acrazie/mirage.git\n');
+    writeFileSync(join(wtGit, "commondir"), "../..\n");
+    writeFileSync(join(worktree, ".git"), `gitdir: ${wtGit}\n`);
+    assert.equal(hasGitHubRemote(worktree), true);
+
+    writeFileSync(join(worktree, ".git"), `gitdir: ${wtGit}\r\n`);
+    assert.equal(hasGitHubRemote(worktree), true);
+    writeFileSync(join(wtGit, "commondir"), "../../bad\0path\n");
+    assert.equal(hasGitHubRemote(worktree), false);
+    symlinkSync(join(commonGit, "config"), join(wtGit, "commondir-sym"));
+    rmSync(join(wtGit, "commondir"));
+    symlinkSync(join(wtGit, "commondir-sym"), join(wtGit, "commondir"));
+    assert.equal(hasGitHubRemote(worktree), false);
+
+    const noCommon = join(base, "wt-nocommon");
+    const directGit = join(base, "direct-git");
+    mkdirSync(noCommon, { recursive: true });
+    mkdirSync(directGit, { recursive: true });
+    writeFileSync(join(directGit, "config"), '[remote "origin"]\n  url = https://github.com/Acrazie/mirage.git\n');
+    writeFileSync(join(noCommon, ".git"), `gitdir: ${directGit}\n`);
+    assert.equal(hasGitHubRemote(noCommon), true);
+
+    const bigRoot = join(base, "big-repo");
+    mkdirSync(join(bigRoot, ".git"), { recursive: true });
+    writeFileSync(join(bigRoot, ".git/config"), "#".repeat(1024 * 1024 + 10) + "\ngithub.com\n");
+    assert.equal(hasGitHubRemote(bigRoot), false);
+
+    const structuredLog = [
+      `\x1e${"a".repeat(40)}\t2026-12-29T10:00:00Z\tfix(docs): typo in legacy`,
+      "docs/legacy/a.md",
+      "docs/legacy/b.md",
+      `\x1e${"b".repeat(40)}\t2026-12-29T11:00:00Z\tfix(auth): mixed change`,
+      "docs/legacy/c.md",
+      "src/auth.ts",
+      "",
+    ].join("\n");
+    const records = parseGitLogRecords(structuredLog);
+    assert.equal(records.length, 2);
+    assert.equal(records[0]?.sha, "a".repeat(40));
+    const filtered = parseGitLogOutput(structuredLog, ["docs/legacy"]);
+    assert.equal(filtered.length, 1);
+    assert.equal(filtered[0]?.summary, "fix(auth): mixed change");
+
+    const repo = join(base, "cfg-repo");
+    mkdirSync(join(repo, ".mirage"), { recursive: true });
+    writeFileSync(join(repo, ".mirage/config.toml"), "version = 1\nbad_key = true\n");
+    const badCfg = runCli(["collect", "--root", repo]);
+    assert.equal(badCfg.exitCode, 1);
+    assert.match(String(badCfg.result.error), /Unknown top-level/);
+
+    writeFileSync(
+      join(repo, ".mirage/config.toml"),
+      'version = 1\n[retro]\nauto_detect_sources = false\nexclude_paths = [\n  "docs/legacy",\n]\n',
+    );
+    const noAuto = runCli(["collect", "--root", repo, "--dry-run"]);
+    assert.equal(noAuto.exitCode, 0);
+    const noAutoSources = noAuto.result.detectedSources as Record<string, { available: boolean; detail: string }>;
+    assert.equal(noAutoSources["git-history"]?.detail, "auto-detect disabled");
+    assert.equal(noAutoSources["ci-failures"]?.detail, "auto-detect disabled");
+
+    const symStateRepo = join(base, "sym-state-repo");
+    mkdirSync(join(symStateRepo, ".mirage"), { recursive: true });
+    writeFileSync(join(base, "outside-state.json"), "{}");
+    symlinkSync(join(base, "outside-state.json"), join(symStateRepo, ".mirage/state.json"));
+    const symStateRes = runCli(["collect", "--root", symStateRepo, "--dry-run"]);
+    assert.equal(symStateRes.exitCode, 1);
+    assert.match(String(symStateRes.result.error), /Symlink/);
+
+    const fifoRepo = join(base, "fifo-repo");
+    mkdirSync(join(fifoRepo, ".git"), { recursive: true });
+    const fifoGitCfg = join(fifoRepo, ".git/config");
+    const mk = spawnSync("mkfifo", [fifoGitCfg]);
+    if (mk.status === 0) {
+      assert.equal(hasGitHubRemote(fifoRepo), false);
+    }
+  });
+});
+
+test("W1-04: numeric CI cursor, newest-20 pre-excluded transcripts, scope/category clustering, and legacy state merge", () => {
+  const runs = [
+    { databaseId: 9, name: "CI", conclusion: "failure", createdAt: "2026-12-28T00:00:00Z" },
+    { databaseId: 100, name: "CI", conclusion: "failure", createdAt: "2026-12-29T00:00:00Z" },
+    { databaseId: "10abc", name: "CI", conclusion: "failure", createdAt: "2026-12-29T01:00:00Z" },
+  ];
+  const filteredRuns = parseGhRunsJson(runs, "9");
+  assert.equal(filteredRuns.length, 1);
+  assert.equal(filteredRuns[0]?.ref, "100");
+
+  const authClusters = clusterSignals([
+    { source: "git-history", category: "fix-commit", summary: "fix(auth): token expired", timestamp: "2026-12-28T01:00:00Z", ref: "aaa", critical: false },
+    { source: "git-history", category: "fix-commit", summary: "fix(auth): refresh loop", timestamp: "2026-12-28T02:00:00Z", ref: "bbb", critical: false },
+    { source: "session-transcripts", category: "repeated-steering", summary: "again stop doing X", timestamp: "2026-12-28T01:00:00Z", ref: "t1", critical: false },
+    { source: "session-transcripts", category: "repeated-steering", summary: "already asked for Y", timestamp: "2026-12-28T03:00:00Z", ref: "t2", critical: false },
+  ]);
+  assert.equal(authClusters.length, 2);
+  assert.equal(authClusters[0]?.count, 2);
+  assert.equal(authClusters[0]?.summary, "already asked for Y");
+  assert.equal(authClusters[1]?.count, 2);
+  assert.equal(authClusters[1]?.summary, "fix(auth): refresh loop");
+
+  const merged = mergeSignals(
+    [{ id: authClusters[1]!.id, source: "git-history", category: "fix-commit", summary: "fix(auth): old", count: 3, firstSeenAt: "2026-12-27T00:00:00Z", lastSeenAt: "2026-12-27T00:00:00Z", refs: ["old1"] }],
+    authClusters,
+  );
+  const authMerged = merged.find((s) => s.id === authClusters[1]!.id);
+  assert.ok(authMerged);
+  assert.equal(authMerged.count, 5);
+  assert.equal(authMerged.critical, false);
+  assert.equal(authMerged.layer, "skills");
+  assert.deepEqual(authMerged.refs, ["aaa", "bbb", "old1"]);
+
+  withTempDir((root) => {
+    const mirageDir = join(root, ".mirage");
+    const trDir = join(root, "logs");
+    const exclDir = join(trDir, "ignored");
+    mkdirSync(mirageDir, { recursive: true });
+    mkdirSync(exclDir, { recursive: true });
+    writeFileSync(join(mirageDir, "config.toml"), 'version = 1\n[retro]\nexclude_paths = ["logs/z-skip.jsonl"]\n');
+    for (let i = 1; i <= 25; i++) {
+      const name = `${String(i).padStart(2, "0")}.jsonl`;
+      writeFileSync(join(trDir, name), JSON.stringify({ is_error: true, text: `verify fail ${i}`, timestamp: "2026-12-29T00:00:00Z" }) + "\n");
+    }
+    writeFileSync(join(trDir, "z-skip.jsonl"), JSON.stringify({ is_error: true, text: "verify skipped", timestamp: "2026-12-29T00:00:00Z" }) + "\n");
+
+    const res = runCli(["collect", "--root", root, "--transcript-dir", trDir, "--update-state"]);
+    assert.equal(res.exitCode, 0);
+    const cursor = res.result.retroCursor as { lastTranscriptWatermark: string };
+    assert.equal(cursor.lastTranscriptWatermark, "25.jsonl");
+    const trStatus = (res.result.detectedSources as Record<string, { detail: string }>)["session-transcripts"];
+    assert.equal(trStatus?.detail, "scanned 20 transcript files");
+    const sigs = res.result.signals as Array<{ count: number }>;
+    assert.equal(sigs[0]?.count, 20);
   });
 });

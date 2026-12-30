@@ -1,6 +1,6 @@
 # How Mirage Works
 
-Mirage is a single-source plugin of **29 functional files**, **4 native client manifests**, a logo asset, and **4 zero-dependency Native TypeScript tools**.
+Mirage is a single-source plugin of **30 functional files**, **4 native client manifests**, a logo asset, **4 zero-dependency Native TypeScript tools**, and **1 shared internal confinement module** (`_confined.mts`).
 
 ![Five public entries: mode, shape, setup, retro, and help.](diagrams/v2/entry.svg)
 
@@ -13,6 +13,7 @@ Mirage is a single-source plugin of **29 functional files**, **4 native client m
 | On-demand references (`references/`) | 10 | `architecture`, `diagnostics`, `engineering`, `performance`, `plugin-maintenance`, `project-verification`, `prototyping`, `pull-request-template`, `visual-verification`, `writing` |
 | Independent roles (`roles/`) | 2 | `reviewer`, `verifier` |
 | Local Native TypeScript tools (`scripts/`) | 4 | `spec-integrity.mts`, `watch-pr.mts`, `mirage-config.mts`, `retro-signals.mts` |
+| Shared internal helper (`scripts/`) | 1 | `_confined.mts` |
 
 ## Cryptographic Approval Gate
 

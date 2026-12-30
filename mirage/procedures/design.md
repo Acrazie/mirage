@@ -20,7 +20,7 @@ Present the path, body and manifest hashes, conclusions, coverage, exemption if 
 
 Whenever asking the user for clarifications, scope choices, or design arbitrations, use a two-block layout: structured analysis sections (context, options, tradeoffs, and recommendation) above a horizontal rule (`---`), followed by one concise numbered list of every decision required from the user below. Do not force unnecessary questions on clear goals.
 
-When docs/domain.md exists, read it under path confinement to stay aligned with established domain vocabulary. Specifications authored and reviewed by [Shape](../skills/shape/SKILL.md) follow this exact design and integrity contract and hand off seamlessly to [Development](development.md) once approved and authorized.
+When docs/domain.md exists, read it under path confinement to stay aligned with established domain vocabulary. When .mirage/config.toml exists, consult its [specs] settings (dir, pattern, and language) via [Mirage Config](../scripts/mirage-config.mts) or a confined read, falling back to docs/specs, YYYY/MM/YYYY-MM-DD-subject.md, and en when absent; if language specifies a non-English value without an explicit per-specification user override, confirm the language with the user before drafting. Specifications authored and reviewed by [Shape](../skills/shape/SKILL.md) follow this exact design and integrity contract and hand off seamlessly to [Development](development.md) once approved and authorized.
 
 ## Prior decisions
 
