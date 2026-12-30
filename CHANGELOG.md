@@ -6,6 +6,15 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-30
+
+### 🚀 Features
+- **mirage**: Unify confinement, fix retro signals, and wire config ([`a96be22`](https://github.com/Acrazie/mirage/commit/a96be22983ef5ca9d460890fa32e4b71b24c8f52))
+- **release**: Automate micro-releases on main ([`31c68bd`](https://github.com/Acrazie/mirage/commit/31c68bd2d061288758f159cfeb6e28478a004cfc))
+
+### 🐛 Bug Fixes
+- **tests**: Use rename swap to guarantee distinct inode on Linux ([`cb02a81`](https://github.com/Acrazie/mirage/commit/cb02a81ef2211972d48753d03131fb1a1f741b40))
+
 ## [3.0.0] - 2026-12-29
 
 ### 🚀 Features
@@ -103,7 +112,8 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 ### ❤️ New Contributors
 - @Acrazie made their first contribution in [#19](https://github.com/Acrazie/mirage/pull/19)
 
-[unreleased]: https://github.com/Acrazie/mirage/compare/v3.0.0...HEAD
+[unreleased]: https://github.com/Acrazie/mirage/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/Acrazie/mirage/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/Acrazie/mirage/compare/v2.3.0...v3.0.0
 [2.3.0]: https://github.com/Acrazie/mirage/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Acrazie/mirage/compare/v2.1.0...v2.2.0
