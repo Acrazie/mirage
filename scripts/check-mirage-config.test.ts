@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -268,8 +268,8 @@ test("W1-01 / W1-05: inspect honors custom specs.dir and forge.pr_template, fail
       writeFileSync(join(root, "swap.txt"), "original\n");
       const swapRes = readConfinedFileUtf8(root, "swap.txt", {
         beforeOpen: () => {
-          unlinkSync(join(root, "swap.txt"));
-          writeFileSync(join(root, "swap.txt"), "swapped\n");
+          writeFileSync(join(root, "swap-new.txt"), "swapped\n");
+          renameSync(join(root, "swap-new.txt"), join(root, "swap.txt"));
         },
       });
       assert.equal(swapRes.ok, false);
