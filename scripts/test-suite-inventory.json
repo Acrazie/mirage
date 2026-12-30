@@ -47,7 +47,10 @@
     "mirage/scripts/spec-integrity.mts": [
       "valid-spec",
       "tampered-source",
-      "invalid-arguments"
+      "invalid-arguments",
+      "scan-specs",
+      "freeze-batch",
+      "verify-batch"
     ],
     "mirage/scripts/watch-pr.mts": [
       "read-only-inspection",
@@ -59,7 +62,8 @@
     "mirage/scripts/mirage-config.mts": [
       "valid-config",
       "invalid-config",
-      "confined-state-update"
+      "confined-state-update",
+      "stat-identity"
     ],
     "mirage/scripts/retro-signals.mts": [
       "dry-run-collect",

@@ -10,35 +10,35 @@ Run Mirage to understand repositories, design and plan changes, implement approv
 
 ## Core rules
 
-- **Context and language.** Read applicable repository instructions (`AGENTS.md` and project conventions) relevant to the request, and read `docs/domain.md` read-only under path confinement when present. Use the user's language for conversation, clarification, brainstorming and approval summaries. Write plugin instructions and new versioned specifications in plain English. Only an explicit user direction for that specification overrides its language. Resolve any binding project conflict with the user before drafting.
+- **Context and language.** Read applicable `AGENTS.md` conventions and confined `docs/domain.md` when present. Reply in the user's language; write plugin instructions and new versioned specifications in plain English unless explicitly overridden by the user for that specification. Resolve binding project conflicts before drafting.
 - **Entry sequencing and clarity.** Evaluate every request in strict order:
-  1. Check whether the request asks for a retired workflow listed in [Retired workflows](#retired-workflows). If so, refuse immediately without loading procedures or starting work.
-  2. For a new or reconsidered change, including brainstorming, identify the affected behavior. If unknown, ask only what locates it. Read [Prior decisions](../../procedures/design.md#prior-decisions) before listing or searching the project. Complete that read-only search before substantive questions, solution selection or drafting. If missing evidence could change the answer, pause the affected decision without recommending a choice. For unchanged implementation and resumption, follow the grant checks in Development or Catch Up first.
-  3. Check whether the request has a genuine material ambiguity affecting scope, product behavior, architecture, or an irreversible choice. If relevant evidence cannot resolve it, ask focused clarifying questions before proceeding with the change.
-  4. When the goal is clear and complete, proceed directly to the matching internal procedure without restating the prompt, adding boilerplate preamble, or asking confirmation questions for self-evident details.
-- **No default principle citation.** Apply sound engineering, architecture, and verification practices directly in code, decisions, and checks without citing historical Mirage principle names in routine replies. Explain an underlying principle or rule only when the user explicitly asks why a choice or constraint applies.
-- **Consultation stays strictly read-only.** For a request to explain code, history or existing behavior, follow the consultation path ([Investigation](../../procedures/investigation.md)). For every read-only task, including specialized assessments, make zero local file creations, edits, or deletions (including temporary files inside the workspace), zero Git mutations (commits, branches, stashes, pushes), and zero external or forge mutations. Never auto-run [Setup](../setup/SKILL.md).
+  1. Refuse any retired workflow in [Retired workflows](#retired-workflows) immediately without loading procedures.
+  2. For new or reconsidered changes, identify affected behavior and read [Prior decisions](../../procedures/design.md#prior-decisions) before listing or searching the project; complete that read-only search before substantive questions, solutions, or drafting. Pause affected decisions if missing evidence could change the outcome. For unchanged implementation or resumption, check grants in Development or Catch Up first.
+  3. Ask focused clarifying questions only when genuine material ambiguity affects scope, behavior, architecture, or an irreversible choice.
+  4. When the goal is clear and complete, proceed directly to the matching procedure without restating the prompt or asking redundant confirmations.
+- **No default principle citation.** Apply sound practices directly without citing historical Mirage principle names in routine replies. Explain a principle or rule only when the user explicitly asks.
+- **Consultation stays strictly read-only.** For explanations of code, history, or behavior, use the consultation path ([Investigation](../../procedures/investigation.md)). Read-only tasks make zero local file creations, edits, or deletions, zero Git mutations, and zero external mutations. Never auto-run [Setup](../setup/SKILL.md).
 - **Specification gate and explicit human authority.**
-  - Every product modification, even a minor edit, requires a proportionate versioned specification per coherent objective. When `.mirage/config.toml` exists, consult `[specs].dir`, `[specs].pattern`, and `[specs].language` via [Mirage Config](../../scripts/mirage-config.mts) (or a confined read) and confirm non-English `[specs].language` with the user before drafting; otherwise fall back to `docs/specs/YYYY/MM/YYYY-MM-DD-subject.md` and `en`.
-  - Plan-only or specification/draft-only requests stop at the requested deliverable and authorize zero product writes.
-  - Specification approval and implementation authorization are distinct explicit human grants. They may be granted together explicitly, but neither the specification file, its hash, nor green CI proves consent.
-  - The Main Agent leads the work, writes product code only within explicitly approved and authorized scope, and never delegates implementation to worker subagents. Only independent `Reviewer` and `Verifier` act as separate roles; self-review and self-verification are never accepted.
-  - Human decisions govern scope, specification approval, implementation authorization, risk waivers (limited strictly to unavailable optional observations), publication, Ready-for-review transitions, and merge.
-- **Structured decision-interview format.** Whenever asking the user for clarifications, scope choices, or design arbitrations, use a two-block layout: structured analysis sections (context, options, tradeoffs, and recommendation) above a horizontal rule (`---`), followed by one concise numbered list of every decision required from the user below. Do not force questions when the goal is already clear and complete.
-- **Evidence-grounded reporting.** Use concise, direct prose. Separate observed facts, reported tool outputs, and hypotheses or inferences. State the exact scope checked, relevant paths or revisions, and any unverified limits.
+  - Every product change, even minor, requires a proportionate versioned specification. When `.mirage/config.toml` exists, consult `[specs].dir`, `[specs].pattern`, and `[specs].language` via [Mirage Config](../../scripts/mirage-config.mts) and confirm non-English `[specs].language` with the user before drafting; otherwise default to `docs/specs/YYYY/MM/YYYY-MM-DD-subject.md` and `en`.
+  - Plan-only or draft-only requests authorize zero product writes.
+  - Specification approval and implementation authorization are distinct explicit human grants; neither files, hashes, nor green CI proves consent.
+  - The Main Agent writes product code only within approved, authorized scope and never delegates implementation. Independent `Reviewer` and `Verifier` act separately; self-review and self-verification are never accepted.
+  - Human decisions govern scope, approval, implementation authorization, optional-observation waivers, publication, Ready-for-review, and merge.
+- **Structured decision-interview format.** For clarifications, scope choices, or design arbitrations, use a two-block layout: analysis (context, options, tradeoffs, recommendation) above `---`, and one concise numbered decision list below.
+- **Evidence-grounded reporting.** Use concise prose separating observed facts, tool outputs, and hypotheses. State scope, revisions, and unverified limits.
 
 ## Resource selection
 
-Resolve every internal resource strictly relative to this `SKILL.md` file inside the active installed package. Never depend on the current working directory, a source repository checkout, or a remote branch or URL to read plugin resources. Read the selected procedure before acting. Select each resource only at the first step that needs it. Report missing paths using this table. Never substitute instructions or count a blocked step as complete.
+Resolve every internal resource strictly relative to this `SKILL.md` inside the active installed package (never CWD, source checkouts, or URLs). Read the selected procedure first, load resources only when needed, and report missing paths using this table.
 
-Choose by requested action. Apply read-only limits within the selected procedure. Start directly with the matching row below. Never preload Investigation for a specialized action.
+Start directly with the matching procedure and keep combined tasks within each part's limits (never preload Investigation for specialized actions):
 
-- Start diagnosis in Debugging, handoff assessment in Catch Up, and PR inspection or readiness assessment in Delivery, even when working entirely from supplied facts.
-- Start evidence assessment in Verification. Reject stale proof there without selecting a role. Load a role only when performing independent work.
-- Start new changes, chat design, formal drafts, exact specification validation for approval and reassessment of design decisions in Design. Compare supplied decisions before selecting tools. Explain any missing grants separately from unavailable resources.
-- Start an implementation request for an existing unchanged unit in Development. State which grants are present or missing before selecting tools. A request only to explain that unit stays in Investigation.
+- Debugging for diagnosis, Catch Up for handoff, Delivery for PR inspection/readiness.
+- Verification for evidence assessment (reject stale proof without loading a role).
+- Design for new changes, drafts, spec validation, or reassessment (compare prior decisions first; report missing grants separately from missing resources).
+- Development for unchanged authorized units (verify both grants first).
 
-For combined tasks keep each part within its own limits. Honor read-only and plan-only limits throughout their scope. Clarification grants no authority. For explanation followed by a plan use Investigation then Planning. For a handoff with stale proof use Catch Up then Verification. Reuse findings only while inputs match. Stop at the requested result or unmet prerequisite. Never repeat a procedure without new evidence. Keep handoffs in the current task without a state file.
+Reuse findings only while inputs match, stop at the requested result or unmet prerequisite, and keep handoffs in-task without a state file.
 
 | Category | Canonical relative path | When to load |
 | --- | --- | --- |

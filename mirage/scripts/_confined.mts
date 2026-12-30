@@ -29,6 +29,10 @@ export type ReadFileUtf8Result =
   | { ok: false; reason: string; code?: string }
   | { ok: true; text: string; stat: Stats; resolvedPath: string; canonicalRoot: string };
 
+export type ReadRegularFileBufferResult =
+  | { ok: false; reason: string; code?: string }
+  | { ok: true; buffer: Buffer; stat: Stats };
+
 export type ReadRegularFileUtf8Result =
   | { ok: false; reason: string; code?: string }
   | { ok: true; text: string; stat: Stats };
@@ -546,7 +550,7 @@ export function readConfinedFileUtf8(root: string, relPath: string, hooks?: Read
   };
 }
 
-export function readRegularFileUtf8(filePath: string, maxBytes?: number, hooks?: ReadHooks): ReadRegularFileUtf8Result {
+export function readRegularFileBuffer(filePath: string, maxBytes?: number, hooks?: ReadHooks): ReadRegularFileBufferResult {
   let st: Stats;
   try {
     st = lstatSync(filePath);
@@ -567,7 +571,11 @@ export function readRegularFileUtf8(filePath: string, maxBytes?: number, hooks?:
   if (st.nlink !== 1) {
     return { ok: false, reason: `Multi-hard-link input file forbidden (nlink=${st.nlink})` };
   }
-  const readRes = openAndReadCheckedFile(filePath, st, filePath, maxBytes, hooks);
+  return openAndReadCheckedFile(filePath, st, filePath, maxBytes, hooks);
+}
+
+export function readRegularFileUtf8(filePath: string, maxBytes?: number, hooks?: ReadHooks): ReadRegularFileUtf8Result {
+  const readRes = readRegularFileBuffer(filePath, maxBytes, hooks);
   if (!readRes.ok) {
     return readRes;
   }

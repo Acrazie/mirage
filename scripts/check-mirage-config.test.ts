@@ -9,6 +9,7 @@ import {
   isStateGitignored,
   parseStrictToml,
   runCli,
+  statIdentity,
   validateConfigObject,
 } from "../mirage/scripts/mirage-config.mts";
 
@@ -288,6 +289,86 @@ test("W1-01 / W1-05: inspect honors custom specs.dir and forge.pr_template, fail
       const fifoInput = runCli(["state-update", "--root", root, "--input", fifoConfig]);
       assert.equal(fifoInput.exitCode, 1);
       assert.match(String(fifoInput.result.error), /Non-regular/);
+    }
+  });
+});
+
+test("W2-03: stat-identity reports exact identity, catches inode swaps with identical bytes, rejects unsafe paths, and exits 2 on bad flags", () => {
+  withTempDir((root) => {
+    // (a) Absent without expectations
+    const absentOk = statIdentity({ root, path: "docs/domain.md" });
+    assert.equal(absentOk.ok, true);
+    assert.equal(absentOk.exists, false);
+    assert.deepEqual(absentOk.mismatches, []);
+
+    // (b) Absent with expectation fails exit 1
+    const absentExp = runCli(["stat-identity", "--root", root, "--path", "docs/domain.md", "--expect-sha256", "a".repeat(64)]);
+    assert.equal(absentExp.exitCode, 1);
+    assert.equal(absentExp.result.ok, false);
+    assert.equal(absentExp.result.exists, false);
+
+    // (c) + (d) Existing file exact identity + matching expectations
+    const content = "domain glossary v1\n";
+    writeFileSync(join(root, "target.txt"), content);
+    const id1 = statIdentity({ root, path: "target.txt" });
+    assert.equal(id1.ok, true);
+    assert.equal(id1.exists, true);
+    assert.equal(id1.nlink, 1);
+    assert.equal(id1.size, Buffer.byteLength(content));
+    const matchRes = runCli([
+      "stat-identity",
+      "--root", root,
+      "--path", "target.txt",
+      "--expect-dev", String(id1.dev),
+      "--expect-ino", String(id1.ino),
+      "--expect-sha256", String(id1.sha256),
+    ]);
+    assert.equal(matchRes.exitCode, 0);
+    assert.equal(matchRes.result.ok, true);
+
+    // (e) Rename-swap with identical bytes fails --expect-ino
+    writeFileSync(join(root, "target-new.txt"), content);
+    renameSync(join(root, "target-new.txt"), join(root, "target.txt"));
+    const swapIno = runCli([
+      "stat-identity",
+      "--root", root,
+      "--path", "target.txt",
+      "--expect-ino", String(id1.ino),
+    ]);
+    assert.equal(swapIno.exitCode, 1);
+    assert.equal(swapIno.result.ok, false);
+    assert.match((swapIno.result.mismatches as string[]).join(" "), /ino mismatch/);
+
+    // (f) Modified bytes fail --expect-sha256
+    writeFileSync(join(root, "target.txt"), "domain glossary v2\n");
+    const badSha = runCli([
+      "stat-identity",
+      "--root", root,
+      "--path", "target.txt",
+      "--expect-sha256", String(id1.sha256),
+    ]);
+    assert.equal(badSha.exitCode, 1);
+    assert.match((badSha.result.mismatches as string[]).join(" "), /sha256 mismatch/);
+
+    // (g) Symlink, hard link, FIFO, and escaping path fail exit 1
+    symlinkSync(join(root, "target.txt"), join(root, "sym.txt"));
+    assert.equal(runCli(["stat-identity", "--root", root, "--path", "sym.txt"]).exitCode, 1);
+    linkSync(join(root, "target.txt"), join(root, "hard.txt"));
+    assert.equal(runCli(["stat-identity", "--root", root, "--path", "hard.txt"]).exitCode, 1);
+    assert.equal(runCli(["stat-identity", "--root", root, "--path", "../escape.txt"]).exitCode, 1);
+    const fifoPath = join(root, "pipe.fifo");
+    if (spawnSync("mkfifo", [fifoPath]).status === 0) {
+      assert.equal(runCli(["stat-identity", "--root", root, "--path", "pipe.fifo"]).exitCode, 1);
+    }
+
+    // (h) Malformed expectations exit 2
+    for (const badArgs of [
+      ["stat-identity", "--root", root, "--path", "target.txt", "--expect-dev", "-1"],
+      ["stat-identity", "--root", root, "--path", "target.txt", "--expect-ino", "12abc"],
+      ["stat-identity", "--root", root, "--path", "target.txt", "--expect-sha256", "NOTHEX"],
+    ]) {
+      const res = runCli(badArgs);
+      assert.equal(res.exitCode, 2, `Expected exit 2 for ${badArgs.join(" ")}`);
     }
   });
 });
