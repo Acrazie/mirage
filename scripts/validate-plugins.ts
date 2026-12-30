@@ -12,6 +12,10 @@ interface PluginManifest {
   version?: unknown;
   logo?: unknown;
   icon?: unknown;
+  publisher?: unknown;
+  category?: unknown;
+  keywords?: unknown;
+  tags?: unknown;
   interface?: {
     logo?: unknown;
     composerIcon?: unknown;
@@ -20,8 +24,13 @@ interface PluginManifest {
 
 interface MarketplaceManifest {
   name?: unknown;
+  metadata?: {
+    description?: unknown;
+  };
   plugins?: Array<{ name?: unknown; source?: unknown }>;
 }
+
+const SLUG_TOKEN_RE = /^[a-z0-9-]+$/;
 
 const DEFAULT_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const LOGO_PATH = "./assets/logo.png";
@@ -85,6 +94,27 @@ export function validatePlugins(rootDir: string = DEFAULT_ROOT): string[] {
     const m = json(file) as PluginManifest;
     assert.equal(m.name, "mirage", `${host}: name must be mirage`);
     assert.equal(m.version, base.version, `${host}: version mismatch (${String(m.version)} !== ${base.version})`);
+    const { version: _ignoredVersion, ...withoutVersion } = m as Record<string, unknown>;
+    void _ignoredVersion;
+    assertNoHardcodedMirageVersion(withoutVersion, file);
+    if (host === "antigravity" || host === "cursor" || host === "claude-code") {
+      assert.ok(
+        Array.isArray(m.keywords) &&
+          m.keywords.length > 0 &&
+          m.keywords.every((kw) => typeof kw === "string" && SLUG_TOKEN_RE.test(kw)),
+        `${file}: keywords must be a non-empty array of lowercase alphanumeric/hyphen tokens`,
+      );
+    }
+    if (host === "cursor") {
+      assert.ok(typeof m.publisher === "string" && m.publisher.trim().length > 0, `${file}: publisher must be a non-empty string`);
+      assert.ok(typeof m.category === "string" && m.category.trim().length > 0, `${file}: category must be a non-empty string`);
+      assert.ok(
+        Array.isArray(m.tags) &&
+          m.tags.length > 0 &&
+          m.tags.every((tag) => typeof tag === "string" && SLUG_TOKEN_RE.test(tag)),
+        `${file}: tags must be a non-empty array of lowercase alphanumeric/hyphen tokens`,
+      );
+    }
   }
 
   const logoFields: Array<[string, string, (m: PluginManifest) => unknown[]]> = [
@@ -117,6 +147,12 @@ export function validatePlugins(rootDir: string = DEFAULT_ROOT): string[] {
     assert.equal(market.plugins[0]?.name, "mirage", catalog);
     assert.deepEqual(market.plugins[0]?.source, expectedSource, catalog);
     assertNoHardcodedMirageVersion(market, catalog);
+    if (catalog === ".claude-plugin/marketplace.json" || catalog === ".cursor-plugin/marketplace.json") {
+      assert.ok(
+        typeof market.metadata?.description === "string" && market.metadata.description.trim().length > 0,
+        `${catalog}: metadata.description must be a non-empty string`,
+      );
+    }
   }
 
   const skills = readdirSync(join(root, "mirage/skills"), { withFileTypes: true })

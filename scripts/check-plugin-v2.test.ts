@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validatePlugins } from "./validate-plugins.ts";
+import { compareDirectoryFiles } from "./verify-clients-live.ts";
 import GithubSlugger from "github-slugger";
 import YAML from "yaml";
 import {
@@ -1203,4 +1204,91 @@ test("W2-04 / W2-05: micro-spec profile, helper wiring, and compressed 5-file by
   ];
   const totalBytes = budgetFiles.reduce((sum, rel) => sum + readFileSync(join(pkg, rel)).length, 0);
   assert.ok(totalBytes < 38_902, `Expected combined 5-file size < 38902 bytes, got ${totalBytes}`);
+});
+
+test("W3-03 / W3-04 / W3-06: degraded gitlab docs, Lot C guardrails, compareDirectoryFiles, and intake validator negatives", () => {
+  const pkg = join(REPO_ROOT, "mirage");
+  const delivery = readFileSync(join(pkg, "procedures/delivery.md"), "utf8");
+  assert.match(delivery, /gitlab or none/i);
+  assert.match(delivery, /without invoking unverified glab commands/i);
+  const setup = readFileSync(join(pkg, "skills/setup/SKILL.md"), "utf8");
+  for (const needle of [
+    "dxGuardrails",
+    "commit-message validation",
+    "verification gate",
+    "protected-branch push guard",
+    "state-file staging guard",
+  ]) {
+    assert.ok(setup.includes(needle), `setup/SKILL.md missing Wave 3 guardrail marker: ${needle}`);
+  }
+
+  // compareDirectoryFiles negative check (1-byte mismatch + missing file)
+  const cmpBase = join(tmpdir(), `mirage-cmp-test-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+  try {
+    const src = join(cmpBase, "src");
+    const dst = join(cmpBase, "dst");
+    mkdirSync(src, { recursive: true });
+    mkdirSync(dst, { recursive: true });
+    writeFileSync(join(src, "a.txt"), "hello\n");
+    writeFileSync(join(dst, "a.txt"), "hello\n");
+    assert.equal(compareDirectoryFiles(src, dst).ok, true);
+    writeFileSync(join(dst, "a.txt"), "hall0\n");
+    const bad = compareDirectoryFiles(src, dst);
+    assert.equal(bad.ok, false);
+    assert.ok(bad.mismatches.some((m) => /digest mismatch: a\.txt/.test(m)));
+  } finally {
+    rmSync(cmpBase, { recursive: true, force: true });
+  }
+
+  const withTempRepo = (mutate: (repoDir: string) => void, expectedErr: RegExp): void => {
+    const tempRepo = join(tmpdir(), `mirage-intake-neg-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+    try {
+      cpSync(join(REPO_ROOT, "mirage"), join(tempRepo, "mirage"), { recursive: true });
+      cpSync(join(REPO_ROOT, "schemas"), join(tempRepo, "schemas"), { recursive: true });
+      cpSync(join(REPO_ROOT, "LICENSE"), join(tempRepo, "LICENSE"));
+      for (const cat of [".claude-plugin/marketplace.json", ".cursor-plugin/marketplace.json", ".agents/plugins/marketplace.json"]) {
+        mkdirSync(dirname(join(tempRepo, cat)), { recursive: true });
+        cpSync(join(REPO_ROOT, cat), join(tempRepo, cat));
+      }
+      mutate(tempRepo);
+      assert.throws(() => validatePlugins(tempRepo), expectedErr);
+    } finally {
+      rmSync(tempRepo, { recursive: true, force: true });
+    }
+  };
+
+  withTempRepo((dir) => {
+    const p = join(dir, "mirage/plugin.json");
+    const data = JSON.parse(readFileSync(p, "utf8")) as Record<string, unknown>;
+    delete data.keywords;
+    writeFileSync(p, JSON.stringify(data, null, 2) + "\n");
+  }, /keywords must be a non-empty array/);
+
+  withTempRepo((dir) => {
+    const p = join(dir, ".cursor-plugin/marketplace.json");
+    const data = JSON.parse(readFileSync(p, "utf8")) as Record<string, unknown>;
+    delete data.metadata;
+    writeFileSync(p, JSON.stringify(data, null, 2) + "\n");
+  }, /metadata\.description must be a non-empty string/);
+
+  withTempRepo((dir) => {
+    const p = join(dir, "mirage/.cursor-plugin/plugin.json");
+    const data = JSON.parse(readFileSync(p, "utf8")) as Record<string, unknown>;
+    delete data.publisher;
+    writeFileSync(p, JSON.stringify(data, null, 2) + "\n");
+  }, /publisher must be a non-empty string/);
+
+  withTempRepo((dir) => {
+    const p = join(dir, "mirage/.cursor-plugin/plugin.json");
+    const data = JSON.parse(readFileSync(p, "utf8")) as Record<string, unknown>;
+    data.tags = ["Bad_Tag"];
+    writeFileSync(p, JSON.stringify(data, null, 2) + "\n");
+  }, /tags must be a non-empty array/);
+
+  withTempRepo((dir) => {
+    const p = join(dir, "mirage/.claude-plugin/plugin.json");
+    const data = JSON.parse(readFileSync(p, "utf8")) as Record<string, unknown>;
+    data.description = "Mirage 3.0.0 hardcoded version.";
+    writeFileSync(p, JSON.stringify(data, null, 2) + "\n");
+  }, /hardcoded Mirage version string forbidden/);
 });

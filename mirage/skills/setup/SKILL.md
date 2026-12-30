@@ -27,7 +27,7 @@ For clarifications, scope choices, or lot approvals, use a two-block layout: str
    - verification commands and `.agents/skills/verify-*` (leave user-owned formal verification assets untouched);
    - `.mirage/config.toml`, `.mirage/state.json`, and `.gitignore` coverage;
    - local DX tooling and Git hooks (`hk`, `lefthook`, `husky`, `pre-commit`, `.githooks`, linters);
-   - read-only GitHub forge settings via `gh` when available (default branch, rulesets, merge settings, CI workflows, governance files; never alter auth).
+   - read-only GitHub forge settings via `gh` when `effectiveForgeProvider` is `github` and `gh` is available (default branch, rulesets, merge settings, CI workflows, governance files; never alter auth); when `effectiveForgeProvider` is `gitlab` or `none`, skip GitHub `gh` audit and Lot D honestly and report forge settings as `Unverified`.
 
 ## Phase 2 — Clarification and selectable lots preview (read-only)
 
@@ -35,7 +35,11 @@ Ask only non-deducible decisions (spec language, solo vs team profile, preferred
 
 - **Lot A — Mirage core files:** `AGENTS.md` (and minimal `CLAUDE.md` pointer if used), PR template aligned with [Pull Request Template](../../references/pull-request-template.md), `docs/specs/`, `.mirage/config.toml`, and `.gitignore` entry for `.mirage/state.json`.
 - **Lot B — Project verification skill:** `.agents/skills/verify-<project>/SKILL.md` when verification exceeds a simple command or is stale. Preserve user-owned formal verification assets untouched.
-- **Lot C — DX tooling and local Git hooks:** lightweight hooks without overriding an existing hooks tool.
+- **Lot C — DX tooling and portable target-repo guardrails:** opt-in hooks tailored to existing gaps from `mirage-config.mts inspect` (`dxGuardrails`) without overriding an existing hooks tool or bundling runtime hooks inside Mirage:
+  1. commit-message validation (`commit-msg` hook or linter);
+  2. verification gate running `[verification].check` (`pre-push` or `pre-commit`);
+  3. protected-branch push guard blocking direct pushes to `[git].default_branch`;
+  4. state-file staging guard rejecting accidental staging of `.mirage/state.json`.
 - **Lot D — GitHub forge settings and governance:** bounded, reversible proposals with preconditions, target state, reversibility, and `gh api` read-back command.
 
 Require explicit human approval of the exact preview (all lots or named lots).

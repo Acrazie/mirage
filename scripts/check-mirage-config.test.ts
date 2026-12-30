@@ -6,6 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { readConfinedFileUtf8 } from "../mirage/scripts/_confined.mts";
 import {
+  detectGitRemoteHost,
   isStateGitignored,
   parseStrictToml,
   runCli,
@@ -370,5 +371,113 @@ test("W2-03: stat-identity reports exact identity, catches inode swaps with iden
       const res = runCli(badArgs);
       assert.equal(res.exitCode, 2, `Expected exit 2 for ${badArgs.join(" ")}`);
     }
+  });
+});
+
+test("W3-01: detectGitRemoteHost and inspectRepo handle GitLab/GitHub/other remotes, worktrees, raw forge config, and dxGuardrails", () => {
+  withTempDir((base) => {
+    // Missing .git -> null
+    const noGit = join(base, "no-git");
+    mkdirSync(noGit, { recursive: true });
+    assert.equal(detectGitRemoteHost(noGit), null);
+
+    // Normal .git/config: comments, pushurl, origin precedence, self-hosted gitlab, non-remote [url "..."]
+    const ghRepo = join(base, "gh-repo");
+    mkdirSync(join(ghRepo, ".git"), { recursive: true });
+    writeFileSync(
+      join(ghRepo, ".git/config"),
+      [
+        '[url "https://github.com/"]',
+        '  insteadOf = gh:',
+        '[remote "upstream"]',
+        '  url = git@gitlab.com:org/repo.git # comment',
+        '[remote "origin"]',
+        '  url = https://gitlab.corp.example:8443/team/app.git ; semicolon',
+        '  pushurl = git@github.com:Acrazie/mirage.git',
+      ].join("\n") + "\n",
+    );
+    assert.equal(detectGitRemoteHost(ghRepo), "github");
+
+    const glSelf = join(base, "gl-self");
+    mkdirSync(join(glSelf, ".git"), { recursive: true });
+    writeFileSync(
+      join(glSelf, ".git/config"),
+      '[remote "origin"]\n  url = ssh://git@gitlab.corp.example:2222/team/app.git\n',
+    );
+    assert.equal(detectGitRemoteHost(glSelf), "gitlab");
+
+    const otherRepo = join(base, "other-repo");
+    mkdirSync(join(otherRepo, ".git"), { recursive: true });
+    writeFileSync(
+      join(otherRepo, ".git/config"),
+      '[remote "origin"]\n  url = https://codeberg.org/user/repo.git\n',
+    );
+    assert.equal(detectGitRemoteHost(otherRepo), "other");
+
+    // Worktree .git + commondir: CRLF accepted, embedded \r/\0 rejected, symlink/hardlink rejected
+    const commonGit = join(base, "main/.git");
+    const wtGit = join(commonGit, "worktrees/w1");
+    const wt = join(base, "wt");
+    mkdirSync(wtGit, { recursive: true });
+    mkdirSync(wt, { recursive: true });
+    writeFileSync(join(commonGit, "config"), '[remote "origin"]\n  url = https://gitlab.com/org/proj.git\n');
+    writeFileSync(join(wtGit, "commondir"), "../..\r\n");
+    writeFileSync(join(wt, ".git"), `gitdir: ${wtGit}\r\n`);
+    assert.equal(detectGitRemoteHost(wt), "gitlab");
+
+    writeFileSync(join(wtGit, "commondir"), "../../bad\rdir\n");
+    assert.equal(detectGitRemoteHost(wt), null);
+    writeFileSync(join(wtGit, "commondir"), "../../bad\0dir\n");
+    assert.equal(detectGitRemoteHost(wt), null);
+    writeFileSync(join(wtGit, "commondir"), "../..\n");
+    const hardGit = join(base, "hard.git");
+    linkSync(join(wt, ".git"), hardGit);
+    assert.equal(detectGitRemoteHost(wt), null);
+
+    // inspectRepo: inferred gitlab + default MR template + dxGuardrails separation
+    mkdirSync(join(glSelf, ".gitlab/merge_request_templates"), { recursive: true });
+    mkdirSync(join(glSelf, ".husky"), { recursive: true });
+    writeFileSync(join(glSelf, ".husky/pre-push"), "#!/bin/sh\n");
+    writeFileSync(join(glSelf, "lefthook.yml"), "pre-commit: {}\n");
+    writeFileSync(join(glSelf, ".gitignore"), ".mirage/state.json\n");
+    const glInspect = runCli(["inspect", "--root", glSelf]);
+    assert.equal(glInspect.exitCode, 0);
+    assert.equal(glInspect.result.effectiveForgeProvider, "gitlab");
+    assert.equal(glInspect.result.effectivePrTemplate, ".gitlab/merge_request_templates/Default.md");
+    assert.equal((glInspect.result.files as Record<string, boolean>)[".gitlab/merge_request_templates"], true);
+    const glGuardrails = glInspect.result.dxGuardrails as Record<string, boolean>;
+    assert.equal(glGuardrails.commitMsg, false);
+    assert.equal(glGuardrails.prePush, true);
+    assert.equal(glGuardrails.preCommit, false);
+    assert.equal(glGuardrails.hooksToolConfigPresent, true);
+    assert.equal(glGuardrails.stateGitignored, true);
+
+    // Explicit [dx].hooks_tool = "none" suppresses hooksToolConfigPresent; explicit pr_template wins
+    mkdirSync(join(glSelf, ".mirage"), { recursive: true });
+    writeFileSync(
+      join(glSelf, ".mirage/config.toml"),
+      'version = 1\n[forge]\nprovider = "gitlab"\npr_template = ".gitlab/custom-mr.md"\n[dx]\nhooks_tool = "none"\n',
+    );
+    const glExplicit = runCli(["inspect", "--root", glSelf]);
+    assert.equal(glExplicit.result.effectivePrTemplate, ".gitlab/custom-mr.md");
+    assert.equal((glExplicit.result.dxGuardrails as Record<string, boolean>).hooksToolConfigPresent, false);
+
+    // Explicit provider = "none" overrides github remote
+    mkdirSync(join(ghRepo, ".mirage"), { recursive: true });
+    writeFileSync(join(ghRepo, ".mirage/config.toml"), 'version = 1\n[forge]\nprovider = "none"\n');
+    const noneInspect = runCli(["inspect", "--root", ghRepo]);
+    assert.equal(noneInspect.result.effectiveForgeProvider, "none");
+
+    // Symlinked .gitlab/merge_request_templates and symlinked hk.pkl surfaced in confinementErrors
+    const symGl = join(base, "sym-gl");
+    mkdirSync(join(symGl, ".gitlab"), { recursive: true });
+    mkdirSync(join(symGl, ".mirage"), { recursive: true });
+    writeFileSync(join(symGl, ".mirage/config.toml"), 'version = 1\n[forge]\nprovider = "gitlab"\n');
+    symlinkSync(base, join(symGl, ".gitlab/merge_request_templates"));
+    symlinkSync(join(glSelf, "lefthook.yml"), join(symGl, "hk.pkl"));
+    const symGlRes = runCli(["inspect", "--root", symGl]);
+    const confErrs = symGlRes.result.confinementErrors as string[];
+    assert.ok(confErrs.some((e) => /merge_request_templates|Symlink/i.test(e)));
+    assert.ok(confErrs.some((e) => /hk\.pkl/i.test(e)));
   });
 });

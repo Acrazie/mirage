@@ -9,5 +9,8 @@
       "source": "mirage",
       "description": "Single-source workflow plugin with spec-gated changes, independent review, and independent verification."
     }
-  ]
+  ],
+  "metadata": {
+    "description": "Mirage for Cursor."
+  }
 }

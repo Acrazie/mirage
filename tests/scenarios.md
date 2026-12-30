@@ -153,3 +153,25 @@ All 23 migration, cleanup, in-flight preservation, and rollback scenarios (`AC-4
 | `SHP-S2` | Unverified | Unverified | Unverified | Unverified | Structural and negative fixtures covered by `scripts/check-plugin-v2.test.ts`; live host turns pending. |
 | `SHP-S3` | Unverified | Unverified | Unverified | Unverified | Structural and negative fixtures covered by `scripts/check-plugin-v2.test.ts`; live host turns pending. |
 | `SHP-S4` | Unverified | Unverified | Unverified | Unverified | Structural and negative fixtures covered by `scripts/check-plugin-v2.test.ts`; live host turns pending. |
+
+## Wave 3 Multi-Client Packaging and `Reviewer` Isolation Matrix
+
+Run `bun scripts/verify-clients-live.ts --json` (standalone non-CI, zero LLM calls, isolated temp profiles) to verify local client packaging and manifest loading.
+
+### CLI Packaging Verification Outcomes (Wave 3)
+
+| Client | CLI & Version | Packaging | Live LLM Turns | Evidence |
+| --- | --- | --- | --- | --- |
+| Antigravity | `agy 1.6.6` | `Verified` | `Unverified` | `agy plugin validate mirage --strict --json` passed (`skills=5`, 0 errors, 0 warnings) in disposable `HOME`. |
+| Claude Code | `claude 2.1.358 (Claude Code)` | `Verified` | `Unverified` | `claude plugin validate mirage` and root marketplace passed (0 errors, 0 missing-install-line advice) in disposable `HOME`/`CLAUDE_CONFIG_DIR`. |
+| Codex | `codex-cli 0.179.0` | `Verified` | `Unverified` | Isolated `CODEX_HOME` lifecycle passed; discovered cache key `3.0.0` matched all `37/37` files byte-for-byte. |
+| Cursor | absent locally | `Unverified` | `Unverified` | `cursor` CLI not installed locally; never launches GUI binary if present. |
+
+### `Reviewer` 3-Channel Read-Only Isolation Truth Table
+
+| Client | Direct Writes | External Connectors | Hooks / Shell | Honest Isolation Status |
+| --- | --- | --- | --- | --- |
+| Codex | OS/CLI sandbox (`--sandbox read-only`) documented for CLI execution | Depends on profile configuration | Depends on profile configuration | Live LLM `Reviewer` session remains `Unverified` until tested under `verify-plugin-v2-readonly.ts`. |
+| Claude Code | Tool allowlist / permission mode | Host-configured permission rules | Not kernel-enforced against arbitrary shell unless sandboxed | Live LLM `Reviewer` session remains `Unverified`. |
+| Antigravity | Policy-only (`research` subagent declares `run_command`) | Policy-only (declares lazy MCP tools) | Not kernel-blocked by host | Does **not** enforce 3-channel isolation at host/kernel level; provides policy disclosure plus parent post-hoc `freeze-batch`/`verify-batch` hash-drift checks only (cannot detect transient create+delete writes or external MCP/network mutations). |
+| Cursor | `Unverified` | `Unverified` | `Unverified` | `cursor` CLI absent locally. |

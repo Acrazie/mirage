@@ -13,7 +13,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import type { Stats } from "node:fs";
-import { join, resolve } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   checkConfinedDir,
@@ -43,6 +43,7 @@ interface FlagDef {
 const DEFAULT_CONFIG_PATH = ".mirage/config.toml";
 const STATE_REL_PATH = ".mirage/state.json";
 const MAX_SIGNALS = 200;
+const MAX_GIT_META_BYTES = 1024 * 1024;
 const VALID_FORGE_PROVIDERS = new Set(["github", "gitlab", "none"]);
 const VALID_MERGE_METHODS = new Set(["merge", "squash", "rebase", "any"]);
 const VALID_FORGE_PROFILES = new Set(["solo", "team"]);
@@ -579,21 +580,209 @@ function findVerifySkills(root: string): string[] {
   }
 }
 
-function detectDxTools(root: string): Array<{ tool: string; marker: string }> {
+function errCode(err: unknown): string | undefined {
+  return err !== null && typeof err === "object" && "code" in err && typeof err.code === "string"
+    ? err.code
+    : undefined;
+}
+
+function isSafeNonSymlinkDir(dirPath: string): boolean {
+  try {
+    const st = lstatSync(dirPath);
+    return !st.isSymbolicLink() && st.isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function stripGitConfigComment(raw: string): string {
+  let inQuotes = false;
+  let escaped = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (inQuotes) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === '"') {
+        inQuotes = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === "#" || ch === ";") {
+      return raw.slice(0, i);
+    }
+  }
+  return raw;
+}
+
+function extractGitRemoteHostname(rawUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  const unquoted = trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')
+    ? trimmed.slice(1, -1).trim()
+    : trimmed;
+  if (!unquoted) return null;
+
+  const schemeMatch = /^(?:https?|ssh|git):\/\/([^/?#]+)/i.exec(unquoted);
+  if (schemeMatch?.[1] !== undefined) {
+    let authority = schemeMatch[1];
+    const atIdx = authority.lastIndexOf("@");
+    if (atIdx !== -1) authority = authority.slice(atIdx + 1);
+    let host: string;
+    if (authority.startsWith("[")) {
+      const closeBracket = authority.indexOf("]");
+      if (closeBracket === -1) return null;
+      host = authority.slice(1, closeBracket);
+    } else {
+      const colonIdx = authority.indexOf(":");
+      host = colonIdx === -1 ? authority : authority.slice(0, colonIdx);
+    }
+    const normalized = host.toLowerCase().replace(/\.+$/, "");
+    return normalized.length > 0 ? normalized : null;
+  }
+
+  const scpMatch = /^(?:[^@/\s]+@)?(\[[^\]]+\]|[^:/\s]+):.+/.exec(unquoted);
+  if (scpMatch?.[1] !== undefined) {
+    const rawHost = scpMatch[1];
+    const host = rawHost.startsWith("[") && rawHost.endsWith("]")
+      ? rawHost.slice(1, -1)
+      : rawHost;
+    const normalized = host.toLowerCase().replace(/\.+$/, "");
+    return normalized.length > 0 ? normalized : null;
+  }
+
+  return null;
+}
+
+function classifyRemoteHost(hostname: string): "github" | "gitlab" | "other" {
+  if (hostname === "github.com") return "github";
+  if (hostname === "gitlab.com" || hostname.startsWith("gitlab.")) return "gitlab";
+  return "other";
+}
+
+function pickHostPrecedence(hosts: ReadonlyArray<"github" | "gitlab" | "other">): "github" | "gitlab" | "other" | null {
+  if (hosts.includes("github")) return "github";
+  if (hosts.includes("gitlab")) return "gitlab";
+  if (hosts.includes("other")) return "other";
+  return null;
+}
+
+function parseGitRemoteHostsFromConfig(configText: string): "github" | "gitlab" | "other" | null {
+  const originHosts: Array<"github" | "gitlab" | "other"> = [];
+  const otherHosts: Array<"github" | "gitlab" | "other"> = [];
+  let activeRemote: string | null = null;
+
+  for (const rawLine of configText.split(/\r?\n/)) {
+    const line = stripGitConfigComment(rawLine).trim();
+    if (!line) continue;
+    if (line.startsWith("[")) {
+      const remoteMatch = /^\[remote\s+"([^"]+)"\]$/i.exec(line);
+      activeRemote = remoteMatch?.[1] ?? null;
+      continue;
+    }
+    if (activeRemote === null) continue;
+    const eqIdx = line.indexOf("=");
+    if (eqIdx <= 0) continue;
+    const key = line.slice(0, eqIdx).trim().toLowerCase();
+    if (key !== "url" && key !== "pushurl") continue;
+    const hostname = extractGitRemoteHostname(line.slice(eqIdx + 1));
+    if (hostname === null) continue;
+    const classified = classifyRemoteHost(hostname);
+    if (activeRemote === "origin") originHosts.push(classified);
+    else otherHosts.push(classified);
+  }
+
+  return pickHostPrecedence(originHosts) ?? pickHostPrecedence(otherHosts);
+}
+
+export function detectGitRemoteHost(canonicalRoot: string): "github" | "gitlab" | "other" | null {
+  const dotGitPath = join(canonicalRoot, ".git");
+  let dotGitStat: Stats;
+  try {
+    dotGitStat = lstatSync(dotGitPath);
+  } catch {
+    return null;
+  }
+  if (dotGitStat.isSymbolicLink()) return null;
+
+  let configPath: string;
+  if (dotGitStat.isDirectory()) {
+    configPath = join(dotGitPath, "config");
+  } else if (dotGitStat.isFile() && dotGitStat.nlink === 1) {
+    const dotGitRead = readRegularFileUtf8(dotGitPath, MAX_GIT_META_BYTES);
+    if (!dotGitRead.ok) return null;
+    const match = /^gitdir:[ \t]*(.+)$/m.exec(dotGitRead.text);
+    const rawGitdir = match?.[1];
+    if (rawGitdir === undefined) return null;
+    const gitdirValue = rawGitdir.trim();
+    if (!gitdirValue || gitdirValue.includes("\r") || gitdirValue.includes("\0")) return null;
+    const resolvedGitdir = isAbsolute(gitdirValue) ? resolve(gitdirValue) : resolve(canonicalRoot, gitdirValue);
+    if (!isSafeNonSymlinkDir(resolvedGitdir)) return null;
+
+    const commonDirFile = join(resolvedGitdir, "commondir");
+    let commonDir = resolvedGitdir;
+    let hasCommonDir = false;
+    try {
+      const cdStat = lstatSync(commonDirFile);
+      if (cdStat.isSymbolicLink() || !cdStat.isFile() || cdStat.nlink !== 1) return null;
+      hasCommonDir = true;
+    } catch (err) {
+      if (errCode(err) !== "ENOENT") return null;
+    }
+
+    if (hasCommonDir) {
+      const cdRead = readRegularFileUtf8(commonDirFile, MAX_GIT_META_BYTES);
+      if (!cdRead.ok) return null;
+      const cdValue = cdRead.text.trim();
+      if (!cdValue || cdValue.includes("\r") || cdValue.includes("\0")) return null;
+      const resolvedCommonDir = isAbsolute(cdValue) ? resolve(cdValue) : resolve(resolvedGitdir, cdValue);
+      if (!isSafeNonSymlinkDir(resolvedCommonDir)) return null;
+      commonDir = resolvedCommonDir;
+    }
+
+    const commonConfigPath = join(commonDir, "config");
+    const commonConfigRead = readRegularFileUtf8(commonConfigPath, MAX_GIT_META_BYTES);
+    if (commonConfigRead.ok) {
+      return parseGitRemoteHostsFromConfig(commonConfigRead.text);
+    }
+    if (commonConfigRead.code !== "ENOENT" || commonDir === resolvedGitdir) {
+      return null;
+    }
+    configPath = join(resolvedGitdir, "config");
+  } else {
+    return null;
+  }
+
+  const cfgRead = readRegularFileUtf8(configPath, MAX_GIT_META_BYTES);
+  if (!cfgRead.ok) return null;
+  return parseGitRemoteHostsFromConfig(cfgRead.text);
+}
+
+function detectDxTools(root: string, confinementErrors?: string[]): Array<{ tool: string; marker: string }> {
   const candidates: Array<[string, string[]]> = [
     ["hk", ["hk.pkl"]],
     ["lefthook", ["lefthook.yml", "lefthook.yaml", ".lefthook.yml"]],
-    ["husky", [".husky/pre-commit", ".husky/commit-msg"]],
+    ["husky", [".husky/pre-commit", ".husky/commit-msg", ".husky/pre-push"]],
     ["pre-commit", [".pre-commit-config.yaml"]],
     ["native", [".githooks/commit-msg", ".githooks/pre-push", ".githooks/pre-commit"]],
   ];
   const detected: Array<{ tool: string; marker: string }> = [];
   for (const [tool, files] of candidates) {
+    let matched = false;
     for (const file of files) {
       const check = checkConfinedPath(root, file, "read");
-      if (check.ok && check.exists) {
+      if (!check.ok) {
+        if (check.code !== "ENOENT" && confinementErrors) {
+          confinementErrors.push(check.reason);
+        }
+        continue;
+      }
+      if (!matched && check.exists) {
         detected.push({ tool, marker: file });
-        break;
+        matched = true;
       }
     }
   }
@@ -624,19 +813,55 @@ export function inspectRepo({
     keyFiles[rel] = check.ok && check.exists;
   }
 
-  const configResult = keyFiles[configPath]
-    ? validateConfig({ root: canonicalRoot, configPath })
-    : { ok: false, command: "validate", configPath, errors: ["Config file not present"] };
+  let configValid = false;
+  let configErrors: string[] = ["Config file not present"];
+  let normalizedConfig: NormalizedConfig = DEFAULT_CONFIG;
+  let rawForge: Record<string, unknown> = {};
 
-  const normalizedConfig = configResult.ok && isPlainObject(configResult.config)
-    ? (configResult.config as unknown as NormalizedConfig)
-    : DEFAULT_CONFIG;
+  if (keyFiles[configPath]) {
+    const readRes = readConfinedFileBuffer(canonicalRoot, configPath);
+    if (!readRes.ok) {
+      configErrors = [readRes.reason];
+    } else {
+      let parsed: Record<string, unknown> | null = null;
+      try {
+        parsed = parseStrictToml(readRes.buffer.toString("utf8"));
+      } catch (err) {
+        configErrors = [errMessage(err)];
+      }
+      if (parsed !== null) {
+        const schemaResult = validateConfigObject(parsed);
+        if (!schemaResult.ok) {
+          configErrors = schemaResult.errors;
+        } else {
+          configValid = true;
+          configErrors = [];
+          normalizedConfig = schemaResult.config;
+          rawForge = isPlainObject(parsed.forge) ? parsed.forge : {};
+        }
+      }
+    }
+  }
+
+  const explicitForgeProvider: "github" | "gitlab" | "none" | null =
+    configValid &&
+    typeof rawForge.provider === "string" &&
+    (rawForge.provider === "github" || rawForge.provider === "gitlab" || rawForge.provider === "none")
+      ? rawForge.provider
+      : null;
+  const remoteHost = detectGitRemoteHost(canonicalRoot);
+  const effectiveForgeProvider: "github" | "gitlab" | "none" =
+    explicitForgeProvider ?? (remoteHost === "github" || remoteHost === "gitlab" ? remoteHost : "none");
+
   const effectiveSpecsDir = typeof normalizedConfig.specs.dir === "string"
     ? normalizedConfig.specs.dir
     : "docs/specs";
-  const effectivePrTemplate = typeof normalizedConfig.forge.pr_template === "string"
-    ? normalizedConfig.forge.pr_template
-    : ".github/pull_request_template.md";
+  const effectivePrTemplate =
+    configValid && typeof rawForge.pr_template === "string"
+      ? rawForge.pr_template
+      : effectiveForgeProvider === "gitlab"
+        ? ".gitlab/merge_request_templates/Default.md"
+        : ".github/pull_request_template.md";
 
   const confinementErrors: string[] = [];
   const specsDirCheck = checkConfinedDir(canonicalRoot, effectiveSpecsDir);
@@ -656,25 +881,61 @@ export function inspectRepo({
     [effectiveSpecsDir]: specsDirPresent,
     [effectivePrTemplate]: prTemplatePresent,
   };
+  if (effectiveForgeProvider === "gitlab") {
+    const glTemplatesDir = ".gitlab/merge_request_templates";
+    const glCheck = checkConfinedDir(canonicalRoot, glTemplatesDir);
+    if (!glCheck.ok) {
+      confinementErrors.push(glCheck.reason);
+    }
+    files[glTemplatesDir] = glCheck.ok && glCheck.exists;
+  }
   if (!Object.hasOwn(files, "docs/specs")) {
     const defaultSpecsCheck = checkConfinedDir(canonicalRoot, "docs/specs");
     files["docs/specs"] = defaultSpecsCheck.ok && defaultSpecsCheck.exists;
   }
+
+  const dxTools = detectDxTools(canonicalRoot, confinementErrors);
+  const checkHookAny = (paths: string[]): boolean => {
+    let found = false;
+    for (const rel of paths) {
+      const check = checkConfinedPath(canonicalRoot, rel, "read");
+      if (!check.ok) {
+        if (check.code !== "ENOENT") confinementErrors.push(check.reason);
+        continue;
+      }
+      if (check.exists) found = true;
+    }
+    return found;
+  };
+  const stateIgnore = isStateGitignored(canonicalRoot);
+  const configuredHooksTool = typeof normalizedConfig.dx.hooks_tool === "string" ? normalizedConfig.dx.hooks_tool : null;
+  const hooksToolConfigPresent =
+    configuredHooksTool !== "none" &&
+    dxTools.some((d) => d.tool === "hk" || d.tool === "lefthook" || d.tool === "pre-commit");
+  const dxGuardrails = {
+    commitMsg: checkHookAny([".githooks/commit-msg", ".husky/commit-msg"]),
+    prePush: checkHookAny([".githooks/pre-push", ".husky/pre-push"]),
+    preCommit: checkHookAny([".githooks/pre-commit", ".husky/pre-commit"]),
+    hooksToolConfigPresent,
+    stateGitignored: stateIgnore.gitignored,
+  };
 
   return {
     ok: true,
     command: "inspect",
     configPath,
     configPresent: keyFiles[configPath] ?? false,
-    configValid: configResult.ok,
-    configErrors: configResult.ok ? [] : configResult.errors,
+    configValid,
+    configErrors,
     confinementErrors,
     effectiveSpecsDir,
     effectivePrTemplate,
+    effectiveForgeProvider,
     files,
     verificationSkills: findVerifySkills(canonicalRoot),
-    dxTools: detectDxTools(canonicalRoot),
-    stateGitignored: isStateGitignored(canonicalRoot),
+    dxTools,
+    dxGuardrails,
+    stateGitignored: stateIgnore,
   };
 }
 

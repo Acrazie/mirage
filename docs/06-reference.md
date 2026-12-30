@@ -30,7 +30,25 @@ Mirage exposes five public entries (`mode`, `shape`, `setup`, `retro`, `help`). 
 - **Single-repository scope:** `setup` and `retro` target one confirmed Git repository per invocation and use the two-block decision-interview format when requesting human choices.
 - **Independent checks:** Required design review (`Reviewer`) and verification (`Verifier`) run in fresh sessions distinct from the implementation author.
 - **Human authority:** Scope, specification approval, implementation authorization, Ready-for-review transitions, and merges remain strictly human decisions.
-- **Forge scope:** Specialized PR tracking targets GitHub.com via read-only `gh` without modifying authentication; local workflows work with any Git host.
+- **Forge scope and degraded mode:** Specialized PR tracking (`watch-pr.mts`) targets GitHub.com via read-only `gh` without modifying authentication. When `[forge].provider` is `gitlab` or `none` (or inferred as GitLab from remote URLs), `inspect` defaults templates to `.gitlab/merge_request_templates/Default.md`, `retro-signals.mts` reports `ci-failures` unsupported while keeping local sources active, and `delivery` skips `gh`/`glab` mutations in favor of manual MR/pipeline evidence.
+
+## Portable Target-Repo Guardrails (`setup` Lot C)
+
+Mirage bundles zero runtime hooks inside the plugin itself. `setup` Lot C offers four optional, portable guardrails for target repositories only when absent (detected via `mirage-config.mts inspect` `dxGuardrails`) without overriding an existing hooks tool:
+
+1. **Commit-message validation:** `commit-msg` hook or linter checking repository commit conventions.
+2. **Verification gate:** `pre-push` or `pre-commit` check running `[verification].check`.
+3. **Protected-branch push guard:** `pre-push` check blocking direct pushes to `[git].default_branch`.
+4. **State-file staging guard:** `pre-commit` check rejecting accidental staging of `.mirage/state.json`.
+
+## `Reviewer` 3-Channel Read-Only Isolation Reality
+
+| Client | Direct Writes | External Connectors | Hooks / Shell | Status |
+| --- | --- | --- | --- | --- |
+| Codex | `--sandbox read-only` documented for CLI | Profile-dependent | Profile-dependent | Live LLM `Reviewer` session `Unverified` |
+| Claude Code | Tool allowlist / permission mode | Host-configured | Not kernel-enforced unless sandboxed | Live LLM `Reviewer` session `Unverified` |
+| Antigravity | Policy-only (`run_command` declared) | Policy-only (lazy MCP declared) | Not kernel-blocked by host | Host does **not** enforce 3-channel isolation; post-hoc `freeze-batch`/`verify-batch` hashes cannot detect transient writes or MCP/network mutations |
+| Cursor | `Unverified` | `Unverified` | `Unverified` | `cursor` CLI absent locally |
 
 ---
 

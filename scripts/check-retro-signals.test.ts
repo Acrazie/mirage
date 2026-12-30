@@ -259,3 +259,42 @@ test("W1-04: numeric CI cursor, newest-20 pre-excluded transcripts, scope/catego
     assert.equal(sigs[0]?.count, 20);
   });
 });
+
+test("W3-02: retro-signals reports honest degraded ci-failures status for gitlab and none while preserving github default", () => {
+  withTempDir((base) => {
+    const glExplicit = join(base, "gl-explicit");
+    mkdirSync(join(glExplicit, ".mirage"), { recursive: true });
+    writeFileSync(join(glExplicit, ".mirage/config.toml"), 'version = 1\n[forge]\nprovider = "gitlab"\n');
+    const glRes = runCli(["collect", "--root", glExplicit, "--dry-run"]);
+    assert.equal(glRes.exitCode, 0);
+    const glCi = (glRes.result.detectedSources as Record<string, { available: boolean; detail: string }>)["ci-failures"];
+    assert.equal(glCi?.available, false);
+    assert.equal(glCi?.detail, "gitlab ci-failures unsupported (local sources active)");
+
+    const noneRepo = join(base, "none-repo");
+    mkdirSync(join(noneRepo, ".mirage"), { recursive: true });
+    writeFileSync(join(noneRepo, ".mirage/config.toml"), 'version = 1\n[forge]\nprovider = "none"\n');
+    const noneRes = runCli(["collect", "--root", noneRepo, "--dry-run"]);
+    assert.equal(noneRes.exitCode, 0);
+    const noneCi = (noneRes.result.detectedSources as Record<string, { available: boolean; detail: string }>)["ci-failures"];
+    assert.equal(noneCi?.available, false);
+    assert.equal(noneCi?.detail, "forge provider is none");
+
+    const glInferred = join(base, "gl-inferred");
+    mkdirSync(join(glInferred, ".git"), { recursive: true });
+    writeFileSync(join(glInferred, ".git/config"), '[remote "origin"]\n  url = https://gitlab.com/org/repo.git\n');
+    const infRes = runCli(["collect", "--root", glInferred, "--dry-run"]);
+    assert.equal(infRes.exitCode, 0);
+    const infCi = (infRes.result.detectedSources as Record<string, { available: boolean; detail: string }>)["ci-failures"];
+    assert.equal(infCi?.available, false);
+    assert.equal(infCi?.detail, "gitlab ci-failures unsupported (local sources active)");
+
+    const unsetNoRemote = join(base, "unset-no-remote");
+    mkdirSync(unsetNoRemote, { recursive: true });
+    const unsetRes = runCli(["collect", "--root", unsetNoRemote, "--dry-run"]);
+    assert.equal(unsetRes.exitCode, 0);
+    const unsetCi = (unsetRes.result.detectedSources as Record<string, { available: boolean; detail: string }>)["ci-failures"];
+    assert.equal(unsetCi?.available, false);
+    assert.equal(unsetCi?.detail, "no github remote");
+  });
+});
