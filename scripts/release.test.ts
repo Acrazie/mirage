@@ -378,11 +378,13 @@ test("AC-02: manifest rewrite preserves formatting, changelog updates safely, pr
   const notes = extractReleaseNotes(updated, "3.0.1");
   assert.equal(notes, "### 🐛 Bug Fixes\n- **mode**: Handle edge case");
 
+  const latestReleaseHeading = realChangelog.match(/^## \[\d+\.\d+\.\d+\] - \d{4}-\d{2}-\d{2}$/m)?.[0];
+  assert.ok(latestReleaseHeading, "CHANGELOG.md should contain at least one released heading");
   const withoutUnreleased = realChangelog.replace("## [Unreleased]\n\n", "");
   const inserted = updateChangelog(withoutUnreleased, cliffSection, "3.0.0", "3.0.1", "2026-12-30");
   assert.ok(
     inserted.includes(
-      "## [Unreleased]\n\n## [3.0.1] - 2026-12-30\n\n### 🐛 Bug Fixes\n- **mode**: Handle edge case\n\n## [3.0.0] - 2026-12-29",
+      `## [Unreleased]\n\n## [3.0.1] - 2026-12-30\n\n### 🐛 Bug Fixes\n- **mode**: Handle edge case\n\n${latestReleaseHeading}`,
     ),
   );
 
