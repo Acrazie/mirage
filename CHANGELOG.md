@@ -6,6 +6,11 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-30
+
+### 🚀 Features
+- **mirage**: Add client checks, gitlab mode, and intake metadata ([`200b4c3`](https://github.com/Acrazie/mirage/commit/200b4c34f588717352fdae45b0068622adba3966))
+
 ## [3.2.0] - 2026-12-30
 
 ### 🚀 Features
@@ -120,7 +125,8 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 ### ❤️ New Contributors
 - @Acrazie made their first contribution in [#19](https://github.com/Acrazie/mirage/pull/19)
 
-[unreleased]: https://github.com/Acrazie/mirage/compare/v3.2.0...HEAD
+[unreleased]: https://github.com/Acrazie/mirage/compare/v3.3.0...HEAD
+[3.3.0]: https://github.com/Acrazie/mirage/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/Acrazie/mirage/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/Acrazie/mirage/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/Acrazie/mirage/compare/v2.3.0...v3.0.0
