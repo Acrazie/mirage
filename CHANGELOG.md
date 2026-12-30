@@ -6,6 +6,14 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-30
+
+### 🚀 Features
+- **mirage**: Add spec helpers, micro-spec profile, and trim context ([`af19455`](https://github.com/Acrazie/mirage/commit/af19455b9b4ed05110ac7a8d5a2d811ceb624c41))
+
+### 🐛 Bug Fixes
+- **tests**: Match latest release heading in release.test.ts ([`24249a9`](https://github.com/Acrazie/mirage/commit/24249a949d31c6236ab62d0becf00fe8226cb1b4))
+
 ## [3.1.0] - 2026-12-30
 
 ### 🚀 Features
@@ -112,7 +120,8 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 ### ❤️ New Contributors
 - @Acrazie made their first contribution in [#19](https://github.com/Acrazie/mirage/pull/19)
 
-[unreleased]: https://github.com/Acrazie/mirage/compare/v3.1.0...HEAD
+[unreleased]: https://github.com/Acrazie/mirage/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/Acrazie/mirage/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/Acrazie/mirage/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/Acrazie/mirage/compare/v2.3.0...v3.0.0
 [2.3.0]: https://github.com/Acrazie/mirage/compare/v2.2.0...v2.3.0
