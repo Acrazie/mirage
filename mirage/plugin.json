@@ -9,5 +9,12 @@
   "homepage": "https://github.com/Acrazie/mirage",
   "repository": "https://github.com/Acrazie/mirage",
   "license": "MIT",
-  "logo": "./assets/logo.png"
+  "logo": "./assets/logo.png",
+  "keywords": [
+    "workflow",
+    "specification",
+    "code-review",
+    "verification",
+    "git"
+  ]
 }

@@ -13,7 +13,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import type { Stats } from "node:fs";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   checkConfinedPath,
@@ -21,7 +21,7 @@ import {
   readConfinedFileUtf8,
   readRegularFileUtf8,
 } from "./_confined.mts";
-import { parseStrictToml, validateConfigObject } from "./mirage-config.mts";
+import { detectGitRemoteHost, parseStrictToml, validateConfigObject } from "./mirage-config.mts";
 
 export interface RawSignal {
   source: string;
@@ -60,6 +60,7 @@ interface FlagDef {
 interface RetroConfig {
   autoDetectSources: boolean;
   explicitSources: boolean;
+  explicitForgeProvider: "github" | "gitlab" | "none" | null;
   sources: string[];
   layers: string[];
   excludePaths: string[];
@@ -107,7 +108,6 @@ const DEFAULT_CONFIG_PATH = ".mirage/config.toml";
 const STATE_REL_PATH = ".mirage/state.json";
 const MAX_SIGNALS = 200;
 const MAX_REFS = 10;
-const MAX_GIT_META_BYTES = 1024 * 1024;
 const MAX_GIT_LOG_BUFFER = 8 * 1024 * 1024;
 const DEFAULT_GIT_LIMIT = 30;
 const DEFAULT_GH_LIMIT = 20;
@@ -479,6 +479,7 @@ function loadRetroConfig(
   const defaults: RetroConfig = {
     autoDetectSources: true,
     explicitSources: false,
+    explicitForgeProvider: null,
     sources: [...DEFAULT_SOURCES],
     layers: [...DEFAULT_LAYERS],
     excludePaths: [],
@@ -505,7 +506,12 @@ function loadRetroConfig(
     return { ok: false, error: `Invalid config schema (${configPath}): ${validated.errors.join("; ")}` };
   }
   const rawRetro = isPlainObject(parsed.retro) ? parsed.retro : {};
+  const rawForge = isPlainObject(parsed.forge) ? parsed.forge : {};
   const explicitSources = Object.prototype.hasOwnProperty.call(rawRetro, "sources");
+  const explicitForgeProvider: "github" | "gitlab" | "none" | null =
+    rawForge.provider === "github" || rawForge.provider === "gitlab" || rawForge.provider === "none"
+      ? rawForge.provider
+      : null;
   const retro = validated.config.retro;
   const autoDetectSources = typeof retro.auto_detect_sources === "boolean" ? retro.auto_detect_sources : true;
   const sources = Array.isArray(retro.sources)
@@ -519,80 +525,12 @@ function loadRetroConfig(
     : [];
   return {
     ok: true,
-    config: { autoDetectSources, explicitSources, sources, layers, excludePaths },
+    config: { autoDetectSources, explicitSources, explicitForgeProvider, sources, layers, excludePaths },
   };
 }
 
-function isSafeNonSymlinkDir(dirPath: string): boolean {
-  try {
-    const st = lstatSync(dirPath);
-    return !st.isSymbolicLink() && st.isDirectory();
-  } catch {
-    return false;
-  }
-}
-
 export function hasGitHubRemote(canonicalRoot: string): boolean {
-  const dotGitPath = join(canonicalRoot, ".git");
-  let dotGitStat: Stats;
-  try {
-    dotGitStat = lstatSync(dotGitPath);
-  } catch {
-    return false;
-  }
-  if (dotGitStat.isSymbolicLink()) return false;
-
-  let configPath: string;
-  if (dotGitStat.isDirectory()) {
-    configPath = join(dotGitPath, "config");
-  } else if (dotGitStat.isFile() && dotGitStat.nlink === 1) {
-    const dotGitRead = readRegularFileUtf8(dotGitPath, MAX_GIT_META_BYTES);
-    if (!dotGitRead.ok) return false;
-    const match = /^gitdir:[ \t]*(.+)$/m.exec(dotGitRead.text);
-    const rawGitdir = match?.[1];
-    if (rawGitdir === undefined) return false;
-    const gitdirValue = rawGitdir.trim();
-    if (!gitdirValue || gitdirValue.includes("\r") || gitdirValue.includes("\0")) return false;
-    const resolvedGitdir = isAbsolute(gitdirValue) ? resolve(gitdirValue) : resolve(canonicalRoot, gitdirValue);
-    if (!isSafeNonSymlinkDir(resolvedGitdir)) return false;
-
-    const commonDirFile = join(resolvedGitdir, "commondir");
-    let commonDir = resolvedGitdir;
-    let hasCommonDir = false;
-    try {
-      const cdStat = lstatSync(commonDirFile);
-      if (cdStat.isSymbolicLink() || !cdStat.isFile() || cdStat.nlink !== 1) return false;
-      hasCommonDir = true;
-    } catch (err) {
-      if (errCode(err) !== "ENOENT") return false;
-    }
-
-    if (hasCommonDir) {
-      const cdRead = readRegularFileUtf8(commonDirFile, MAX_GIT_META_BYTES);
-      if (!cdRead.ok) return false;
-      const cdValue = cdRead.text.trim();
-      if (!cdValue || cdValue.includes("\r") || cdValue.includes("\0")) return false;
-      const resolvedCommonDir = isAbsolute(cdValue) ? resolve(cdValue) : resolve(resolvedGitdir, cdValue);
-      if (!isSafeNonSymlinkDir(resolvedCommonDir)) return false;
-      commonDir = resolvedCommonDir;
-    }
-
-    const commonConfigPath = join(commonDir, "config");
-    const commonConfigRead = readRegularFileUtf8(commonConfigPath, MAX_GIT_META_BYTES);
-    if (commonConfigRead.ok) {
-      return /github\.com/i.test(commonConfigRead.text);
-    }
-    if (commonConfigRead.code !== "ENOENT" || commonDir === resolvedGitdir) {
-      return false;
-    }
-    configPath = join(resolvedGitdir, "config");
-  } else {
-    return false;
-  }
-
-  const cfgRead = readRegularFileUtf8(configPath, MAX_GIT_META_BYTES);
-  if (!cfgRead.ok) return false;
-  return /github\.com/i.test(cfgRead.text);
+  return detectGitRemoteHost(canonicalRoot) === "github";
 }
 
 function loadExistingState(
@@ -731,7 +669,14 @@ export function collectSignals({
   }
 
   if (autoProbesAllowed && retroConfig.sources.includes("ci-failures")) {
-    if (!hasGit || !hasGitHubRemote(canonicalRoot)) {
+    if (retroConfig.explicitForgeProvider === "none") {
+      detectedSources["ci-failures"] = { available: false, detail: "forge provider is none" };
+    } else if (
+      retroConfig.explicitForgeProvider === "gitlab" ||
+      (retroConfig.explicitForgeProvider === null && hasGit && detectGitRemoteHost(canonicalRoot) === "gitlab")
+    ) {
+      detectedSources["ci-failures"] = { available: false, detail: "gitlab ci-failures unsupported (local sources active)" };
+    } else if (!hasGit || !hasGitHubRemote(canonicalRoot)) {
       detectedSources["ci-failures"] = { available: false, detail: "no github remote" };
     } else {
       const ghBin = process.env.MIRAGE_GH_BIN || "gh";

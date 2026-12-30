@@ -21,13 +21,14 @@ Mirage treats verification as an independent proof stage backed by strict suite 
 ## Built-In Verification Tools
 
 - **`mirage/scripts/spec-integrity.mts`:** Verifies specification body SHA-256, manifest SHA-256, root path confinement (`check-path`), consent evidence (`verify-consent`), immutable external review batches (`freeze-batch`, `verify-batch`), and confined top-down specification scanning (`scan-specs`) across Node and Bun with zero dependencies.
-- **`mirage/scripts/mirage-config.mts`:** Validates `.mirage/config.toml` (`validate`), inspects single-repo readiness (`inspect`), updates `.mirage/state.json` safely (`state-read`, `state-update`), and reports/verifies portable `(dev, ino, nlink, size, sha256)` file identity (`stat-identity`).
-- **`mirage/scripts/watch-pr.mts`:** Inspects PR status, required checks, stacked bases, and armed auto-merge state (`inspect`, `watch`, `assess-transition`).
+- **`mirage/scripts/mirage-config.mts`:** Validates `.mirage/config.toml` (`validate`), inspects single-repo readiness (`inspect`, including `effectiveForgeProvider` and `dxGuardrails`), detects Git remote hosts read-only without `git` (`detectGitRemoteHost`), updates `.mirage/state.json` safely (`state-read`, `state-update`), and reports/verifies portable `(dev, ino, nlink, size, sha256)` file identity (`stat-identity`).
+- **`mirage/scripts/watch-pr.mts`:** Inspects GitHub.com PR status, required checks, stacked bases, and armed auto-merge state (`inspect`, `watch`, `assess-transition`). Repositories using `gitlab` or `none` degrade honestly with manual MR/pipeline evidence (no untested `glab` wrapper).
+- **`scripts/verify-clients-live.ts`:** Standalone non-CI CLI packaging check across locally installed clients (`agy`, `claude`, isolated `codex` 37-file cache comparison via `compareDirectoryFiles`); reports `cursor` and live LLM turns explicitly as `Unverified`.
 - **`scripts/verify-plugin-v2-readonly.ts`:** Observes filesystem operations continuously during read-only diagnostics and refusal windows, detecting transient writes and returning `NOT_VERIFIED` if observation is interrupted.
 
 ## Independent Verifier and Scenario Matrix
 
-Before any Draft PR is marked Ready or merged, a fresh **Verifier** session runs against an isolated export of the exact commit and reports per-criterion status (`Pass`, `Fail`, `Unverified`, or `Not executed`). Static CI never claims native client behavior; live client proofs and verification scenarios are tracked in [tests/scenarios.md](../tests/scenarios.md).
+Before any Draft PR is marked Ready or merged, a fresh **Verifier** session runs against an isolated export of the exact commit and reports per-criterion status (`Pass`, `Fail`, `Unverified`, or `Not executed`). Static CI never claims native client behavior; live client packaging outcomes, the 4-client `Reviewer` 3-channel isolation truth table (noting that Antigravity's `research` subagent does not enforce 3-channel isolation at the host/kernel level), and verification scenarios are tracked in [tests/scenarios.md](../tests/scenarios.md).
 
 ---
 

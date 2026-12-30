@@ -10,4 +10,12 @@ Mirage supplies five skills for software work with explicit human approval and i
 
 The distribution includes four tools that run with Node.js or Bun without installing packages: Spec Integrity, Watch PR, Mirage Config, and Retro Signals.
 
+## Install
+
+In Claude Code, install Mirage in one step from the marketplace:
+
+```text
+/plugin install mirage --marketplace Acrazie/mirage
+```
+
 [MIT license](LICENSE)
