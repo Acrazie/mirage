@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import type { SpawnSyncReturns } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { assertReadOnlyGh } from "../mirage/scripts/watch-pr.mts";
 import { check, installFakeGh, pullRequest, repo } from "./verify-watch-pr-v2-live.ts";
@@ -181,16 +181,68 @@ const manifest = `spec.md body ${bodyDigest}
 contract.txt abc1234 05d99b0121f93ca4310659b244570cf7f637a3a93db63846bfe4d4ce886cf28f
 `;
 
-function specCases(project: string): CliScenario[] {
+function removeReadOnlyDir(dirPath: string): void {
+  if (!existsSync(dirPath)) return;
+  const chmodWalk = (current: string): void => {
+    const st = lstatSync(current);
+    if (st.isSymbolicLink()) return;
+    if (st.isDirectory()) {
+      chmodSync(current, 0o755);
+      for (const name of readdirSync(current)) chmodWalk(join(current, name));
+    } else {
+      chmodSync(current, 0o644);
+    }
+  };
+  try {
+    chmodWalk(dirPath);
+    rmSync(dirPath, { recursive: true, force: true });
+  } catch {
+    void 0;
+  }
+}
+
+function specCases(project: string, dir: string): CliScenario[] {
   const spec = join(project, "spec.md");
   const contract = join(project, "contract.txt");
   writeFileSync(spec, `${body}## Review status\n\n- Body SHA-256: \`${bodyDigest}\`\n- Manifest SHA-256: \`${manifestDigest}\`\n\n\`\`\`text\n${manifest}\`\`\`\n`);
   writeFileSync(contract, "approved input\n");
+  const specsDir = join(project, "docs/specs/2026/12");
+  mkdirSync(specsDir, { recursive: true });
+  writeFileSync(join(specsDir, "2026-12-30-sample.md"), "# Sample Spec\n\nContains searchable sample criterion.\n");
+
+  const batchBody = "# Batch fixture\n\nIsolated batch body.\n\n";
+  const batchSourceContent = "isolated batch input\n";
+  const batchBodyDigest = sha256(batchBody);
+  const batchSourceDigest = sha256(batchSourceContent);
+  const batchManifest = `batch-spec.md body ${batchBodyDigest}\nbatch-source.txt abc1234 ${batchSourceDigest}\n`;
+  const batchManifestDigest = sha256(batchManifest);
+  writeFileSync(join(project, "batch-spec.md"), `${batchBody}## Review status\n\nDraft.\n`);
+  writeFileSync(join(project, "batch-source.txt"), batchSourceContent);
+  const batchDir = join(dir, "review-batch");
+
   const argv = ["verify-spec", "--root", project, "--spec", "spec.md"];
   return [
     { id: "valid-spec", argv, exit: 0, expected: { ok: true, entriesChecked: 2, bodySha256: bodyDigest, manifestSha256: manifestDigest } },
     { id: "tampered-source", argv, exit: 1, setup: () => writeFileSync(contract, "tampered input\n"), expected: { ok: false }, error: /contract\.txt/u },
     { id: "invalid-arguments", argv: ["verify-spec", "--unknown"], exit: 2, expected: { ok: false }, error: /Unknown flag/u },
+    {
+      id: "scan-specs",
+      argv: ["scan-specs", "--root", project, "--query", "sample"],
+      exit: 0,
+      expected: { ok: true, command: "scan-specs", directoryStatus: "present", complete: true, totalScanned: 1, matchedCount: 1 },
+    },
+    {
+      id: "freeze-batch",
+      argv: ["freeze-batch", "--root", project, "--spec", "batch-spec.md", "--rev", "abc1234", "--batch-dir", batchDir, "--source", "batch-source.txt"],
+      exit: 0,
+      expected: { ok: true, command: "freeze-batch", specPath: "batch-spec.md", entryCount: 2, bodySha256: batchBodyDigest, manifestSha256: batchManifestDigest, manifest: batchManifest },
+    },
+    {
+      id: "verify-batch",
+      argv: ["verify-batch", "--root", project, "--spec", "batch-spec.md", "--batch-dir", batchDir],
+      exit: 0,
+      expected: { ok: true, command: "verify-batch", specPath: "batch-spec.md", entriesChecked: 2, bodySha256: batchBodyDigest, manifestSha256: batchManifestDigest, originalVerified: null },
+    },
   ];
 }
 
@@ -255,7 +307,8 @@ function configCases(project: string): CliScenario[] {
   const configPath = join(mirageDir, "config.toml");
   const badPath = join(mirageDir, "bad.toml");
   const stateInput = join(project, "state-input.json");
-  writeFileSync(configPath, '# Valid\nversion = 1\n[specs]\ndir = "docs/specs"\n');
+  const configContent = '# Valid\nversion = 1\n[specs]\ndir = "docs/specs"\n';
+  writeFileSync(configPath, configContent);
   writeFileSync(badPath, "version = 1\nextra = true\n");
   writeFileSync(join(project, ".gitignore"), ".mirage/state.json\n");
   writeFileSync(
@@ -286,6 +339,20 @@ function configCases(project: string): CliScenario[] {
       argv: ["state-update", "--root", project, "--input", stateInput],
       exit: 0,
       expected: { ok: true, command: "state-update", statePath: ".mirage/state.json", gitignored: true, signalCount: 0 },
+    },
+    {
+      id: "stat-identity",
+      argv: ["stat-identity", "--root", project, "--path", ".mirage/config.toml"],
+      exit: 0,
+      expected: {
+        ok: true,
+        command: "stat-identity",
+        path: ".mirage/config.toml",
+        exists: true,
+        nlink: 1,
+        size: Buffer.byteLength(configContent),
+        sha256: sha256(configContent),
+      },
     },
   ];
 }
@@ -343,6 +410,8 @@ export function assertCliResult(
   }
 }
 
+const VOLATILE_PARITY_KEYS = new Set(["elapsedSeconds", "dev", "ino", "batchDir"]);
+
 export function reconcileToolParity(
   expected: Record<string, string[]>,
   lanes: ToolParityLane[],
@@ -359,7 +428,7 @@ export function reconcileToolParity(
       const signature = JSON.stringify(
         current[0]?.cases.map((t) => {
           const rawReport = t.report ?? {};
-          const report = Object.fromEntries(Object.entries(rawReport).filter(([k]) => k !== "elapsedSeconds"));
+          const report = Object.fromEntries(Object.entries(rawReport).filter(([k]) => !VOLATILE_PARITY_KEYS.has(k)));
           return { name: t.name, status: t.status, exit: t.exitCode, signal: t.signal, stderr: t.stderr, report, requests: t.requests };
         }),
       );
@@ -469,7 +538,7 @@ export function runToolSuite(
   } else if (tool === "retro-signals.mts") {
     cases = retroCases(project);
   } else {
-    cases = specCases(project);
+    cases = specCases(project, dir);
   }
   requireProof(
     Array.isArray(expectedCases) &&
@@ -483,48 +552,53 @@ export function runToolSuite(
     verifyCommonJsAncestor(runtime.executable, installed, tool, project, env, dir, audit ? join(bin, "gh") : undefined);
   }
   const reportPath = join(dir, "report.xml");
-  const results: ToolCaseEvent[] = cases.map((scenario) => {
-    const executable = realpathSync(runtime.executable);
-    const digest = sha256(readFileSync(executable));
-    requireProof(digest === runtime.sha256 && executable === runtime.executable, "Runtime changed before CLI invocation");
-    scenario.setup?.();
-    if (audit) writeFileSync(audit, "");
-    const argv = [join(installed, "scripts", tool), ...scenario.argv];
-    const response = spawnSync(executable, argv, {
-      cwd: project,
-      env: { ...env, ...(scenario.gh ? { MIRAGE_GH_BIN: scenario.gh } : {}) },
-      encoding: "utf8",
-      timeout: 15_000,
+  let results: ToolCaseEvent[];
+  try {
+    results = cases.map((scenario) => {
+      const executable = realpathSync(runtime.executable);
+      const digest = sha256(readFileSync(executable));
+      requireProof(digest === runtime.sha256 && executable === runtime.executable, "Runtime changed before CLI invocation");
+      scenario.setup?.();
+      if (audit) writeFileSync(audit, "");
+      const argv = [join(installed, "scripts", tool), ...scenario.argv];
+      const response = spawnSync(executable, argv, {
+        cwd: project,
+        env: { ...env, ...(scenario.gh ? { MIRAGE_GH_BIN: scenario.gh } : {}) },
+        encoding: "utf8",
+        timeout: 15_000,
+      });
+      requireProof(sha256(readFileSync(executable)) === digest, "Runtime changed during CLI invocation");
+      let status: "pass" | "fail" = "pass";
+      let reason: string | undefined;
+      let report: Record<string, unknown> | undefined;
+      const requests =
+        audit && existsSync(audit)
+          ? (readFileSync(audit, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line) as string[]))
+          : [];
+      try {
+        report = JSON.parse(response.stdout) as Record<string, unknown>;
+        assertCliResult(response, scenario, report, requests);
+      } catch (error) {
+        status = "fail";
+        reason = error instanceof Error ? error.message : String(error);
+      }
+      return {
+        name: scenario.id,
+        status,
+        ...(reason !== undefined ? { reason } : {}),
+        executable,
+        digest,
+        argv,
+        exitCode: response.status,
+        signal: response.signal,
+        stderr: response.stderr,
+        ...(report !== undefined ? { report } : {}),
+        requests,
+      };
     });
-    requireProof(sha256(readFileSync(executable)) === digest, "Runtime changed during CLI invocation");
-    let status: "pass" | "fail" = "pass";
-    let reason: string | undefined;
-    let report: Record<string, unknown> | undefined;
-    const requests =
-      audit && existsSync(audit)
-        ? (readFileSync(audit, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line) as string[]))
-        : [];
-    try {
-      report = JSON.parse(response.stdout) as Record<string, unknown>;
-      assertCliResult(response, scenario, report, requests);
-    } catch (error) {
-      status = "fail";
-      reason = error instanceof Error ? error.message : String(error);
-    }
-    return {
-      name: scenario.id,
-      status,
-      ...(reason !== undefined ? { reason } : {}),
-      executable,
-      digest,
-      argv,
-      exitCode: response.status,
-      signal: response.signal,
-      stderr: response.stderr,
-      ...(report !== undefined ? { report } : {}),
-      requests,
-    };
-  });
+  } finally {
+    removeReadOnlyDir(join(dir, "review-batch"));
+  }
   requireProof(
     JSON.stringify(packageInventory()) === inventory &&
       readdirSync(installed, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).length === files.length,

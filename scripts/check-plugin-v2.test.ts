@@ -1160,3 +1160,47 @@ test("W1-02 / W1-06 / W1-07: sibling .mts import allowlist, cycle rejection, con
     }
   }
 });
+
+test("W2-04 / W2-05: micro-spec profile, helper wiring, and compressed 5-file byte budget", () => {
+  const pkg = join(REPO_ROOT, "mirage");
+  const writing = readFileSync(join(pkg, "references/writing.md"), "utf8");
+  assert.match(writing, /^## Micro-specification profile$/m);
+  for (const needle of [
+    "Problem and scope",
+    "Prior decisions",
+    "Acceptance criteria",
+    "Review status",
+    "Exempted",
+    "Body SHA-256",
+    "Manifest SHA-256",
+    "parseReviewSection",
+    "seven mandatory review triggers",
+  ]) {
+    assert.ok(writing.includes(needle), `writing.md missing micro-spec requirement: ${needle}`);
+  }
+  assert.doesNotMatch(writing, /```|~~~|<!--/);
+
+  const design = readFileSync(join(pkg, "procedures/design.md"), "utf8");
+  assert.ok(design.includes("../references/writing.md#micro-specification-profile"));
+  for (const helper of ["scan-specs", "freeze-batch", "verify-batch"]) {
+    assert.ok(design.includes(helper), `design.md missing helper reference: ${helper}`);
+  }
+
+  const shape = readFileSync(join(pkg, "skills/shape/SKILL.md"), "utf8");
+  for (const helper of ["scan-specs", "stat-identity", "freeze-batch", "verify-batch"]) {
+    assert.ok(shape.includes(helper), `shape/SKILL.md missing helper reference: ${helper}`);
+  }
+  for (const rel of ["skills/setup/SKILL.md", "skills/retro/SKILL.md"]) {
+    assert.ok(readFileSync(join(pkg, rel), "utf8").includes("stat-identity"), `${rel} missing stat-identity reference`);
+  }
+
+  const budgetFiles = [
+    "skills/mode/SKILL.md",
+    "skills/shape/SKILL.md",
+    "skills/setup/SKILL.md",
+    "skills/retro/SKILL.md",
+    "procedures/design.md",
+  ];
+  const totalBytes = budgetFiles.reduce((sum, rel) => sum + readFileSync(join(pkg, rel)).length, 0);
+  assert.ok(totalBytes < 38_902, `Expected combined 5-file size < 38902 bytes, got ${totalBytes}`);
+});

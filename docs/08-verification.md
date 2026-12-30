@@ -20,7 +20,8 @@ Mirage treats verification as an independent proof stage backed by strict suite 
 
 ## Built-In Verification Tools
 
-- **`mirage/scripts/spec-integrity.mts`:** Verifies specification body SHA-256, manifest SHA-256, root path confinement (`check-path`), and consent evidence (`verify-consent`) across Node and Bun with zero dependencies.
+- **`mirage/scripts/spec-integrity.mts`:** Verifies specification body SHA-256, manifest SHA-256, root path confinement (`check-path`), consent evidence (`verify-consent`), immutable external review batches (`freeze-batch`, `verify-batch`), and confined top-down specification scanning (`scan-specs`) across Node and Bun with zero dependencies.
+- **`mirage/scripts/mirage-config.mts`:** Validates `.mirage/config.toml` (`validate`), inspects single-repo readiness (`inspect`), updates `.mirage/state.json` safely (`state-read`, `state-update`), and reports/verifies portable `(dev, ino, nlink, size, sha256)` file identity (`stat-identity`).
 - **`mirage/scripts/watch-pr.mts`:** Inspects PR status, required checks, stacked bases, and armed auto-merge state (`inspect`, `watch`, `assess-transition`).
 - **`scripts/verify-plugin-v2-readonly.ts`:** Observes filesystem operations continuously during read-only diagnostics and refusal windows, detecting transient writes and returning `NOT_VERIFIED` if observation is interrupted.
 

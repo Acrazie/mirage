@@ -51,6 +51,8 @@ const VALID_RETRO_SOURCES = new Set(["git-history", "ci-failures", "session-tran
 const VALID_RETRO_LAYERS = new Set(["linter", "hooks", "skills", "agents-md"]);
 const KEY_RE = /^[A-Za-z0-9_-]+$/;
 const INT_RE = /^-?(?:0|[1-9]\d*)$/;
+const NON_NEG_INT_RE = /^(?:0|[1-9]\d*)$/;
+const SHA256_RE = /^[0-9a-f]{64}$/;
 
 const SECTION_SCHEMAS: Record<string, Record<string, string>> = {
   specs: {
@@ -760,6 +762,128 @@ export function updateState({ root, state }: { root: string; state: unknown }): 
   };
 }
 
+function parseNonNegSafeInt(value: string | null, flagName: string): number | null {
+  if (value === null) return null;
+  if (!NON_NEG_INT_RE.test(value)) {
+    throw new UsageError(`Invalid ${flagName} value: ${value} (expected non-negative safe integer)`);
+  }
+  const num = Number(value);
+  if (!Number.isSafeInteger(num)) {
+    throw new UsageError(`Invalid ${flagName} value: ${value} (exceeds safe integer range)`);
+  }
+  return num;
+}
+
+export function statIdentity({
+  root,
+  path: relPath,
+  expectDev = null,
+  expectIno = null,
+  expectSha256 = null,
+}: {
+  root: string;
+  path: string;
+  expectDev?: number | string | null;
+  expectIno?: number | string | null;
+  expectSha256?: string | null;
+}): Record<string, unknown> & { ok: boolean } {
+  const expectedDev = typeof expectDev === "number"
+    ? (Number.isSafeInteger(expectDev) && expectDev >= 0
+      ? expectDev
+      : (() => { throw new UsageError(`Invalid --expect-dev value: ${String(expectDev)}`); })())
+    : parseNonNegSafeInt(expectDev, "--expect-dev");
+  const expectedIno = typeof expectIno === "number"
+    ? (Number.isSafeInteger(expectIno) && expectIno >= 0
+      ? expectIno
+      : (() => { throw new UsageError(`Invalid --expect-ino value: ${String(expectIno)}`); })())
+    : parseNonNegSafeInt(expectIno, "--expect-ino");
+  if (expectSha256 !== null && !SHA256_RE.test(expectSha256)) {
+    throw new UsageError(`Invalid --expect-sha256 value: ${expectSha256} (expected 64 lowercase hex characters)`);
+  }
+
+  const hasExpectation = expectedDev !== null || expectedIno !== null || expectSha256 !== null;
+  const check = checkConfinedPath(root, relPath, "create");
+  if (!check.ok) {
+    return { ok: false, command: "stat-identity", path: relPath, reason: check.reason };
+  }
+  if (!check.exists) {
+    if (hasExpectation) {
+      return {
+        ok: false,
+        command: "stat-identity",
+        path: relPath,
+        exists: false,
+        dev: null,
+        ino: null,
+        nlink: null,
+        size: null,
+        sha256: null,
+        mismatches: ["Target file does not exist while expected identity was provided"],
+      };
+    }
+    return {
+      ok: true,
+      command: "stat-identity",
+      path: relPath,
+      exists: false,
+      dev: null,
+      ino: null,
+      nlink: null,
+      size: null,
+      sha256: null,
+      mismatches: [],
+    };
+  }
+
+  const res = readConfinedFileBuffer(root, relPath);
+  if (!res.ok) {
+    return { ok: false, command: "stat-identity", path: relPath, reason: res.reason };
+  }
+
+  const dev = Number(res.stat.dev);
+  const ino = Number(res.stat.ino);
+  const nlink = Number(res.stat.nlink);
+  const size = Number(res.stat.size);
+  if (
+    !Number.isSafeInteger(dev) ||
+    !Number.isSafeInteger(ino) ||
+    !Number.isSafeInteger(nlink) ||
+    !Number.isSafeInteger(size)
+  ) {
+    return {
+      ok: false,
+      command: "stat-identity",
+      path: relPath,
+      reason: "File stat integer exceeds safe JS integer range",
+    };
+  }
+
+  const sha256 = sha256Buffer(res.buffer);
+  const mismatches: string[] = [];
+  if (expectedDev !== null && dev !== expectedDev) {
+    mismatches.push(`dev mismatch: expected ${expectedDev}, observed ${dev}`);
+  }
+  if (expectedIno !== null && ino !== expectedIno) {
+    mismatches.push(`ino mismatch: expected ${expectedIno}, observed ${ino}`);
+  }
+  if (expectSha256 !== null && sha256 !== expectSha256) {
+    mismatches.push(`sha256 mismatch: expected ${expectSha256}, observed ${sha256}`);
+  }
+
+  return {
+    ok: mismatches.length === 0,
+    command: "stat-identity",
+    path: relPath,
+    exists: true,
+    dev,
+    ino,
+    nlink,
+    size,
+    sha256,
+    mismatches,
+  };
+}
+
 function parseFlags(args: string[], spec: Record<string, FlagDef>): Record<string, string | null> {
   const values: Record<string, string | null> = {};
   for (const key of Object.keys(spec)) values[key] = null;
@@ -791,7 +915,7 @@ export function runCli(argv: string[]): { exitCode: number; result: Record<strin
   if (!subcommand) {
     return {
       exitCode: 2,
-      result: { ok: false, command: null, error: "Missing subcommand (expected validate, inspect, state-read, or state-update)" },
+      result: { ok: false, command: null, error: "Missing subcommand (expected validate, inspect, state-read, state-update, or stat-identity)" },
     };
   }
   try {
@@ -836,6 +960,23 @@ export function runCli(argv: string[]): { exitCode: number; result: Record<strin
         return { exitCode: 1, result: { ok: false, command: "state-update", error: `Invalid JSON input: ${errMessage(err)}` } };
       }
       const result = updateState({ root: flags["--root"] ?? "", state: parsed });
+      return { exitCode: result.ok ? 0 : 1, result };
+    }
+    if (subcommand === "stat-identity") {
+      const flags = parseFlags(rest, {
+        "--root": { required: true },
+        "--path": { required: true },
+        "--expect-dev": {},
+        "--expect-ino": {},
+        "--expect-sha256": {},
+      });
+      const result = statIdentity({
+        root: flags["--root"] ?? "",
+        path: flags["--path"] ?? "",
+        expectDev: flags["--expect-dev"] ?? null,
+        expectIno: flags["--expect-ino"] ?? null,
+        expectSha256: flags["--expect-sha256"] ?? null,
+      });
       return { exitCode: result.ok ? 0 : 1, result };
     }
     return { exitCode: 2, result: { ok: false, command: subcommand, error: `Unknown subcommand: ${subcommand}` } };

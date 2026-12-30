@@ -263,6 +263,25 @@ test("AC-31: parity rejects a dropped case, absent engine and semantic drift", (
   assert.match(reconcileToolParity(expected, lanes).join(" "), /node26.*differ/);
   node24Lane.cases.pop();
   assert.match(reconcileToolParity(expected, lanes).join(" "), /node24.*incomplete/);
+
+  const volatileExpected = { "mirage-config.mts": ["stat-identity"], "spec-integrity.mts": ["freeze-batch"] };
+  const volatileLanes: ToolParityLane[] = ["bun", "node24", "node26"].flatMap((engine, idx) => [
+    {
+      engine,
+      suite: "mirage-config.mts",
+      cases: [{ name: "stat-identity", status: "pass", exitCode: 0, report: { ok: true, dev: idx + 1, ino: 100 + idx, sha256: "a".repeat(64) } }],
+    },
+    {
+      engine,
+      suite: "spec-integrity.mts",
+      cases: [{ name: "freeze-batch", status: "pass", exitCode: 0, report: { ok: true, batchDir: `/tmp/b-${engine}`, bodySha256: "b".repeat(64), manifestSha256: "c".repeat(64) } }],
+    },
+  ]);
+  assert.deepEqual(reconcileToolParity(volatileExpected, volatileLanes), []);
+  const lastLane = volatileLanes[volatileLanes.length - 1];
+  assert.ok(lastLane?.cases[0]);
+  lastLane.cases[0].report = { ...lastLane.cases[0].report, manifestSha256: "d".repeat(64) };
+  assert.match(reconcileToolParity(volatileExpected, volatileLanes).join(" "), /node26.*differ/);
 });
 
 interface WaiverFixture {
