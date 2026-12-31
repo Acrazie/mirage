@@ -9,6 +9,7 @@ Mirage is a single-source workflow plugin for Codex, Claude Code, Cursor, and An
 | Goal | Start here |
 | --- | --- |
 | New user installing Mirage | [Install](01-install.md) → [Your first task](02-first-task.md) → [Workflows](03-workflows.md) |
+| Updating an existing installation | [**Update Mirage**](01-install.md#update-mirage) |
 | Coordinating stacked or parallel PRs | [Multiple PRs](04-multiple-prs.md) → [Verification](08-verification.md) |
 | Contributing to `Acrazie/mirage` | [Contributing](07-contributing.md) → [Verification](08-verification.md) |
 
