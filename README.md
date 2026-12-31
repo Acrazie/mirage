@@ -20,6 +20,8 @@ Use `/mirage:mode` in Claude Code, Cursor, and Antigravity.
 
 ## Choose your environment
 
+[**Update Mirage**](docs/01-install.md#update-mirage)
+
 | Environment | Install guide | Entry command |
 | --- | --- | --- |
 | Codex | [Install in Codex](docs/01-install.md#codex) | `$mirage:mode` |
