@@ -7,10 +7,10 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { assessTransition, runCli as runWatchPr } from "../mirage/scripts/watch-pr.mts";
-import { delivery, depend, hazard, pullRequest, repo } from "./verify-watch-pr-v2-live.ts";
+import { delivery, depend, hazard, pullRequest, repo } from "./watch-pr-fixtures.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const OBSERVER_SCRIPT = path.join(REPO_ROOT, "scripts", "verify-plugin-v2-readonly.ts");
+const OBSERVER_SCRIPT = path.join(REPO_ROOT, "scripts", "verify-plugin-readonly.ts");
 const SPEC_INTEGRITY_SCRIPT = path.join(REPO_ROOT, "mirage", "scripts", "spec-integrity.mts");
 
 function makeTmp(prefix: string): string {
@@ -106,22 +106,7 @@ function confinedRemove(root: string, relTarget: string, approval: RemovalApprov
   return { ok: true, removed: relTarget };
 }
 
-test("AC-44.1: tests/scenarios.md defines all 23 MIG scenarios and complete 23x4 client matrix", () => {
-  const text = fs.readFileSync(path.join(REPO_ROOT, "tests", "scenarios.md"), "utf8");
-  for (let i = 1; i <= 23; i++) {
-    const id = `MIG-${String(i).padStart(2, "0")}`;
-    const defRe = new RegExp(`^\\|[^|]+\\|\\s*\`${id}\`\\s*\\|[^|]+\\|[^|]+\\|$`, "m");
-    assert.match(text, defRe, `Missing scenario definition row for ${id}`);
-
-    const matrixRe = new RegExp(
-      `^\\|\\s*\`${id}\`\\s*\\|\\s*(Live \\+ Deterministic|Deterministic-only(?: \\(N/A\\))?)\\s*\\|\\s*Unverified\\s*\\|\\s*Unverified\\s*\\|\\s*Unverified\\s*\\|\\s*[^|]+\\|$`,
-      "m",
-    );
-    assert.match(text, matrixRe, `Missing 23x4 matrix row for ${id}`);
-  }
-});
-
-test("MIG-01 to MIG-06: clean install, atomic/sequential switchover, Antigravity path, duplicate suspension, and provenance trace", () => {
+test("Plugin maintenance: clean install, atomic/sequential switchover, duplicate suspension, and provenance trace", () => {
   const clean = evaluateProviderTransition(
     { providers: [{ name: "mirage", owner: "Acrazie/mirage", active: true, path: "mirage", version: "2.0.0" }] },
     "switchover",
@@ -165,7 +150,7 @@ test("MIG-01 to MIG-06: clean install, atomic/sequential switchover, Antigravity
   assert.equal(provenance.activeProvider.path, "mirage");
 });
 
-test("AC-40.1 (MIG-07 to MIG-12): read-only diagnostic, confined cleanup, transient write, drift, symlink/nlink, and inode swap", () => {
+test("AC-40.1: read-only diagnostic, confined cleanup, transient write, drift, symlink/nlink, and inode swap", () => {
   const dir = makeTmp("mirage-mig07-12-");
   const outsideDir = makeTmp("mirage-outside-");
   try {
@@ -309,7 +294,7 @@ test("AC-40.1 (MIG-07 to MIG-12): read-only diagnostic, confined cleanup, transi
   }
 });
 
-test("AC-41.1 (MIG-13 to MIG-19): real spec-integrity.mts, writer/worktree/delta preservation, and real watch-pr.mts", async () => {
+test("AC-41.1: real spec-integrity.mts, writer/worktree/delta preservation, and real watch-pr.mts", async () => {
   const verifySpecOut = execFileSync(
     process.execPath,
     [
@@ -379,7 +364,7 @@ test("AC-41.1 (MIG-13 to MIG-19): real spec-integrity.mts, writer/worktree/delta
   );
 });
 
-test("AC-43.1 & AC-44.1 (MIG-20 to MIG-23 + Lot 01 minor reserve): rollback, homonym refusal, reverted deactivation in BOTH windows, and simulateInterrupt", () => {
+test("AC-43.1: rollback, homonym refusal, reverted deactivation in both refusal windows, and simulateInterrupt", () => {
   const dir = makeTmp("mirage-mig20-23-");
   try {
     const providerFile = path.join(dir, "installed.json");

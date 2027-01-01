@@ -5,12 +5,12 @@ import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { installFakeGh, pullRequest, repo } from "./verify-watch-pr-v2-live.ts";
+import { installFakeGh, pullRequest, repo } from "./watch-pr-fixtures.ts";
 
 const source = fileURLToPath(new URL("../mirage/", import.meta.url));
 
 test("AC-26: both distributed tools run out of tree without JS dependencies", () => {
-  const root = mkdtempSync(join(realpathSync(tmpdir()), "mirage-v2-distribution-"));
+  const root = mkdtempSync(join(realpathSync(tmpdir()), "mirage-distribution-"));
   try {
     const installed = join(root, "installed");
     const project = join(root, "project");

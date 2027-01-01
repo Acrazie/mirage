@@ -2,7 +2,7 @@
 
 Mirage is a single-source plugin of **30 functional files**, **4 native client manifests**, a logo asset, **4 zero-dependency Native TypeScript tools**, and **1 shared internal confinement module** (`_confined.mts`).
 
-![Five public entries: mode, shape, setup, retro, and help.](diagrams/v2/entry.svg)
+![Five public entries: mode, shape, setup, retro, and help.](diagrams/entry.svg)
 
 ## Architecture at a Glance
 
@@ -19,7 +19,7 @@ Mirage is a single-source plugin of **30 functional files**, **4 native client m
 
 Every product change is bound to an approved [specification](03-workflows.md#designing-and-planning-a-change-design) before implementation.
 
-![Spec integrity and human approval gate: hash, independent read-only review, human consent, and verify-consent.](diagrams/v2/approval.svg)
+![Spec integrity and human approval gate: hash, independent read-only review, human consent, and verify-consent.](diagrams/approval.svg)
 
 1. `spec-integrity.mts hash` computes the SHA-256 of the specification body (all bytes preceding `## Review status`) and the manifest of source inputs and expected absences.
 2. When review is required, the independent **Reviewer** inspects a frozen read-only (`0o444`) snapshot in a fresh session with no parent history until 0 blockers remain.

@@ -23,10 +23,10 @@ import {
   classifyExternalCommand,
   defaultProtectedConfigRoots,
   observeReadOnly,
-} from "./verify-plugin-v2-readonly.ts";
+} from "./verify-plugin-readonly.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const HARNESS_SCRIPT = join(REPO_ROOT, "scripts", "verify-plugin-v2-readonly.ts");
+const HARNESS_SCRIPT = join(REPO_ROOT, "scripts", "verify-plugin-readonly.ts");
 
 const EXPECTED_SKILLS = ["help", "mode", "retro", "setup", "shape"];
 const SKILL_FILES = [
@@ -257,7 +257,7 @@ export function validatePluginV2(packageRoot: string): string[] {
   if (symlinks.length) return errors;
   const sortedFiles = [...files].sort();
   if (JSON.stringify(sortedFiles) !== JSON.stringify(EXPECTED_FILES)) {
-    errors.push(`Unexpected v2 package file inventory: got [${sortedFiles.join(", ")}], expected [${EXPECTED_FILES.join(", ")}]`);
+    errors.push(`Unexpected package file inventory: got [${sortedFiles.join(", ")}], expected [${EXPECTED_FILES.join(", ")}]`);
   }
 
   if (errors.length) return errors;
@@ -689,7 +689,7 @@ export function validatePluginV2(packageRoot: string): string[] {
 }
 
 function withTempCopy<T>(fn: (target: string, dir: string) => T): T {
-  const dir = join(tmpdir(), `mirage-v2-test-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+  const dir = join(tmpdir(), `mirage-plugin-test-${Date.now()}-${Math.random().toString(16).slice(2)}`);
   const target = join(dir, "mirage");
   mkdirSync(dir, { recursive: true });
   cpSync(join(REPO_ROOT, "mirage"), target, { recursive: true });
@@ -700,7 +700,7 @@ function withTempCopy<T>(fn: (target: string, dir: string) => T): T {
   }
 }
 
-test("AC-01.1 / AC-04.1 / AC-05.1 / AC-06.1 / AC-09.1: candidate mirage-v2 passes all structural invariants", () => {
+test("AC-01.1 / AC-04.1 / AC-05.1 / AC-06.1 / AC-09.1: candidate mirage package passes all structural invariants", () => {
   const errors = validatePluginV2(join(REPO_ROOT, "mirage"));
   assert.deepEqual(errors, []);
 });

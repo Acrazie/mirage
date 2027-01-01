@@ -2,7 +2,6 @@ ignorePatterns = [".dagger/**"]
 entry = [
   "scripts/ci-projection.ts",
   "scripts/node-test-events.ts",
-  "scripts/verify-migration-v2-live.ts",
 ]
 ignoreBinaries = ["agy", "claude", "codex", "git-cliff"]
 

@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { observeReadOnly } from "./verify-plugin-v2-readonly.ts";
+import { observeReadOnly } from "./verify-plugin-readonly.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -239,7 +239,7 @@ export function evaluateVerificationReport(report: RoleVerificationReport | null
 }
 
 function withTempPackage<T>(fn: (pkg: string) => T): T {
-  const base = mkdtempSync(join(realpathSync(tmpdir()), "mirage-roles-v2-"));
+  const base = mkdtempSync(join(realpathSync(tmpdir()), "mirage-roles-"));
   const pkg = join(base, "mirage");
   cpSync(join(REPO_ROOT, "mirage"), pkg, { recursive: true });
   try {

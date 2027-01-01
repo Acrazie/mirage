@@ -31,7 +31,7 @@ import {
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT_PATH = join(REPO_ROOT, "mirage", "scripts", "spec-integrity.mts");
-const OBSERVER_SCRIPT = join(REPO_ROOT, "scripts", "verify-plugin-v2-readonly.ts");
+const OBSERVER_SCRIPT = join(REPO_ROOT, "scripts", "verify-plugin-readonly.ts");
 const RUNTIMES = [
   { name: "node", bin: "node" },
   { name: "bun", bin: "bun" },

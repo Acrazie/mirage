@@ -4,7 +4,7 @@
 
 Mirage is a single-source workflow plugin for Codex, Claude Code, Cursor, and Antigravity. It exposes five public entries (`mode`, `shape`, `setup`, `retro`, `help`) and enforces spec-gated changes, independent review, and independent verification.
 
-![Mirage overview: 5 public entries, 8 internal procedures, 2 independent roles, and 4 zero-dependency Native TypeScript tools.](diagrams/v2/overview.svg)
+![Mirage overview: 5 public entries, 8 internal procedures, 2 independent roles, and 4 zero-dependency Native TypeScript tools.](diagrams/overview.svg)
 
 ## Reading Paths
 

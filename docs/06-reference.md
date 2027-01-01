@@ -2,7 +2,7 @@
 
 Mirage exposes five public entries (`mode`, `shape`, `setup`, `retro`, `help`). All five require explicit invocation and never auto-activate on casual turns.
 
-![Four native clients loading one single-source plugin tree with zero generator.](diagrams/v2/clients.svg)
+![Four native clients loading one single-source plugin tree with zero generator.](diagrams/clients.svg)
 
 ## Public Entries
 

@@ -2,7 +2,7 @@
 
 Mirage coordinates independent and dependent pull requests while keeping Ready-for-review and merge decisions strictly in human hands.
 
-![Delivery opens Draft PRs, monitors checks and stacks with watch-pr.mts, and leaves Ready and merge authority to the human.](diagrams/v2/delivery.svg)
+![Delivery opens Draft PRs, monitors checks and stacks with watch-pr.mts, and leaves Ready and merge authority to the human.](diagrams/delivery.svg)
 
 ## Stacked and Independent PR Groups
 

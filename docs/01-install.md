@@ -2,7 +2,7 @@
 
 Mirage installs directly from one plugin tree with native manifests for Codex, Claude Code, Cursor, and Antigravity. No project configuration file is required.
 
-![Four native clients loading one single-source plugin tree with zero generator.](diagrams/v2/clients.svg)
+![Four native clients loading one single-source plugin tree with zero generator.](diagrams/clients.svg)
 
 ## Update Mirage
 
