@@ -6,6 +6,14 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 
+## [3.4.0] - 2027-01-01
+
+### 🚀 Features
+- **mirage**: Focus design questions and inspect risky diffs ([`924eb85`](https://github.com/Acrazie/mirage/commit/924eb8574c52218adb88fd5072b0276125e6fed5))
+
+### 📚 Documentation
+- Make Mirage plugin updates easy to find ([`c9a07a9`](https://github.com/Acrazie/mirage/commit/c9a07a9751161ed198cfb32c1b991e121b387433))
+
 ## [3.3.0] - 2026-12-30
 
 ### 🚀 Features
@@ -125,7 +133,8 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 ### ❤️ New Contributors
 - @Acrazie made their first contribution in [#19](https://github.com/Acrazie/mirage/pull/19)
 
-[unreleased]: https://github.com/Acrazie/mirage/compare/v3.3.0...HEAD
+[unreleased]: https://github.com/Acrazie/mirage/compare/v3.4.0...HEAD
+[3.4.0]: https://github.com/Acrazie/mirage/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/Acrazie/mirage/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/Acrazie/mirage/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/Acrazie/mirage/compare/v3.0.0...v3.1.0
