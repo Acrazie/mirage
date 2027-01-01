@@ -20,7 +20,7 @@ const EXPECTED_DOCS_PAGES = [
   "README.md",
 ];
 
-const EXPECTED_V2_DIAGRAMS = [
+const EXPECTED_DIAGRAMS = [
   "approval.svg",
   "build.svg",
   "clients.svg",
@@ -95,13 +95,13 @@ test("SD-01: active docs have exact 9 pages, 9 diagrams, 4 clients, and 0 link e
     assert.equal(fs.existsSync(path.join(REPO_ROOT, asset)), true, `Missing visual asset: ${asset}`);
   }
 
-  const v2DiagramsDir = path.join(docsDir, "diagrams", "v2");
-  const v2Diagrams = fs
-    .readdirSync(v2DiagramsDir, { withFileTypes: true })
+  const diagramsDir = path.join(docsDir, "diagrams");
+  const diagrams = fs
+    .readdirSync(diagramsDir, { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".svg"))
     .map((entry) => entry.name)
     .sort();
-  assert.deepEqual(v2Diagrams, EXPECTED_V2_DIAGRAMS);
+  assert.deepEqual(diagrams, EXPECTED_DIAGRAMS);
 
   const forbiddenDiagramPatterns = [
     /harness\/mirage/i,
@@ -114,8 +114,8 @@ test("SD-01: active docs have exact 9 pages, 9 diagrams, 4 clients, and 0 link e
     /\/loop\b/i,
     /Origin CLI/i,
   ];
-  for (const svgName of EXPECTED_V2_DIAGRAMS) {
-    const svg = fs.readFileSync(path.join(v2DiagramsDir, svgName), "utf8");
+  for (const svgName of EXPECTED_DIAGRAMS) {
+    const svg = fs.readFileSync(path.join(diagramsDir, svgName), "utf8");
     assert.match(svg, /^<svg\b/);
     for (const pattern of forbiddenDiagramPatterns) {
       assert.doesNotMatch(svg, pattern, `${svgName} matched forbidden v1 pattern ${pattern}`);
@@ -125,10 +125,10 @@ test("SD-01: active docs have exact 9 pages, 9 diagrams, 4 clients, and 0 link e
   const combinedActiveDocs = EXPECTED_DOCS_PAGES.map((name) =>
     fs.readFileSync(path.join(docsDir, name), "utf8"),
   ).join("\n");
-  for (const svgName of EXPECTED_V2_DIAGRAMS) {
+  for (const svgName of EXPECTED_DIAGRAMS) {
     assert.ok(
-      combinedActiveDocs.includes(`diagrams/v2/${svgName}`),
-      `Active v2 docs must reference diagrams/v2/${svgName}`,
+      combinedActiveDocs.includes(`diagrams/${svgName}`),
+      `Active docs must reference diagrams/${svgName}`,
     );
   }
 
@@ -259,6 +259,19 @@ test("SD-02/SD-03/SD-04: active docs match plugin structure and omit version/v1 
     /scripts\/verify-procedures-v2-pr4b-live\.ts\b/,
     /scripts\/verify-roles-v2-live\.ts\b/,
     /scripts\/verify-spec-integrity-v2-live\.ts\b/,
+    /diagrams\/v2\//,
+    /(?:^|[^\w-])check-cutover-v2\.test\.ts\b/,
+    /(?:^|[^\w-])check-distribution-v2\.test\.ts\b/,
+    /(?:^|[^\w-])check-docs-v2\.test\.ts\b/,
+    /(?:^|[^\w-])check-migration-v2\.test\.ts\b/,
+    /(?:^|[^\w-])check-plugin-v2\.test\.ts\b/,
+    /(?:^|[^\w-])check-procedures-v2\.test\.ts\b/,
+    /(?:^|[^\w-])check-roles-v2\.test\.ts\b/,
+    /(?:^|[^\w-])check-spec-integrity-v2\.test\.ts\b/,
+    /(?:^|[^\w-])check-watch-pr-v2\.test\.ts\b/,
+    /(?:^|[^\w-])verify-migration-v2-live\.ts\b/,
+    /(?:^|[^\w-])verify-plugin-v2-readonly\.ts\b/,
+    /(?:^|[^\w-])verify-watch-pr-v2-live\.ts\b/,
   ];
   const forbiddenActivePatterns = [
     /Mirage 2\.0\.0/i,
@@ -277,7 +290,7 @@ test("SD-02/SD-03/SD-04: active docs match plugin structure and omit version/v1 
     "AGENTS.md",
     "CONTRIBUTING.md",
     ...EXPECTED_DOCS_PAGES.map((name) => `docs/${name}`),
-    ...EXPECTED_V2_DIAGRAMS.map((name) => `docs/diagrams/v2/${name}`),
+    ...EXPECTED_DIAGRAMS.map((name) => `docs/diagrams/${name}`),
     "mirage/README.md",
     "mirage/skills/mode/SKILL.md",
     "mirage/skills/shape/SKILL.md",

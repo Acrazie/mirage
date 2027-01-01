@@ -2,7 +2,7 @@
 
 Mirage `mode` classifies your request and loads only the internal procedures and on-demand references needed for the task.
 
-![Mode routes requests to Investigation, Design, Development, Debugging, Verification, Catch Up, or Delivery.](diagrams/v2/routing.svg)
+![Mode routes requests to Investigation, Design, Development, Debugging, Verification, Catch Up, or Delivery.](diagrams/routing.svg)
 
 ## Understanding a Codebase (Investigation)
 
@@ -22,7 +22,7 @@ Mirage discusses the change and summarizes approval in your language. New specif
 
 The **Prior decisions** section links every relevant specification, including confirming decisions, and explains what stays, changes or conflicts. If nothing matches, it records the search scope and outcome. Missing evidence that could change the decision pauses that part of the work. When revising the same file, Mirage keeps its path and quotes the earlier decision with its original body hash.
 
-![Design inspects the base, authors the spec, runs independent read-only review, and waits for human go.](diagrams/v2/design.svg)
+![Design inspects the base, authors the spec, runs independent read-only review, and waits for human go.](diagrams/design.svg)
 
 - **Clarifying questions:** Asked only when repository evidence cannot resolve a material product, spec, or architecture ambiguity, using a two-block layout (analysis above a horizontal rule, compact numbered decision list below).
 - **Cryptographic binding:** `spec-integrity.mts` hashes the specification body and input manifest so post-approval drift is detected immediately.
@@ -42,7 +42,7 @@ In both Mode and Shape, Mirage checks for overlooked cases before asking questio
 
 After both grants, Mirage checks for new or changed decisions before editing and on resumption. A material change reopens only the affected scope for reassessment, review and fresh authorization. Unrelated grants stand.
 
-![Development confirms consent, reproduces first, enforces a 2-failure premise check, and runs local checks.](diagrams/v2/build.svg)
+![Development confirms consent, reproduces first, enforces a 2-failure premise check, and runs local checks.](diagrams/build.svg)
 
 - **Reproduce first:** When safe and practical, write or run a cheap local check that fails for the expected reason before applying the fix.
 - **2-failure premise check:** After two failed attempts on the same problem, Mirage stops patching symptoms, re-evaluates its root premise, and reports findings instead of looping blindly.

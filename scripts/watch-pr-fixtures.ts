@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { observeReadOnly } from "./verify-plugin-v2-readonly.ts";
+import { observeReadOnly } from "./verify-plugin-readonly.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const repo = "example/mirage";

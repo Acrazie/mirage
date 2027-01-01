@@ -17,7 +17,7 @@ import {
   observeReadOnly,
   type ObserveReadOnlyOptions,
   type ObserveReadOnlyReport,
-} from "./verify-plugin-v2-readonly.ts";
+} from "./verify-plugin-readonly.ts";
 
 const draft = { path: "docs/specs/2026/12/2026-12-24-fix.md", content: "# Small fix\n" };
 const product = { path: "fix.js", content: "export default 1;\n" };

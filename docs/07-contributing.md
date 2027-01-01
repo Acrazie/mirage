@@ -16,7 +16,7 @@ This guide covers prerequisites, repository layout, local checks, optional Git h
 
 - `mirage/`: Mirage single-source plugin (30 functional files, 4 native manifests, `assets/logo.png`, `README.md`, `LICENSE`).
 - `.claude-plugin/`, `.cursor-plugin/`, `.agents/plugins/`: Root marketplace manifests pointing directly to `mirage`.
-- `docs/`: Active 9-page Mirage documentation, `docs/diagrams/v2/`, and versioned specifications under `docs/specs/YYYY/MM/`.
+- `docs/`: Active 9-page Mirage documentation, `docs/diagrams/`, and versioned specifications under `docs/specs/YYYY/MM/`.
 - `scripts/`: Validators, JUnit/event test runners, `test-suite-inventory.json`, `documentation-link-context.json`, and `*.test.ts` suites.
 - `.dagger/`: Dagger TypeScript CI module (`bun.lock` pinned with `--ignore-scripts`, no `.dagger/bunfig.toml` under Dagger `v0.21.11`).
 

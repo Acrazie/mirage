@@ -20,7 +20,7 @@ function walkFiles(dir: string, relBase = ""): string[] {
   return out.sort();
 }
 
-test("AC-27.1: single-source mirage/ cutover complete with zero v1 generator, harness, or staging trees", () => {
+test("AC-27.1: single-source mirage/ invariants hold with zero retired generator, harness, or v2 staging paths", () => {
   for (const retired of [
     "mirage-v2",
     "harness",
@@ -43,14 +43,27 @@ test("AC-27.1: single-source mirage/ cutover complete with zero v1 generator, ha
     "scripts/verify-procedures-v2-pr4b-live.ts",
     "scripts/verify-roles-v2-live.ts",
     "scripts/verify-spec-integrity-v2-live.ts",
+    "scripts/check-cutover-v2.test.ts",
+    "scripts/check-distribution-v2.test.ts",
+    "scripts/check-docs-v2.test.ts",
+    "scripts/check-migration-v2.test.ts",
+    "scripts/check-plugin-v2.test.ts",
+    "scripts/check-procedures-v2.test.ts",
+    "scripts/check-roles-v2.test.ts",
+    "scripts/check-spec-integrity-v2.test.ts",
+    "scripts/check-watch-pr-v2.test.ts",
+    "scripts/verify-migration-v2-live.ts",
+    "scripts/verify-plugin-v2-readonly.ts",
+    "scripts/verify-watch-pr-v2-live.ts",
   ]) {
     assert.equal(fs.existsSync(path.join(REPO_ROOT, retired)), false, `Retired path still exists: ${retired}`);
   }
 
-  const rootDiagrams = fs
-    .readdirSync(path.join(REPO_ROOT, "docs", "diagrams"), { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".svg"));
-  assert.equal(rootDiagrams.length, 0, "Legacy v1 SVGs under docs/diagrams/*.svg must be removed");
+  assert.equal(
+    fs.existsSync(path.join(REPO_ROOT, "docs", "diagrams", "v2")),
+    false,
+    "Retired docs/diagrams/v2 directory must not exist",
+  );
 
   const mirageFiles = walkFiles(path.join(REPO_ROOT, "mirage"));
   assert.equal(mirageFiles.length, 37, `Expected strictly 37 files in mirage/, got ${mirageFiles.length}`);

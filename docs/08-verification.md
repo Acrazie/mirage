@@ -2,7 +2,7 @@
 
 Mirage treats verification as an independent proof stage backed by strict suite inventories, cryptographic spec checks, and explicit reporting of any unverified host.
 
-![Independent verification: export clean snapshot, run mandatory suites, audit criteria, and report verdict.](diagrams/v2/verification.svg)
+![Independent verification: export clean snapshot, run mandatory suites, audit criteria, and report verdict.](diagrams/verification.svg)
 
 ## Local and CI Verification Commands
 
@@ -25,7 +25,7 @@ Mirage treats verification as an independent proof stage backed by strict suite 
 - **`mirage/scripts/mirage-config.mts`:** Validates `.mirage/config.toml` (`validate`), inspects single-repo readiness (`inspect`, including `effectiveForgeProvider` and `dxGuardrails`), detects Git remote hosts read-only without `git` (`detectGitRemoteHost`), updates `.mirage/state.json` safely (`state-read`, `state-update`), and reports/verifies portable `(dev, ino, nlink, size, sha256)` file identity (`stat-identity`).
 - **`mirage/scripts/watch-pr.mts`:** Inspects GitHub.com PR status, required checks, stacked bases, and armed auto-merge state (`inspect`, `watch`, `assess-transition`). Repositories using `gitlab` or `none` degrade honestly with manual MR/pipeline evidence (no untested `glab` wrapper).
 - **`scripts/verify-clients-live.ts`:** Standalone non-CI CLI packaging check across locally installed clients (`agy`, `claude`, isolated `codex` 37-file cache comparison via `compareDirectoryFiles`); reports `cursor` and live LLM turns explicitly as `Unverified`.
-- **`scripts/verify-plugin-v2-readonly.ts`:** Observes filesystem operations continuously during read-only diagnostics and refusal windows, detecting transient writes and returning `NOT_VERIFIED` if observation is interrupted.
+- **`scripts/verify-plugin-readonly.ts`:** Observes filesystem operations continuously during read-only diagnostics and refusal windows, detecting transient writes and returning `NOT_VERIFIED` if observation is interrupted.
 
 ## Independent Verifier and Scenario Matrix
 

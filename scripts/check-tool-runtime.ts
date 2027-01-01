@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { assertReadOnlyGh } from "../mirage/scripts/watch-pr.mts";
-import { check, installFakeGh, pullRequest, repo } from "./verify-watch-pr-v2-live.ts";
+import { check, installFakeGh, pullRequest, repo } from "./watch-pr-fixtures.ts";
 
 export interface RuntimeTrust {
   executable: string;

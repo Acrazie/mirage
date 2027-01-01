@@ -567,6 +567,62 @@
       "revision": "007965c525d0b4a6881e55f45f305286943c26fd",
       "sha256": "82c24f3a70f85bf387dc913a19bb3ea7b1e27c7a0a5dd1f4d1dc19f0c11cbc55",
       "sourceSha256": "050eb7640c1cd04add969b164ee2210bcf6c616a9c70891f0dae26a1cf0a1a24"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-28-simplify-documentation.md",
+      "link": "../../../diagrams/v2/overview.svg",
+      "target": "docs/diagrams/v2/overview.svg",
+      "revision": "c6362ba3d52f913499b4cf38246d80a6c41a61e3",
+      "sha256": "b5dfa75f2d866407edffaf33917747ecf741ccc24998496e2ad614519a07b8f1",
+      "sourceSha256": "6cdf4d0911758e505b7d776379cbd1e3aa1ff9a906aebccfa01cd5b5bc0b3954"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-28-simplify-documentation.md",
+      "link": "../../../diagrams/v2/entry.svg",
+      "target": "docs/diagrams/v2/entry.svg",
+      "revision": "c6362ba3d52f913499b4cf38246d80a6c41a61e3",
+      "sha256": "7dbe9a0defebb191565169f4dd46bc1d7ff5478c761c4931d5c8ec48f4724b60",
+      "sourceSha256": "6cdf4d0911758e505b7d776379cbd1e3aa1ff9a906aebccfa01cd5b5bc0b3954"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-30-multi-client-gitlab-and-intake.md",
+      "link": "../../../../scripts/check-plugin-v2.test.ts",
+      "target": "scripts/check-plugin-v2.test.ts",
+      "revision": "c6362ba3d52f913499b4cf38246d80a6c41a61e3",
+      "sha256": "6c0a36521ade592db2a0f244425106c6af9790d73957d4ad059ba9a2d51fbd90",
+      "sourceSha256": "4113ac7eb9c7099084cea33ad7fd7bf2cf048077db035548e643d4cd8b19a372"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-30-spec-helpers-and-daily-ux.md",
+      "link": "../../../../scripts/check-plugin-v2.test.ts",
+      "target": "scripts/check-plugin-v2.test.ts",
+      "revision": "c6362ba3d52f913499b4cf38246d80a6c41a61e3",
+      "sha256": "6c0a36521ade592db2a0f244425106c6af9790d73957d4ad059ba9a2d51fbd90",
+      "sourceSha256": "51f3d5f14eb3afddc4960cc48f6d40c2b203c0eb17ec3b5dccc5e52fbdf5264f"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-30-tool-reliability-and-config-wiring.md",
+      "link": "../../../../scripts/check-docs-v2.test.ts",
+      "target": "scripts/check-docs-v2.test.ts",
+      "revision": "c6362ba3d52f913499b4cf38246d80a6c41a61e3",
+      "sha256": "9920365c763ac9fdcb76f5b07a3f3405796841f9e61245063000c6634cb4c69e",
+      "sourceSha256": "6fe3cd59c19e855c96f302d23b85db82fccd5807de8de743a4b811601e9ca393"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-30-tool-reliability-and-config-wiring.md",
+      "link": "../../../../scripts/check-plugin-v2.test.ts",
+      "target": "scripts/check-plugin-v2.test.ts",
+      "revision": "c6362ba3d52f913499b4cf38246d80a6c41a61e3",
+      "sha256": "6c0a36521ade592db2a0f244425106c6af9790d73957d4ad059ba9a2d51fbd90",
+      "sourceSha256": "6fe3cd59c19e855c96f302d23b85db82fccd5807de8de743a4b811601e9ca393"
+    },
+    {
+      "source": "docs/specs/2026/12/2026-12-30-tool-reliability-and-config-wiring.md",
+      "link": "../../../../scripts/check-cutover-v2.test.ts",
+      "target": "scripts/check-cutover-v2.test.ts",
+      "revision": "c6362ba3d52f913499b4cf38246d80a6c41a61e3",
+      "sha256": "a71f856530d368039aaf9b1a6564db186109c78314342b0ce6895cf59c4fcb20",
+      "sourceSha256": "6fe3cd59c19e855c96f302d23b85db82fccd5807de8de743a4b811601e9ca393"
     }
   ],
   "projection": [
