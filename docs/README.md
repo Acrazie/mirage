@@ -1,3 +1,5 @@
+<img src="mirage.svg" width="56" height="56" alt="">
+
 # Mirage Documentation
 
 Mirage is a single-source workflow plugin for Codex, Claude Code, Cursor, and Antigravity. It exposes five public entries (`mode`, `shape`, `setup`, `retro`, `help`) and enforces spec-gated changes, independent review, and independent verification.

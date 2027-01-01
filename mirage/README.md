@@ -1,3 +1,5 @@
+<img src="assets/logo.png" width="56" height="56" alt="">
+
 # Mirage
 
 Mirage supplies five skills for software work with explicit human approval and independent checks.
