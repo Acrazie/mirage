@@ -296,19 +296,16 @@ test("W1-01 / W1-05: inspect honors custom specs.dir and forge.pr_template, fail
 
 test("W2-03: stat-identity reports exact identity, catches inode swaps with identical bytes, rejects unsafe paths, and exits 2 on bad flags", () => {
   withTempDir((root) => {
-    // (a) Absent without expectations
     const absentOk = statIdentity({ root, path: "docs/domain.md" });
     assert.equal(absentOk.ok, true);
     assert.equal(absentOk.exists, false);
     assert.deepEqual(absentOk.mismatches, []);
 
-    // (b) Absent with expectation fails exit 1
     const absentExp = runCli(["stat-identity", "--root", root, "--path", "docs/domain.md", "--expect-sha256", "a".repeat(64)]);
     assert.equal(absentExp.exitCode, 1);
     assert.equal(absentExp.result.ok, false);
     assert.equal(absentExp.result.exists, false);
 
-    // (c) + (d) Existing file exact identity + matching expectations
     const content = "domain glossary v1\n";
     writeFileSync(join(root, "target.txt"), content);
     const id1 = statIdentity({ root, path: "target.txt" });
@@ -327,7 +324,6 @@ test("W2-03: stat-identity reports exact identity, catches inode swaps with iden
     assert.equal(matchRes.exitCode, 0);
     assert.equal(matchRes.result.ok, true);
 
-    // (e) Rename-swap with identical bytes fails --expect-ino
     writeFileSync(join(root, "target-new.txt"), content);
     renameSync(join(root, "target-new.txt"), join(root, "target.txt"));
     const swapIno = runCli([
@@ -340,7 +336,6 @@ test("W2-03: stat-identity reports exact identity, catches inode swaps with iden
     assert.equal(swapIno.result.ok, false);
     assert.match((swapIno.result.mismatches as string[]).join(" "), /ino mismatch/);
 
-    // (f) Modified bytes fail --expect-sha256
     writeFileSync(join(root, "target.txt"), "domain glossary v2\n");
     const badSha = runCli([
       "stat-identity",
@@ -351,7 +346,6 @@ test("W2-03: stat-identity reports exact identity, catches inode swaps with iden
     assert.equal(badSha.exitCode, 1);
     assert.match((badSha.result.mismatches as string[]).join(" "), /sha256 mismatch/);
 
-    // (g) Symlink, hard link, FIFO, and escaping path fail exit 1
     symlinkSync(join(root, "target.txt"), join(root, "sym.txt"));
     assert.equal(runCli(["stat-identity", "--root", root, "--path", "sym.txt"]).exitCode, 1);
     linkSync(join(root, "target.txt"), join(root, "hard.txt"));
@@ -362,7 +356,6 @@ test("W2-03: stat-identity reports exact identity, catches inode swaps with iden
       assert.equal(runCli(["stat-identity", "--root", root, "--path", "pipe.fifo"]).exitCode, 1);
     }
 
-    // (h) Malformed expectations exit 2
     for (const badArgs of [
       ["stat-identity", "--root", root, "--path", "target.txt", "--expect-dev", "-1"],
       ["stat-identity", "--root", root, "--path", "target.txt", "--expect-ino", "12abc"],
@@ -376,12 +369,10 @@ test("W2-03: stat-identity reports exact identity, catches inode swaps with iden
 
 test("W3-01: detectGitRemoteHost and inspectRepo handle GitLab/GitHub/other remotes, worktrees, raw forge config, and dxGuardrails", () => {
   withTempDir((base) => {
-    // Missing .git -> null
     const noGit = join(base, "no-git");
     mkdirSync(noGit, { recursive: true });
     assert.equal(detectGitRemoteHost(noGit), null);
 
-    // Normal .git/config: comments, pushurl, origin precedence, self-hosted gitlab, non-remote [url "..."]
     const ghRepo = join(base, "gh-repo");
     mkdirSync(join(ghRepo, ".git"), { recursive: true });
     writeFileSync(
@@ -414,7 +405,6 @@ test("W3-01: detectGitRemoteHost and inspectRepo handle GitLab/GitHub/other remo
     );
     assert.equal(detectGitRemoteHost(otherRepo), "other");
 
-    // Worktree .git + commondir: CRLF accepted, embedded \r/\0 rejected, symlink/hardlink rejected
     const commonGit = join(base, "main/.git");
     const wtGit = join(commonGit, "worktrees/w1");
     const wt = join(base, "wt");
@@ -434,7 +424,6 @@ test("W3-01: detectGitRemoteHost and inspectRepo handle GitLab/GitHub/other remo
     linkSync(join(wt, ".git"), hardGit);
     assert.equal(detectGitRemoteHost(wt), null);
 
-    // inspectRepo: inferred gitlab + default MR template + dxGuardrails separation
     mkdirSync(join(glSelf, ".gitlab/merge_request_templates"), { recursive: true });
     mkdirSync(join(glSelf, ".husky"), { recursive: true });
     writeFileSync(join(glSelf, ".husky/pre-push"), "#!/bin/sh\n");
@@ -452,7 +441,6 @@ test("W3-01: detectGitRemoteHost and inspectRepo handle GitLab/GitHub/other remo
     assert.equal(glGuardrails.hooksToolConfigPresent, true);
     assert.equal(glGuardrails.stateGitignored, true);
 
-    // Explicit [dx].hooks_tool = "none" suppresses hooksToolConfigPresent; explicit pr_template wins
     mkdirSync(join(glSelf, ".mirage"), { recursive: true });
     writeFileSync(
       join(glSelf, ".mirage/config.toml"),
@@ -462,13 +450,11 @@ test("W3-01: detectGitRemoteHost and inspectRepo handle GitLab/GitHub/other remo
     assert.equal(glExplicit.result.effectivePrTemplate, ".gitlab/custom-mr.md");
     assert.equal((glExplicit.result.dxGuardrails as Record<string, boolean>).hooksToolConfigPresent, false);
 
-    // Explicit provider = "none" overrides github remote
     mkdirSync(join(ghRepo, ".mirage"), { recursive: true });
     writeFileSync(join(ghRepo, ".mirage/config.toml"), 'version = 1\n[forge]\nprovider = "none"\n');
     const noneInspect = runCli(["inspect", "--root", ghRepo]);
     assert.equal(noneInspect.result.effectiveForgeProvider, "none");
 
-    // Symlinked .gitlab/merge_request_templates and symlinked hk.pkl surfaced in confinementErrors
     const symGl = join(base, "sym-gl");
     mkdirSync(join(symGl, ".gitlab"), { recursive: true });
     mkdirSync(join(symGl, ".mirage"), { recursive: true });

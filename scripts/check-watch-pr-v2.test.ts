@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assessTransition, assertReadOnlyGh, runCli } from "../mirage/scripts/watch-pr.mts";
-import { base, check, commit, connection, delivery, depend, hazard, head, installFakeGh, pullRequest, repo } from "./verify-watch-pr-v2-live.ts";
+import { base, check, commit, connection, delivery, depend, hazard, installFakeGh, pullRequest, repo } from "./verify-watch-pr-v2-live.ts";
 
 const observerUrl = new URL("./verify-plugin-v2-readonly.ts", import.meta.url).href;
 const script = fileURLToPath(new URL("../mirage/scripts/watch-pr.mts", import.meta.url));

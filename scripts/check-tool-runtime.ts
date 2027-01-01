@@ -27,7 +27,7 @@ export interface RuntimeIdentity {
   provenance?: string;
 }
 
-export interface CliScenario {
+interface CliScenario {
   id: string;
   argv: string[];
   exit: number;

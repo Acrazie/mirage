@@ -27,11 +27,13 @@ Run from the repository root:
 ```sh
 bun run check:docs
 bun run check:types
+bun run check:fallow
 bun run check:repo
 bun run check:pr
 dagger check
 ```
 
+- After pulling changes that update `package.json` or `bun.lock` (including `fallow`), run `bun install --frozen-lockfile` so `bun run check:repo` and the optional `pre-push` hook find installed binaries.
 - Every new `scripts/*.test.ts` suite must be registered in `scripts/test-suite-inventory.json` (`sets.repo`) and run cleanly under Node 26 without `git` or network access.
 - Every new shell script must be registered in `SHELL_SCRIPTS` inside `.dagger/src/index.ts` (currently only `.githooks/pre-push` and `.githooks/commit-msg`).
 - Native GitHub Actions CI (`.github/workflows/ci.yml`) runs Dagger checks on both `ubuntu-24.04` (AMD64) and `ubuntu-24.04-arm` (ARM64), followed by a strict `validate` job.

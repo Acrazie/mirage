@@ -35,11 +35,11 @@ const RESERVED_BATCH_NAMES = new Set(["MANIFEST.txt", "ORIGINAL.json", "__origin
 const POSITIVE_INT_RE = /^[1-9]\d*$/;
 const URI_SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
 
-export interface FreezeBatchHooks {
+interface FreezeBatchHooks {
   beforeMkdir?: () => void;
 }
 
-export interface OriginalBatchInfo {
+interface OriginalBatchInfo {
   path: string;
   rev: string;
   heading: string;
@@ -47,12 +47,12 @@ export interface OriginalBatchInfo {
   frozenRelPath: string;
 }
 
-export interface ScanSpecMatch {
+interface ScanSpecMatch {
   line: number;
   text: string;
 }
 
-export interface ScanSpecEntry {
+interface ScanSpecEntry {
   path: string;
   title: string | null;
   hasPriorDecisions: boolean;
@@ -62,7 +62,7 @@ export interface ScanSpecEntry {
   matches: ScanSpecMatch[];
 }
 
-export interface UnsafeEntry {
+interface UnsafeEntry {
   path: string;
   reason: string;
 }
@@ -1846,7 +1846,7 @@ function parseFlags(args: string[], spec: Record<string, FlagDef>): ParsedFlags 
   return { singles, booleans, multis };
 }
 
-export function runCli(argv: string[]): { exitCode: number; result: Record<string, unknown> } {
+function runCli(argv: string[]): { exitCode: number; result: Record<string, unknown> } {
   const [subcommand, ...rest] = argv;
   if (!subcommand) {
     return {

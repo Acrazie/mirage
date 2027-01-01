@@ -23,7 +23,7 @@ import {
 } from "./_confined.mts";
 import { detectGitRemoteHost, parseStrictToml, validateConfigObject } from "./mirage-config.mts";
 
-export interface RawSignal {
+interface RawSignal {
   source: string;
   category: string;
   summary: string;
@@ -32,7 +32,7 @@ export interface RawSignal {
   critical: boolean;
 }
 
-export interface ClusteredSignal {
+interface ClusteredSignal {
   id: string;
   source: string;
   category: string;
@@ -45,7 +45,7 @@ export interface ClusteredSignal {
   refs: string[];
 }
 
-export interface GitLogRecord {
+interface GitLogRecord {
   sha: string;
   date: string;
   subject: string;

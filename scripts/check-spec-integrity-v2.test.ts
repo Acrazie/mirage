@@ -821,20 +821,16 @@ test("W2-01: freeze-batch and verify-batch enforce immutability, PD-09 external 
       assert.equal(verified.originalVerified, true);
       assert.equal(verified.entriesChecked, 3);
 
-      // Existing batchDir rejected
       const existsRes = freezeBatch({ root, specPath: specRel, rev: "base123", batchDir });
       assert.equal(existsRes.ok, false);
 
-      // Inside-repo and ancestor batchDir rejected
       assert.equal(freezeBatch({ root, specPath: specRel, rev: "base123", batchDir: join(root, "inside-batch") }).ok, false);
       assert.equal(freezeBatch({ root, specPath: specRel, rev: "base123", batchDir: outer }).ok, false);
 
-      // Symlinked batchDir with trailing slash rejected by verify-batch
       const symBatch = join(outer, "sym-batch");
       symlinkSync(batchDir, symBatch);
       assert.equal(verifyBatch({ root, specPath: specRel, batchDir: symBatch + "/" }).ok, false);
 
-      // Reserved paths rejected in freeze-batch
       for (const reserved of ["MANIFEST.txt", "ORIGINAL.json", "__original__", "__original__/x.md"]) {
         assert.equal(
           freezeBatch({ root, specPath: specRel, rev: "base123", batchDir: join(outer, "b-res"), sources: [reserved] }).ok,
@@ -858,7 +854,6 @@ test("W2-01: freeze-batch and verify-batch enforce immutability, PD-09 external 
         );
       }
 
-      // Duplicate paths rejected
       assert.equal(
         freezeBatch({ root, specPath: specRel, rev: "base123", batchDir: join(outer, "b-dup"), sources: [srcRel, srcRel] }).ok,
         false,
@@ -868,7 +863,6 @@ test("W2-01: freeze-batch and verify-batch enforce immutability, PD-09 external 
         false,
       );
 
-      // EEXIST race hook must NOT delete pre-existing directory
       const raceBatch = join(outer, "race-batch");
       const raceRes = freezeBatch({
         root,
@@ -885,7 +879,6 @@ test("W2-01: freeze-batch and verify-batch enforce immutability, PD-09 external 
       assert.equal(raceRes.ok, false);
       assert.equal(readFileSync(join(raceBatch, "sentinel.txt"), "utf8"), "keep-me\n");
 
-      // Mid-batch write failure rolls back and leaves zero directory
       const rollbackBatch = join(outer, "rollback-batch");
       const badOrig = join(outer, "bad-orig.md");
       writeFileSync(badOrig, "# Bad\r\n\n## Review status\n");
@@ -903,7 +896,6 @@ test("W2-01: freeze-batch and verify-batch enforce immutability, PD-09 external 
       );
       assert.throws(() => lstatSync(rollbackBatch), /ENOENT/);
 
-      // FIFO and symlink original-file rejected without hanging
       const fifoOrig = join(outer, "orig.fifo");
       if (spawnSync("mkfifo", [fifoOrig]).status === 0) {
         assert.equal(
@@ -948,7 +940,6 @@ test("W2-01: freeze-batch and verify-batch enforce immutability, PD-09 external 
         false,
       );
 
-      // Drifted live source, live spec body, and appeared absent file
       writeFileSync(join(root, srcRel), "export const ok = false;\n");
       assert.equal(verifyBatch({ root, specPath: specRel, batchDir }).ok, false);
       writeFileSync(join(root, srcRel), "export const ok = true;\n");
@@ -961,12 +952,10 @@ test("W2-01: freeze-batch and verify-batch enforce immutability, PD-09 external 
       assert.equal(verifyBatch({ root, specPath: specRel, batchDir }).ok, false);
       rmSync(join(root, absentRel));
 
-      // Writable frozen file fails verify-batch
       chmodSync(join(batchDir, srcRel), 0o644);
       assert.equal(verifyBatch({ root, specPath: specRel, batchDir }).ok, false);
       chmodSync(join(batchDir, srcRel), 0o444);
 
-      // Tampered __original__ copy sets originalVerified: false
       const origCopyPath = join(batchDir, "__original__", specRel);
       chmodSync(origCopyPath, 0o644);
       writeFileSync(origCopyPath, "# Tampered\n\n## État de la revue\n");
@@ -975,7 +964,6 @@ test("W2-01: freeze-batch and verify-batch enforce immutability, PD-09 external 
       assert.equal(badOrigVer.ok, false);
       assert.equal(badOrigVer.originalVerified, false);
 
-      // Restore __original__ then corrupt ORIGINAL.json schema
       chmodSync(origCopyPath, 0o644);
       writeFileSync(origCopyPath, originalContent);
       chmodSync(origCopyPath, 0o444);
@@ -987,7 +975,6 @@ test("W2-01: freeze-batch and verify-batch enforce immutability, PD-09 external 
       assert.equal(badSchemaVer.ok, false);
       assert.equal(badSchemaVer.originalVerified, false);
 
-      // Writable / corrupted MANIFEST.txt fails verify-batch
       const manPath = join(batchDir, "MANIFEST.txt");
       const savedManifest = readFileSync(manPath);
       chmodSync(manPath, 0o644);
@@ -1000,7 +987,6 @@ test("W2-01: freeze-batch and verify-batch enforce immutability, PD-09 external 
       chmodSync(manPath, 0o444);
       assert.equal(verifyBatch({ root, specPath: specRel, batchDir }).ok, false);
 
-      // CLI exit 2 on partial --original-* flags or invalid --original-heading
       for (const badArgs of [
         ["freeze-batch", "--root", root, "--spec", specRel, "--rev", "abc", "--batch-dir", join(outer, "b-u1"), "--original-spec", specRel],
         ["freeze-batch", "--root", root, "--spec", specRel, "--rev", "abc", "--batch-dir", join(outer, "b-u2"), "--original-file", originalFile, "--original-spec", specRel, "--original-rev", "r1", "--original-heading", "NotH2"],
@@ -1020,14 +1006,12 @@ test("W2-02: scan-specs distinguishes absent/zero/incomplete, enforces non-follo
     const root = join(outer, "repo");
     mkdirSync(root, { recursive: true });
 
-    // (a) Absent directory
     const absent = scanSpecs({ root, dir: "docs/specs" });
     assert.equal(absent.ok, true);
     assert.equal(absent.directoryStatus, "absent");
     assert.equal(absent.complete, true);
     assert.equal(absent.totalScanned, 0);
 
-    // Populate specs tree
     mkdirSync(join(root, "docs/specs/2026/12"), { recursive: true });
     mkdirSync(join(root, "docs/specs/2025/01"), { recursive: true });
     writeFileSync(
@@ -1056,14 +1040,12 @@ test("W2-02: scan-specs distinguishes absent/zero/incomplete, enforces non-follo
     );
     writeFileSync(join(root, "docs/specs/2026/12/notes.txt"), "ignored\n");
 
-    // (b) Present dir with zero matches
     const zero = scanSpecs({ root, queries: ["nonexistent-token-xyz"] });
     assert.equal(zero.ok, true);
     assert.equal(zero.directoryStatus, "present");
     assert.equal(zero.matchedCount, 0);
     assert.equal(zero.complete, true);
 
-    // (c) + (d) OR multi-query, fenced criterion ID, path-only matches: [], CRLF, metadata ignoring fences, escapingLinks
     const found = scanSpecs({ root, queries: ["dispatch", "FENCED-CRITERION-ID-99"], maxMatches: 2 });
     assert.equal(found.ok, true);
     assert.equal(found.complete, true);
@@ -1097,7 +1079,6 @@ test("W2-02: scan-specs distinguishes absent/zero/incomplete, enforces non-follo
     const boundedHit = (bounded.specs as typeof specs)[0]?.matches[0];
     assert.ok(boundedHit && boundedHit.text.length <= 160);
 
-    // (e) Unsafe entries: symlinked year dir, symlinked file, FIFO, hard link, unreadable subdir
     writeFileSync(join(outer, "outside.md"), "# Outside\n");
     symlinkSync(outer, join(root, "docs/specs/2024"));
     symlinkSync(join(outer, "outside.md"), join(root, "docs/specs/2026/12/link.md"));
@@ -1122,14 +1103,12 @@ test("W2-02: scan-specs distinguishes absent/zero/incomplete, enforces non-follo
       chmodSync(unreadable, 0o755);
     }
 
-    // (f) Top-level symlinked dir exits 1
     const symTopRoot = join(outer, "symtop-repo");
     mkdirSync(join(symTopRoot, "docs"), { recursive: true });
     symlinkSync(outer, join(symTopRoot, "docs/specs"));
     const topRes = scanSpecs({ root: symTopRoot, dir: "docs/specs" });
     assert.equal(topRes.ok, false);
 
-    // (g) CLI exit 2 on invalid --max-matches, empty --query, and empty --dir
     for (const badArgs of [
       ["scan-specs", "--root", root, "--max-matches", "5abc"],
       ["scan-specs", "--root", root, "--max-matches", "0"],

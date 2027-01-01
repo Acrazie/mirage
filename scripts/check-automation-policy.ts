@@ -8,7 +8,7 @@ import { parseImagesFile } from "./check-ci-native.ts";
 
 const DEFAULT_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-export const EXPECTED_RENOVATE_GROUPS = [
+const EXPECTED_RENOVATE_GROUPS = [
   "bun",
   "ci-tools",
   "dagger-cli-and-engine",
@@ -18,7 +18,7 @@ export const EXPECTED_RENOVATE_GROUPS = [
   "node-compatibility",
 ];
 
-export const LINKED_SURFACES = [
+const LINKED_SURFACES = [
   { group: "bun", path: "package.json", key: "engines.bun", role: "minimum" },
   { group: "bun", path: "package.json", key: "devDependencies.@types/bun", role: "types" },
   { group: "bun", path: ".dagger/package.json", key: "dagger.runtime", role: "sdk-runtime" },
@@ -44,7 +44,7 @@ export const LINKED_SURFACES = [
   { group: "ci-tools", path: ".dagger/src/images.ts", key: "images.actionlint", role: "actionlint-image" },
 ];
 
-export interface TrustedExpectations {
+interface TrustedExpectations {
   bunVersion: string;
   bunMinimum: string;
   nodeMajors: number[];
@@ -190,7 +190,7 @@ function getParisParts(isoTimestamp: string): { weekday: string; day: number; ho
   };
 }
 
-export interface ProposalEvent {
+interface ProposalEvent {
   now: string;
   kind: string;
   dependency: string;
@@ -201,7 +201,7 @@ export interface ProposalEvent {
   actor?: string;
 }
 
-export interface ProposalState {
+interface ProposalState {
   openOrdinaryPrs?: number;
   createdThisHour?: number;
   botHasUpstreamWrite?: boolean;
@@ -283,7 +283,7 @@ export function evaluateRenovateProposal(
   return { decision: "propose", reason: `Ordinary proposal ${dependency}@${targetVersion} allowed via fork PR`, automerge: false };
 }
 
-export interface PreflightSnapshot {
+interface PreflightSnapshot {
   autoMergeRequest?: boolean;
   mergeQueueEntry?: boolean;
   labels?: string[];
@@ -322,7 +322,7 @@ export function evaluateAutomationPreflight(snapshot: PreflightSnapshot): { ok: 
   return { ok: true, blocked: false, hazards: [] };
 }
 
-export function extractLinkedSurfaces(rootDir: string = DEFAULT_ROOT) {
+function extractLinkedSurfaces(rootDir: string = DEFAULT_ROOT) {
   const pkg = JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8")) as Record<string, unknown>;
   const sdkPkg = JSON.parse(readFileSync(join(rootDir, ".dagger/package.json"), "utf8")) as Record<string, unknown>;
   const daggerJson = JSON.parse(readFileSync(join(rootDir, "dagger.json"), "utf8")) as Record<string, unknown>;

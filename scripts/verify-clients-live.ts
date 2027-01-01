@@ -15,13 +15,13 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export interface DirectoryCompareResult {
+interface DirectoryCompareResult {
   ok: boolean;
   filesChecked: number;
   mismatches: string[];
 }
 
-export interface ClientCheckResult {
+interface ClientCheckResult {
   cli: string;
   version: string | null;
   packaging: "Verified" | "Unverified" | "Failed";
@@ -337,7 +337,7 @@ function checkCursor(): ClientCheckResult {
   };
 }
 
-export function verifyClientsLive(repoRoot: string = DEFAULT_REPO_ROOT): {
+function verifyClientsLive(repoRoot: string = DEFAULT_REPO_ROOT): {
   ok: boolean;
   clients: Record<"antigravity" | "claudeCode" | "codex" | "cursor", ClientCheckResult>;
 } {

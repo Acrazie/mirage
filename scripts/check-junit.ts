@@ -1,13 +1,13 @@
 import { isAbsolute, relative, resolve, sep } from "node:path";
 
-export type TestStatus = "pass" | "fail" | "error" | "skip" | "todo";
+type TestStatus = "pass" | "fail" | "error" | "skip" | "todo";
 
 export interface TestOutcome {
   name: string;
   status: TestStatus;
 }
 
-export interface ValidateJUnitOptions {
+interface ValidateJUnitOptions {
   cwd: string;
   source: string;
   runner: "node" | "bun";

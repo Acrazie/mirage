@@ -257,3 +257,13 @@ test("check-bun-envs --guard-dagger-develop blocks before invocation on invalid 
   assert.equal(driftRes.status, 1);
   assert.match(driftRes.stderr, /\.dagger\/package\.json: tracked file drifted during dagger develop/);
 });
+
+test("check-bun-envs forbids fallow configs inside mirage/", (t) => {
+  for (const name of ["fallow.toml", ".fallow.toml", ".fallowrc.json", ".fallowrc.jsonc"]) {
+    const dir = makeTempDir(t, "mirage-bun-env-fallow-");
+    writeFiles(dir, { ...validAllFiles(), [`mirage/${name}`]: "" });
+    const res = runChecker(dir, ["--scope", "root"]);
+    assert.equal(res.status, 1);
+    assert.match(res.stderr, new RegExp(`mirage/${name.replaceAll(".", "\\.")}: manifests, configs, and dependencies are forbidden inside mirage/`));
+  }
+});

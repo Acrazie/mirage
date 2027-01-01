@@ -31,7 +31,7 @@ Follow these rules so containerized CI in `.dagger/src/index.ts` stays green:
 - Register every new shell script in `SHELL_SCRIPTS` inside `.dagger/src/index.ts` so `lintShell` runs ShellCheck on it (currently only `.githooks/pre-push` and `.githooks/commit-msg`).
 - Keep shell scripts compatible with POSIX `mawk` in `oven/bun:1.5.0-slim`. Use `[ \t]*` instead of GNU-only character classes.
 - Keep tests in `scripts/*.test.ts` independent of `git`. The `repoChecks` container excludes `.git` and does not install `git`.
-- Keep both Bun lockfiles synchronized with their `package.json` files: root `bun.lock` (6 exact pinned `devDependencies`, `bunfig.toml` with `ignoreScripts = true`) and `.dagger/bun.lock` (Dagger Bun `1.5.0` runtime, isolated `typescript@5.9.3`, installed with `--ignore-scripts`, no `.dagger/bunfig.toml` under Dagger `v0.21.11`). Run `bun run check:types` for typechecking both `tsconfig.json` and `tsconfig.mirage.json`, and `bun run dagger:develop` to regenerate `.dagger/sdk/` safely.
+- Keep both Bun lockfiles synchronized with their `package.json` files: root `bun.lock` (7 exact pinned `devDependencies`, including `fallow@4.2.0`, `bunfig.toml` with `ignoreScripts = true`) and `.dagger/bun.lock` (Dagger Bun `1.5.0` runtime, isolated `typescript@5.9.3`, installed with `--ignore-scripts`, no `.dagger/bunfig.toml` under Dagger `v0.21.11`). Run `bun run check:types` for typechecking both `tsconfig.json` and `tsconfig.mirage.json`, `bun run check:fallow` (`fallow.toml`, `fallow dead-code --no-cache`) for dead-code checking, and `bun run dagger:develop` to regenerate `.dagger/sdk/` safely.
 
 ## Documentation and specifications
 

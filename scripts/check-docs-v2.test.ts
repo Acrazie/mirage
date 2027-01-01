@@ -255,6 +255,10 @@ test("SD-02/SD-03/SD-04: active docs match plugin structure and omit version/v1 
     /scripts\/check-mirage-docs\.mjs\b/,
     /scripts\/check-ci-native\.mjs\b/,
     /scripts\/update-mirage\.mjs\b/,
+    /scripts\/verify-procedures-v2-live\.ts\b/,
+    /scripts\/verify-procedures-v2-pr4b-live\.ts\b/,
+    /scripts\/verify-roles-v2-live\.ts\b/,
+    /scripts\/verify-spec-integrity-v2-live\.ts\b/,
   ];
   const forbiddenActivePatterns = [
     /Mirage 2\.0\.0/i,
