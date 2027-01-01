@@ -25,6 +25,7 @@ ci:
           - bunfig.toml
           - tsconfig.json
           - tsconfig.mirage.json
+          - fallow.toml
           - cliff.toml
           - fluidise.toml
           - .node-version

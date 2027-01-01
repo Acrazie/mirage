@@ -39,6 +39,10 @@ test("AC-27.1: single-source mirage/ cutover complete with zero v1 generator, ha
     "scripts/check-node-tests.sh",
     "scripts/check-bun-tests.sh",
     "scripts/check-suites.test.mjs",
+    "scripts/verify-procedures-v2-live.ts",
+    "scripts/verify-procedures-v2-pr4b-live.ts",
+    "scripts/verify-roles-v2-live.ts",
+    "scripts/verify-spec-integrity-v2-live.ts",
   ]) {
     assert.equal(fs.existsSync(path.join(REPO_ROOT, retired)), false, `Retired path still exists: ${retired}`);
   }
@@ -51,7 +55,7 @@ test("AC-27.1: single-source mirage/ cutover complete with zero v1 generator, ha
   const mirageFiles = walkFiles(path.join(REPO_ROOT, "mirage"));
   assert.equal(mirageFiles.length, 37, `Expected strictly 37 files in mirage/, got ${mirageFiles.length}`);
   assert.equal(
-    mirageFiles.some((f) => /(?:^|\/)(package\.json|bun\.lock|bun\.lockb|yarn\.lock|package-lock\.json|pnpm-lock\.yaml|tsconfig[^/]*\.json|node_modules(?:\/|$))$/.test(f)),
+    mirageFiles.some((f) => /(?:^|\/)(package\.json|bun\.lock|bun\.lockb|yarn\.lock|package-lock\.json|pnpm-lock\.yaml|tsconfig[^/]*\.json|fallow\.toml|\.fallow\.toml|\.fallowrc\.jsonc?|node_modules(?:\/|$))$/.test(f)),
     false,
     "Zero JS manifests, lockfiles, tsconfig*.json, or node_modules allowed under mirage/",
   );
@@ -136,6 +140,7 @@ test("AC-30.8.1: final 2-lockfile steady state without fast-check or competing l
     "@types/node",
     "ajv",
     "ajv-formats",
+    "fallow",
     "github-slugger",
     "yaml",
   ]);

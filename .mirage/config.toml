@@ -8,7 +8,7 @@ pattern = "YYYY/MM/YYYY-MM-DD-subject.md"
 [verification]
 check = "bun run check"
 test = "bun run check:repo"
-lint = "bun run validate:plugins && bun run check:docs && bun run check:yaml"
+lint = "bun run validate:plugins && bun run check:docs && bun run check:yaml && bun run check:fallow"
 typecheck = "bun run check:types"
 ci = "dagger check"
 skills = [".agents/skills/verify-mirage/SKILL.md"]
@@ -25,7 +25,7 @@ profile = "solo"
 
 [dx]
 hooks_tool = "native"
-linters = ["fluidise-clint"]
+linters = ["fluidise-clint", "fallow"]
 
 [retro]
 auto_detect_sources = true

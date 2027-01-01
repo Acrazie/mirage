@@ -9,8 +9,9 @@ Mirage treats verification as an independent proof stage backed by strict suite 
 | Command | Scope |
 | --- | --- |
 | `bun run check:docs` | Validates links, heading anchors, and historical link records (`scripts/documentation-link-context.json`). |
-| `bun run check:repo` | Runs typechecks (`check:types`), static validators, and every suite in `scripts/test-suite-inventory.json` (`sets.repo`) under Node 26 with strict JUnit/event validation. |
+| `bun run check:repo` | Runs typechecks (`check:types`), dead-code gate (`check:fallow`), static validators, and every suite in `scripts/test-suite-inventory.json` (`sets.repo`) under Node 26 with strict JUnit/event validation. |
 | `bun run check:types` | Typechecks both `tsconfig.json` (`scripts/**/*.ts`) and `tsconfig.mirage.json` (`mirage/scripts/*.mts`). |
+| `bun run check:fallow` | Runs `fallow dead-code --no-cache` using `fallow.toml` (blocking dead-code gate with zero workspace cache writes). |
 | `dagger check` | Runs 4 containerized checks: `lint-shell`, `lint-workflows`, `repo-checks`, and `tool-runtime` (across Bun 1.5.0, Node `>= 24.3.0`, and Node 26). |
 
 ## Mandatory Suite Inventory and Zero-Skip Rules

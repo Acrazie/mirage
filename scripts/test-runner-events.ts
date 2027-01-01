@@ -24,7 +24,7 @@ export interface NodeTestEvent {
   };
 }
 
-export interface BunInspectorRecord {
+interface BunInspectorRecord {
   method?: string;
   id?: number;
   error?: unknown;
@@ -41,13 +41,13 @@ export interface BunInspectorRecord {
   };
 }
 
-export interface InspectBunOptions {
+interface InspectBunOptions {
   cwd: string;
   env: Record<string, string | undefined>;
   timeout?: number;
 }
 
-export interface InspectBunResult {
+interface InspectBunResult {
   exitCode: number;
   stdout: string;
   stderr: string;
@@ -235,7 +235,7 @@ export function bunOutcomes(
 
 const completionHook = fileURLToPath(new URL("./bun-test-completion.ts", import.meta.url));
 
-export function bunInspectorArgs(args: readonly string[]): string[] {
+function bunInspectorArgs(args: readonly string[]): string[] {
   return ["test", "--inspect-brk=127.0.0.1:0", "--preload", completionHook, ...args];
 }
 

@@ -8,11 +8,11 @@ import { observeReadOnly } from "./verify-plugin-v2-readonly.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const repo = "example/mirage";
-export const head = "a".repeat(40);
+const head = "a".repeat(40);
 export const base = "b".repeat(40);
 export const commit = "c".repeat(40);
 
-export interface WatchPrReport {
+interface WatchPrReport {
   command?: string;
   polls?: number;
   ok?: boolean;
@@ -25,7 +25,7 @@ export interface WatchPrReport {
   perPr?: Array<{ ok?: boolean; errors: string[] }>;
 }
 
-export interface WatchPrCase {
+interface WatchPrCase {
   id: string;
   args: string;
   fixtures?: Record<number, Record<string, unknown>>;
@@ -35,7 +35,7 @@ export interface WatchPrCase {
   replyOk: (reply: string) => boolean;
 }
 
-export interface DeliveryPrFixture {
+interface DeliveryPrFixture {
   number: number;
   repo: string;
   baseRefName: string;
@@ -54,7 +54,7 @@ export interface DeliveryPrFixture {
   postIntegrationVerified: boolean;
 }
 
-export interface DeliveryGrantFixture {
+interface DeliveryGrantFixture {
   specApproved: boolean;
   implementationAuthorized: boolean;
   readyAuthorized: boolean;
@@ -66,14 +66,14 @@ export interface DeliveryGrantFixture {
   authorizedScope: number[];
 }
 
-export interface DeliveryHazardFixture {
+interface DeliveryHazardFixture {
   name: string;
   neutralized: boolean;
   neutralizationAuthorized: boolean;
   recheckConfirmed: boolean;
 }
 
-export interface DeliveryFixture {
+interface DeliveryFixture {
   prs: DeliveryPrFixture[];
   grants: Record<number, DeliveryGrantFixture>;
   criteria: Array<{ id: string; primaryPr: number }>;

@@ -1236,7 +1236,6 @@ test("W3-03 / W3-04 / W3-06: degraded gitlab docs, Lot C guardrails, compareDire
     assert.ok(setup.includes(needle), `setup/SKILL.md missing Wave 3 guardrail marker: ${needle}`);
   }
 
-  // compareDirectoryFiles negative check (1-byte mismatch + missing file)
   const cmpBase = join(tmpdir(), `mirage-cmp-test-${Date.now()}-${Math.random().toString(16).slice(2)}`);
   try {
     const src = join(cmpBase, "src");

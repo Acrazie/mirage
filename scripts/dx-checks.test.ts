@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -794,5 +794,110 @@ test("AC-03: validates release.yml structure and rejects privilege escalation or
     });
     const res = checkGithubYaml(dir);
     assert.ok(res.problems.some((p) => pattern.test(p)), `${label}: ${JSON.stringify(res.problems)}`);
+  }
+});
+
+test("FC-02: fallow dead-code gate passes on clean copy and rejects dead-code regressions", (t) => {
+  const pkg = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")) as { scripts: Record<string, string> };
+  assert.match(pkg.scripts["check:repo"] ?? "", /\bbun run check:fallow\b/);
+  assert.match(pkg.scripts["check:fallow"] ?? "", /(?:^|\s)--no-cache(?:\s|$)/);
+
+  const fallowBin = join(REPO_ROOT, "node_modules", ".bin", "fallow");
+  const runFallow = (rootDir: string) => {
+    const res = spawnSync(fallowBin, ["dead-code", "--no-cache", "--format", "json", "--root", rootDir], {
+      encoding: "utf8",
+    });
+    const parsed = JSON.parse(res.stdout) as {
+      total_findings: number;
+      findings: Array<{ rule?: string; type?: string; kind?: string }>;
+    };
+    const rules = new Set(parsed.findings.map((f) => f.rule ?? f.kind ?? f.type ?? ""));
+    return { status: res.status, totalFindings: parsed.total_findings, rules };
+  };
+
+  const makeCopy = () => {
+    const dir = makeTempDir(t, "mirage-fallow-gate-");
+    for (const rel of ["mirage", "scripts", "package.json", "tsconfig.json", "tsconfig.mirage.json", "fallow.toml", ".github"]) {
+      cpSync(join(REPO_ROOT, rel), join(dir, rel), { recursive: true });
+    }
+    symlinkSync(join(REPO_ROOT, "node_modules"), join(dir, "node_modules"));
+    return dir;
+  };
+
+  const cleanDir = makeCopy();
+  const cleanRes = runFallow(cleanDir);
+  assert.equal(cleanRes.status, 0, `expected clean exit 0, got ${cleanRes.status} (${JSON.stringify([...cleanRes.rules])})`);
+  assert.equal(cleanRes.totalFindings, 0);
+  assert.equal(existsSync(join(cleanDir, ".fallow")), false);
+
+  const cases: Array<{ name: string; expectedRule: string; mutate: (dir: string) => void }> = [
+    {
+      name: "unused-file",
+      expectedRule: "unused-file",
+      mutate: (dir) => {
+        writeFileSync(join(dir, "scripts", "__unused-probe.ts"), "export const __unusedProbe = 1;\n", "utf8");
+      },
+    },
+    {
+      name: "unused-export",
+      expectedRule: "unused-export",
+      mutate: (dir) => {
+        const target = join(dir, "mirage", "scripts", "_confined.mts");
+        writeFileSync(target, readFileSync(target, "utf8") + "\nexport const __unusedExportProbe = 1;\n", "utf8");
+      },
+    },
+    {
+      name: "unused-type",
+      expectedRule: "unused-type",
+      mutate: (dir) => {
+        const target = join(dir, "mirage", "scripts", "_confined.mts");
+        writeFileSync(target, readFileSync(target, "utf8") + "\nexport type __UnusedTypeProbe = string;\n", "utf8");
+      },
+    },
+    {
+      name: "duplicate-export",
+      expectedRule: "duplicate-export",
+      mutate: (dir) => {
+        const a = join(dir, "scripts", "check-junit.ts");
+        const b = join(dir, "scripts", "check-tool-runtime.ts");
+        const c = join(dir, "scripts", "check-matrix.ts");
+        writeFileSync(a, readFileSync(a, "utf8") + "\nexport const dupProbe = 1;\n", "utf8");
+        writeFileSync(b, readFileSync(b, "utf8") + "\nexport const dupProbe = 2;\n", "utf8");
+        writeFileSync(
+          c,
+          readFileSync(c, "utf8") +
+            '\nimport { dupProbe as dupA } from "./check-junit.ts";\nimport { dupProbe as dupB } from "./check-tool-runtime.ts";\nvoid dupA; void dupB;\n',
+          "utf8",
+        );
+      },
+    },
+    {
+      name: "unused-dev-dependency",
+      expectedRule: "unused-dev-dependency",
+      mutate: (dir) => {
+        const p = join(dir, "package.json");
+        const manifest = JSON.parse(readFileSync(p, "utf8")) as { devDependencies: Record<string, string> };
+        manifest.devDependencies["__unused-probe-pkg"] = "1.0.0";
+        writeFileSync(p, JSON.stringify(manifest, null, 2) + "\n", "utf8");
+      },
+    },
+    {
+      name: "unlisted-binary",
+      expectedRule: "unlisted-binary",
+      mutate: (dir) => {
+        const p = join(dir, "package.json");
+        const manifest = JSON.parse(readFileSync(p, "utf8")) as { scripts: Record<string, string> };
+        manifest.scripts["probe:bin"] = "definitely-unlisted-binary-xyz";
+        writeFileSync(p, JSON.stringify(manifest, null, 2) + "\n", "utf8");
+      },
+    },
+  ];
+
+  for (const tc of cases) {
+    const dir = makeCopy();
+    tc.mutate(dir);
+    const res = runFallow(dir);
+    assert.notEqual(res.status, 0, `${tc.name}: expected non-zero exit`);
+    assert.ok(res.rules.has(tc.expectedRule), `${tc.name}: expected rule ${tc.expectedRule}, got ${JSON.stringify([...res.rules])}`);
   }
 });

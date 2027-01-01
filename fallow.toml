@@ -1,0 +1,34 @@
+ignorePatterns = [".dagger/**"]
+entry = [
+  "scripts/ci-projection.ts",
+  "scripts/node-test-events.ts",
+  "scripts/verify-migration-v2-live.ts",
+]
+ignoreBinaries = ["agy", "claude", "codex", "git-cliff"]
+
+[[ignoreExports]]
+file = "scripts/test-runner-events.ts"
+exports = ["inspectBun"]
+
+[[ignoreExports]]
+file = "mirage/scripts/mirage-config.mts"
+exports = ["checkConfinedPath", "validateConfig", "inspectRepo", "readState", "updateState", "runCli"]
+
+[[ignoreExports]]
+file = "mirage/scripts/retro-signals.mts"
+exports = ["collectSignals", "runCli"]
+
+[[ignoreExports]]
+file = "mirage/scripts/watch-pr.mts"
+exports = ["inspect", "runCli"]
+
+[rules]
+unused-file = "error"
+unused-export = "error"
+unused-type = "error"
+unused-dependency = "error"
+unused-dev-dependency = "error"
+unresolved-import = "error"
+unlisted-dependency = "error"
+unlisted-binary = "error"
+duplicate-export = "error"

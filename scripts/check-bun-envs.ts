@@ -203,7 +203,18 @@ function checkEnvironment(
   if (envKind === "root") {
     const mirageDir = join(rootDir, "mirage");
     if (lstatOrNull(mirageDir)?.isDirectory()) {
-      for (const name of ["package.json", "bun.lock", "bun.lockb", "tsconfig.json", "tsconfig.mirage.json", "node_modules"]) {
+      for (const name of [
+        "package.json",
+        "bun.lock",
+        "bun.lockb",
+        "tsconfig.json",
+        "tsconfig.mirage.json",
+        "fallow.toml",
+        ".fallow.toml",
+        ".fallowrc.json",
+        ".fallowrc.jsonc",
+        "node_modules",
+      ]) {
         if (lstatOrNull(join(mirageDir, name)) !== null) {
           problems.push(`mirage/${name}: manifests, configs, and dependencies are forbidden inside mirage/`);
         }
