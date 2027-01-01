@@ -1,4 +1,4 @@
-![Mirage emblem rising above the clouds](docs/mirage-banner.png)
+![Mirage — twin arches reflected across the horizon](docs/mirage-banner.png)
 
 # Mirage
 

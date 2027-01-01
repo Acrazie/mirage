@@ -1,24 +1,47 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 270" role="img" aria-label="Development and Debugging Procedure">
   <defs>
+    <style>
+      text { font-family: 'Public Sans', Arial, sans-serif; fill: #fff6e8; font-size: 13px }
+      .title { font-size: 21px; font-weight: 700; letter-spacing: -0.5px }
+      .note { fill: #e2c9bc }
+      .heading { font-size: 15px; font-weight: 700; fill: #ffb452 }
+      .step { fill: #302426; stroke: #765950 }
+      .focus { fill: #46241e; stroke: #ff542c }
+    </style>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#ffb452"/>
     </marker>
   </defs>
-  <rect width="880" height="270" rx="14" fill="#020617"/>
-  <text x="28" y="36" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700">Development and Debugging Procedure</text>
-  <text x="28" y="58" fill="#94a3b8" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13">Smallest complete change with root-cause reproduction</text>
-  
-  <rect x="28" y="82" width="189" height="122" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
-  <text x="42" y="110" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">1. Confirm Consent</text>
-  <text x="42" y="138" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Check spec SHA-256</text><text x="42" y="156" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Check clean base</text><text x="42" y="174" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Stay inside scope</text><line x1="221" y1="143" x2="233" y2="143" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="239" y="82" width="189" height="122" rx="10" fill="#162033" stroke="#38bdf8" stroke-width="1.5"/>
-  <text x="253" y="110" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">2. Reproduce &amp; Fix</text>
-  <text x="253" y="138" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Failing test first</text><text x="253" y="156" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Root-cause fix</text><text x="253" y="174" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">No blind workarounds</text><line x1="432" y1="143" x2="444" y2="143" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="450" y="82" width="189" height="122" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
-  <text x="464" y="110" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">3. Premise Check</text>
-  <text x="464" y="138" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">After 2 failed tries,</text><text x="464" y="156" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">stop and re-evaluate</text><text x="464" y="174" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">assumptions</text><line x1="643" y1="143" x2="655" y2="143" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="661" y="82" width="189" height="122" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
-  <text x="675" y="110" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">4. Local Checks</text>
-  <text x="675" y="138" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Run targeted + full</text><text x="675" y="156" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">suite, verify diffs</text><text x="675" y="174" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Hand off to Verifier</text>
-  <text x="28" y="242" fill="#94a3b8" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12">Work stays sequential and reviewable with no autonomous loops, workers, or swarms.</text>
+  <rect width="880" height="270" rx="14" fill="#201819"/>
+  <g transform="translate(813 23) scale(1.2)" fill="#ff542c">
+    <path d="M1 17V12A9 9 0 0 1 16 5.29A9 9 0 0 1 31 12V17H25V12A3 3 0 0 0 19 12V17H13V12A3 3 0 0 0 7 12V17Z"/>
+    <path d="M1 21H7Q7 24 10 24T13 21H19Q19 24 22 24T25 21H31C31 29 21 31 16 26C11 31 1 29 1 21Z"/>
+  </g>
+  <text x="28" y="36" class="title">Development and Debugging Procedure</text>
+  <text x="28" y="58" class="note">Smallest complete change with root-cause reproduction</text>
+
+  <rect x="28" y="82" width="189" height="122" rx="10" class="step" stroke-width="1.5"/>
+  <text x="42" y="110" class="heading">1. Confirm Consent</text>
+  <text x="42" y="138">Check spec SHA-256</text>
+  <text x="42" y="156">Check clean base</text>
+  <text x="42" y="174">Stay inside scope</text>
+  <line x1="221" y1="143" x2="233" y2="143" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="239" y="82" width="189" height="122" rx="10" class="focus" stroke-width="1.5"/>
+  <text x="253" y="110" class="heading">2. Reproduce &amp; Fix</text>
+  <text x="253" y="138">Failing test first</text>
+  <text x="253" y="156">Root-cause fix</text>
+  <text x="253" y="174">No blind workarounds</text>
+  <line x1="432" y1="143" x2="444" y2="143" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="450" y="82" width="189" height="122" rx="10" class="step" stroke-width="1.5"/>
+  <text x="464" y="110" class="heading">3. Premise Check</text>
+  <text x="464" y="138">After 2 failed tries,</text>
+  <text x="464" y="156">stop and re-evaluate</text>
+  <text x="464" y="174">assumptions</text>
+  <line x1="643" y1="143" x2="655" y2="143" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="661" y="82" width="189" height="122" rx="10" class="step" stroke-width="1.5"/>
+  <text x="675" y="110" class="heading">4. Local Checks</text>
+  <text x="675" y="138">Run targeted + full</text>
+  <text x="675" y="156">suite, verify diffs</text>
+  <text x="675" y="174">Hand off to Verifier</text>
+  <text x="28" y="242" class="note">Work stays sequential and reviewable with no autonomous loops, workers, or swarms.</text>
 </svg>
