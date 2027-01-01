@@ -34,7 +34,7 @@ const SLUG_TOKEN_RE = /^[a-z0-9-]+$/;
 
 const DEFAULT_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const LOGO_PATH = "./assets/logo.png";
-const LOGO_SHA256 = "fe32f44212bc3f09cf5a6856543dd086757af38b50891090d31c6f6a8fc56dee";
+const LOGO_SHA256 = "0fe32f10af71cac7650b609a0f37ea19879fced8a998feaa127f938a3483908c";
 const SEMVER_2_0_0 = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 const HARDCODED_MIRAGE_VERSION_RE = /\bMirage\s+v?\d+\.\d+(?:\.\d+)?\b/i;
 
