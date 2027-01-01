@@ -1,47 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 270" role="img" aria-label="Intent Routing Inside Mode">
-  <defs>
-    <style>
-      text { font-family: 'Public Sans', Arial, sans-serif; fill: #fff6e8; font-size: 13px }
-      .title { font-size: 21px; font-weight: 700; letter-spacing: -0.5px }
-      .note { fill: #e2c9bc }
-      .heading { font-size: 15px; font-weight: 700; fill: #ffb452 }
-      .step { fill: #302426; stroke: #765950 }
-      .focus { fill: #46241e; stroke: #ff542c }
-    </style>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#ffb452"/>
-    </marker>
-  </defs>
-  <rect width="880" height="270" rx="14" fill="#201819"/>
-  <g transform="translate(813 23) scale(1.2)" fill="#ff542c">
-    <path d="M1 17V12A9 9 0 0 1 16 5.29A9 9 0 0 1 31 12V17H25V12A3 3 0 0 0 19 12V17H13V12A3 3 0 0 0 7 12V17Z"/>
-    <path d="M1 21H7Q7 24 10 24T13 21H19Q19 24 22 24T25 21H31C31 29 21 31 16 26C11 31 1 29 1 21Z"/>
-  </g>
-  <text x="28" y="36" class="title">Intent Routing Inside Mode</text>
-  <text x="28" y="58" class="note">Mode selects the lightest procedure that fits the task</text>
-
-  <rect x="28" y="82" width="189" height="122" rx="10" class="step" stroke-width="1.5"/>
-  <text x="42" y="110" class="heading">Read-Only Question</text>
-  <text x="42" y="138">Investigation</text>
-  <text x="42" y="156">Answer directly</text>
-  <text x="42" y="174">Zero edits</text>
-  <line x1="221" y1="143" x2="233" y2="143" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="239" y="82" width="189" height="122" rx="10" class="focus" stroke-width="1.5"/>
-  <text x="253" y="110" class="heading">New Change</text>
-  <text x="253" y="138">Design -&gt; Reviewer</text>
-  <text x="253" y="156">Human approval</text>
-  <text x="253" y="174">Development</text>
-  <line x1="432" y1="143" x2="444" y2="143" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="450" y="82" width="189" height="122" rx="10" class="step" stroke-width="1.5"/>
-  <text x="464" y="110" class="heading">Bug or Failure</text>
-  <text x="464" y="138">Debugging</text>
-  <text x="464" y="156">Reproduce first</text>
-  <text x="464" y="174">2-failure premise check</text>
-  <line x1="643" y1="143" x2="655" y2="143" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="661" y="82" width="189" height="122" rx="10" class="step" stroke-width="1.5"/>
-  <text x="675" y="110" class="heading">PRs &amp; Resumption</text>
-  <text x="675" y="138">Catch Up / Delivery</text>
-  <text x="675" y="156">watch-pr.mts</text>
-  <text x="675" y="174">Human merge authority</text>
-  <text x="28" y="242" class="note">Nine on-demand references load only when needed; principles are applied internally without unprompted citation.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 492" role="img" aria-labelledby="routing-title routing-desc" font-family="'Public Sans', Arial, sans-serif">
+  <title id="routing-title">How mode routes a request</title>
+  <desc id="routing-desc">Mode chooses a procedure by intent. Read-only questions require no edits, and changes need approval before development.</desc>
+  <rect width="800" height="492" fill="#141416"/>
+  <text x="36" y="56" fill="#f5f4f2" font-size="32" font-weight="700" letter-spacing="-1">How mode routes a request</text>
+  <path d="M112 244H152 M200 112H160Q152 112 152 120V424Q152 432 160 432H200 M152 192H200 M152 272H200 M152 352H200" stroke="#858488" fill="none" stroke-width="2" stroke-linecap="round"/>
+  <text x="36" y="252" fill="#f5f4f2" font-size="22" font-weight="500" font-family="Menlo, Consolas, monospace">mode</text>
+  <circle cx="200" cy="112" r="5" fill="#f5f4f2"/>
+  <text x="220" y="120" fill="#f5f4f2" font-size="23" font-weight="600">Question</text>
+  <text x="416" y="108" fill="#f5f4f2" font-size="23" font-weight="600">Investigation</text>
+  <text x="416" y="136" fill="#b5b4b8" font-size="22" font-weight="400">Answer without editing files.</text>
+  <circle cx="200" cy="192" r="5" fill="#f5f4f2"/>
+  <text x="220" y="200" fill="#f5f4f2" font-size="23" font-weight="600">New change</text>
+  <text x="416" y="188" fill="#f5f4f2" font-size="23" font-weight="600">Design</text>
+  <text x="416" y="216" fill="#b5b4b8" font-size="22" font-weight="400">Get approval before edits.</text>
+  <circle cx="200" cy="272" r="5" fill="#f5f4f2"/>
+  <text x="220" y="280" fill="#f5f4f2" font-size="23" font-weight="600">Bug</text>
+  <text x="416" y="268" fill="#f5f4f2" font-size="23" font-weight="600">Debugging</text>
+  <text x="416" y="296" fill="#b5b4b8" font-size="22" font-weight="400">Reproduce the failure.</text>
+  <circle cx="200" cy="352" r="5" fill="#f5f4f2"/>
+  <text x="220" y="360" fill="#f5f4f2" font-size="23" font-weight="600">Resume work</text>
+  <text x="416" y="348" fill="#f5f4f2" font-size="23" font-weight="600">Catch Up</text>
+  <text x="416" y="376" fill="#b5b4b8" font-size="22" font-weight="400">Check the branch and PRs.</text>
+  <circle cx="200" cy="432" r="5" fill="#f5f4f2"/>
+  <text x="220" y="440" fill="#f5f4f2" font-size="23" font-weight="600">Pull request</text>
+  <text x="416" y="428" fill="#f5f4f2" font-size="23" font-weight="600">Delivery</text>
+  <text x="416" y="456" fill="#b5b4b8" font-size="22" font-weight="400">Track checks. You merge.</text>
 </svg>

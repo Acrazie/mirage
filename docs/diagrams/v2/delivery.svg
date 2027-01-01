@@ -1,47 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 270" role="img" aria-label="Delivery and Multi-PR Coordination">
-  <defs>
-    <style>
-      text { font-family: 'Public Sans', Arial, sans-serif; fill: #fff6e8; font-size: 13px }
-      .title { font-size: 21px; font-weight: 700; letter-spacing: -0.5px }
-      .note { fill: #e2c9bc }
-      .heading { font-size: 15px; font-weight: 700; fill: #ffb452 }
-      .step { fill: #302426; stroke: #765950 }
-      .focus { fill: #46241e; stroke: #ff542c }
-    </style>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#ffb452"/>
-    </marker>
-  </defs>
-  <rect width="880" height="270" rx="14" fill="#201819"/>
-  <g transform="translate(813 23) scale(1.2)" fill="#ff542c">
-    <path d="M1 17V12A9 9 0 0 1 16 5.29A9 9 0 0 1 31 12V17H25V12A3 3 0 0 0 19 12V17H13V12A3 3 0 0 0 7 12V17Z"/>
-    <path d="M1 21H7Q7 24 10 24T13 21H19Q19 24 22 24T25 21H31C31 29 21 31 16 26C11 31 1 29 1 21Z"/>
-  </g>
-  <text x="28" y="36" class="title">Delivery and Multi-PR Coordination</text>
-  <text x="28" y="58" class="note">Draft PRs, stacked dependencies, and human-owned merges</text>
-
-  <rect x="28" y="82" width="189" height="122" rx="10" class="step" stroke-width="1.5"/>
-  <text x="42" y="110" class="heading">1. Draft PR</text>
-  <text x="42" y="138">isDraft: true</text>
-  <text x="42" y="156">No auto-merge</text>
-  <text x="42" y="174">Spec SHA + evidence</text>
-  <line x1="221" y1="143" x2="233" y2="143" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="239" y="82" width="189" height="122" rx="10" class="focus" stroke-width="1.5"/>
-  <text x="253" y="110" class="heading">2. watch-pr.mts</text>
-  <text x="253" y="138">inspect (one-shot)</text>
-  <text x="253" y="156">--watch --until</text>
-  <text x="253" y="174">checks | ready | merged</text>
-  <line x1="432" y1="143" x2="444" y2="143" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="450" y="82" width="189" height="122" rx="10" class="step" stroke-width="1.5"/>
-  <text x="464" y="110" class="heading">3. assess-transition</text>
-  <text x="464" y="138">Detect stacks A-B + C</text>
-  <text x="464" y="156">Flag armed auto-merge</text>
-  <text x="464" y="174">Block unsafe drift</text>
-  <line x1="643" y1="143" x2="655" y2="143" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="661" y="82" width="189" height="122" rx="10" class="focus" stroke-width="1.5"/>
-  <text x="675" y="110" class="heading">4. Human Authority</text>
-  <text x="675" y="138">Human marks Ready</text>
-  <text x="675" y="156">Human merges PR</text>
-  <text x="675" y="174">Zero bot auto-merge</text>
-  <text x="28" y="242" class="note">Mirage monitors checks and stack transitions without ever taking merge authority from the human.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 596" role="img" aria-labelledby="delivery-title delivery-desc" font-family="'Public Sans', Arial, sans-serif">
+  <title id="delivery-title">Which pull requests depend on each other?</title>
+  <desc id="delivery-desc">B targets A. C targets the integration branch independently. Mirage monitors drafts while people decide when to mark them ready and merge.</desc>
+  <rect width="800" height="596" fill="#141416"/>
+  <text x="36" y="56" fill="#f5f4f2" font-size="32" font-weight="700" letter-spacing="-1">Which pull requests depend on each other?</text>
+  <path d="M48 132H744 M152 132V204Q152 212 160 212H412 M412 212V276Q412 284 420 284H488 M608 132V204Q608 212 616 212H668" stroke="#858488" fill="none" stroke-width="2" stroke-linecap="round"/>
+  <text x="36" y="108" fill="#f5f4f2" font-size="23" font-weight="600">Integration branch</text>
+  <circle cx="48" cy="132" r="5" fill="#f5f4f2"/>
+  <circle cx="152" cy="132" r="5" fill="#f5f4f2"/>
+  <circle cx="608" cy="132" r="5" fill="#f5f4f2"/>
+  <circle cx="412" cy="212" r="7" fill="#f5f4f2"/>
+  <circle cx="488" cy="284" r="7" fill="#ff623f"/>
+  <circle cx="668" cy="212" r="7" fill="#f5f4f2"/>
+  <text x="184" y="192" fill="#f5f4f2" font-size="23" font-weight="600">A targets integration</text>
+  <text x="508" y="292" fill="#f5f4f2" font-size="23" font-weight="600">B targets A</text>
+  <text x="568" y="252" fill="#f5f4f2" font-size="20" font-weight="600">C is independent</text>
+  <text x="36" y="352" fill="#f5f4f2" font-size="23" font-weight="600">Mirage</text>
+  <text x="180" y="352" fill="#b5b4b8" font-size="22" font-weight="400">Opens drafts and runs watch-pr.mts.</text>
+  <text x="180" y="392" fill="#f5f4f2" font-size="22" font-weight="500" font-family="Menlo, Consolas, monospace">inspect · watch · assess-transition</text>
+  <text x="180" y="428" fill="#b5b4b8" font-size="22" font-weight="400">Use --until checks, ready or merged.</text>
+  <text x="36" y="492" fill="#f5f4f2" font-size="23" font-weight="600">You</text>
+  <text x="180" y="492" fill="#b5b4b8" font-size="22" font-weight="400">Mark ready and merge. Rebase B after A merges.</text>
+  <text x="180" y="536" fill="#b5b4b8" font-size="22" font-weight="400">Stop on base drift or armed auto-merge.</text>
 </svg>
