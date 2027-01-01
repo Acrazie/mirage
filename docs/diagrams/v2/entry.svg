@@ -1,58 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 270" role="img" aria-label="Five Public Entry Points">
-  <defs>
-    <style>
-      text { font-family: 'Public Sans', Arial, sans-serif; fill: #fff6e8; font-size: 13px }
-      .title { font-size: 21px; font-weight: 700; letter-spacing: -0.5px }
-      .note { fill: #e2c9bc }
-      .heading { font-size: 15px; font-weight: 700; fill: #ffb452 }
-      .step { fill: #302426; stroke: #765950 }
-      .focus { fill: #46241e; stroke: #ff542c }
-    </style>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#ffb452"/>
-    </marker>
-  </defs>
-  <rect width="880" height="270" rx="14" fill="#201819"/>
-  <g transform="translate(813 23) scale(1.2)" fill="#ff542c">
-    <path d="M1 17V12A9 9 0 0 1 16 5.29A9 9 0 0 1 31 12V17H25V12A3 3 0 0 0 19 12V17H13V12A3 3 0 0 0 7 12V17Z"/>
-    <path d="M1 21H7Q7 24 10 24T13 21H19Q19 24 22 24T25 21H31C31 29 21 31 16 26C11 31 1 29 1 21Z"/>
-  </g>
-  <text x="28" y="36" class="title">Five Public Entry Points</text>
-  <text x="28" y="58" class="note">Five explicit commands with strict read-only boundaries</text>
-
-  <rect x="28" y="82" width="149" height="122" rx="10" class="focus" stroke-width="1.5"/>
-  <text x="40" y="110" class="heading">mode</text>
-  <text x="40" y="138">Classifies intent</text>
-  <text x="40" y="156">Day-to-day flow</text>
-  <text x="40" y="174">Impl &amp; delivery</text>
-  <line x1="181" y1="143" x2="191" y2="143" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)"/>
-
-  <rect x="197" y="82" width="149" height="122" rx="10" class="focus" stroke-width="1.5"/>
-  <text x="209" y="110" class="heading">shape</text>
-  <text x="209" y="138">Hybrid interview</text>
-  <text x="209" y="156">Direct spec draft</text>
-  <text x="209" y="174">Fresh Reviewer</text>
-  <line x1="350" y1="143" x2="360" y2="143" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)"/>
-
-  <rect x="366" y="82" width="149" height="122" rx="10" class="step" stroke-width="1.5"/>
-  <text x="378" y="110" class="heading">setup</text>
-  <text x="378" y="138">Single-repo audit</text>
-  <text x="378" y="156">TOML config &amp; lots</text>
-  <text x="378" y="174">Gated maintenance</text>
-  <line x1="519" y1="143" x2="529" y2="143" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)"/>
-
-  <rect x="535" y="82" width="149" height="122" rx="10" class="step" stroke-width="1.5"/>
-  <text x="547" y="110" class="heading">retro</text>
-  <text x="547" y="138">Signal harvesting</text>
-  <text x="547" y="156">Inverse Pyramid</text>
-  <text x="547" y="174">Gated diffs</text>
-  <line x1="688" y1="143" x2="698" y2="143" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)"/>
-
-  <rect x="704" y="82" width="148" height="122" rx="10" class="step" stroke-width="1.5"/>
-  <text x="716" y="110" class="heading">help</text>
-  <text x="716" y="138">Offline guidance</text>
-  <text x="716" y="156">Invocation &amp; limits</text>
-  <text x="716" y="174">Zero file mutations</text>
-
-  <text x="28" y="242" class="note">Every public command respects strict read-only boundaries unless explicit human authorization is granted.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 444" role="img" aria-labelledby="entry-title entry-desc" font-family="'Public Sans', Arial, sans-serif">
+  <title id="entry-title">Choose a skill</title>
+  <desc id="entry-desc">Use mode for daily work, shape for complex designs, setup for a repository audit, retro for recurring friction and help for offline guidance.</desc>
+  <rect width="800" height="444" fill="#141416"/>
+  <text x="36" y="56" fill="#f5f4f2" font-size="32" font-weight="700" letter-spacing="-1">Choose a skill</text>
+  <text x="36" y="132" fill="#f5f4f2" font-size="23" font-weight="650">Plan and build</text>
+  <path d="M228 124H244 M264 96H252Q244 96 244 104V144Q244 152 252 152H264" stroke="#858488" fill="none" stroke-width="2" stroke-linecap="round"/>
+  <text x="280" y="104" fill="#f5f4f2" font-size="22" font-weight="500" font-family="Menlo, Consolas, monospace">mode</text>
+  <text x="380" y="104" fill="#b5b4b8" font-size="22" font-weight="400">Handle a task through delivery.</text>
+  <text x="280" y="160" fill="#f5f4f2" font-size="22" font-weight="500" font-family="Menlo, Consolas, monospace">shape</text>
+  <text x="380" y="160" fill="#b5b4b8" font-size="22" font-weight="400">Explore and draft a spec.</text>
+  <text x="36" y="264" fill="#f5f4f2" font-size="23" font-weight="650">Maintain</text>
+  <path d="M228 256H244 M264 228H252Q244 228 244 236V276Q244 284 252 284H264" stroke="#858488" fill="none" stroke-width="2" stroke-linecap="round"/>
+  <text x="280" y="236" fill="#f5f4f2" font-size="22" font-weight="500" font-family="Menlo, Consolas, monospace">setup</text>
+  <text x="380" y="236" fill="#b5b4b8" font-size="22" font-weight="400">Audit and configure a repo.</text>
+  <text x="280" y="292" fill="#f5f4f2" font-size="22" font-weight="500" font-family="Menlo, Consolas, monospace">retro</text>
+  <text x="380" y="292" fill="#b5b4b8" font-size="22" font-weight="400">Find friction and propose fixes.</text>
+  <text x="36" y="396" fill="#f5f4f2" font-size="23" font-weight="650">Learn</text>
+  <path d="M228 388H264" stroke="#858488" fill="none" stroke-width="2" stroke-linecap="round"/>
+  <text x="280" y="396" fill="#f5f4f2" font-size="22" font-weight="500" font-family="Menlo, Consolas, monospace">help</text>
+  <text x="380" y="396" fill="#b5b4b8" font-size="22" font-weight="400">Get offline, read-only help.</text>
 </svg>

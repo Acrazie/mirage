@@ -1,53 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" fill="#fff6e8" role="img" aria-labelledby="first-task-title first-task-desc">
-  <title id="first-task-title">Your first task in Codex, Claude Code or Antigravity</title>
-  <desc id="first-task-desc">Mirage answers read-only questions without edits, while a fix requires your approval of the spec and permission to implement before the agent changes and tests the code.</desc>
-  <defs>
-    <marker id="arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 0 8 4 0 8Z" fill="#ffb452"/>
-    </marker>
-    <style>
-      text { font: 600 20px 'Public Sans', Arial, sans-serif; text-anchor: middle }
-      .detail { font: 17px 'Public Sans', Arial, sans-serif }
-      .label { font: bold 14px 'Public Sans', Arial, sans-serif; fill: #ffb452; letter-spacing: 1px }
-    </style>
-  </defs>
-  <rect width="960" height="600" rx="14" fill="#201819"/>
-  <g transform="translate(890 23) scale(1.2)" fill="#ff542c">
-    <path d="M1 17V12A9 9 0 0 1 16 5.29A9 9 0 0 1 31 12V17H25V12A3 3 0 0 0 19 12V17H13V12A3 3 0 0 0 7 12V17Z"/>
-    <path d="M1 21H7Q7 24 10 24T13 21H19Q19 24 22 24T25 21H31C31 29 21 31 16 26C11 31 1 29 1 21Z"/>
-  </g>
-  <g fill="none" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)">
-    <path d="M480 72V104"/>
-    <path d="M320 168H224Q216 168 216 176V260"/>
-    <path d="M640 168H736Q744 168 744 176V260"/>
-    <path d="M216 340V504"/>
-    <path d="M744 340V380"/>
-    <path d="M744 464V504"/>
-  </g>
-  <g fill="#302426" stroke="#937167" stroke-width="2">
-    <rect x="320" y="24" width="320" height="48" rx="20" fill="#46241e" stroke="#ff542c"/>
-    <path d="M480 104 640 168 480 232 320 168Z"/>
-    <rect x="32" y="260" width="368" height="80" rx="6"/>
-    <rect x="560" y="260" width="368" height="80" rx="6"/>
-    <rect x="560" y="380" width="368" height="84" rx="6" fill="#ffb452" stroke="#ffb452"/>
-    <rect x="32" y="504" width="368" height="64" rx="20"/>
-    <rect x="560" y="504" width="368" height="64" rx="20"/>
-  </g>
-  <text x="480" y="55">Describe your task</text>
-  <text x="480" y="163">Does it</text>
-  <text x="480" y="187">require edits?</text>
-  <text class="label" x="268" y="154">NO</text>
-  <text class="label" x="692" y="154">YES</text>
-  <text x="216" y="294">Mirage inspects the code</text>
-  <text class="detail" x="216" y="320">It traces the request through the files.</text>
-  <text x="744" y="294">Mirage drafts a spec</text>
-  <text class="detail" x="744" y="320">It defines the fix and how to test it.</text>
-  <g fill="#201819">
-    <text x="744" y="415">You approve the spec</text>
-    <text x="744" y="441">and authorize implementation</text>
-  </g>
-  <text x="216" y="531">You get an explanation</text>
-  <text class="detail" x="216" y="554">Mirage cites the files it read.</text>
-  <text x="744" y="531">Mirage fixes the crash</text>
-  <text class="detail" x="744" y="554">It checks the parser with empty input.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 384" role="img" aria-labelledby="first-task-title first-task-desc" font-family="'Public Sans', Arial, sans-serif">
+  <title id="first-task-title">When does Mirage need your approval?</title>
+  <desc id="first-task-desc">A question ends with an answer. To change files, Mirage needs both approval of the spec and permission to implement it.</desc>
+  <rect width="800" height="384" fill="#141416"/>
+  <text x="36" y="56" fill="#f5f4f2" font-size="32" font-weight="700" letter-spacing="-1">When does Mirage need your approval?</text>
+  <path d="M44 144H324 M44 284H596" stroke="#858488" fill="none" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="44" cy="144" r="6" fill="#f5f4f2"/>
+  <text x="36" y="112" fill="#f5f4f2" font-size="23" font-weight="600">Ask a question</text>
+  <text x="36" y="192" fill="#b5b4b8" font-size="22" font-weight="400">Mirage reads the files.</text>
+  <circle cx="324" cy="144" r="6" fill="#f5f4f2"/>
+  <text x="316" y="112" fill="#f5f4f2" font-size="23" font-weight="600">Get an answer</text>
+  <text x="316" y="192" fill="#b5b4b8" font-size="22" font-weight="400">No files change.</text>
+  <circle cx="44" cy="284" r="6" fill="#f5f4f2"/>
+  <text x="36" y="252" fill="#f5f4f2" font-size="23" font-weight="600">Request a fix</text>
+  <text x="36" y="332" fill="#b5b4b8" font-size="22" font-weight="400">Mirage drafts a spec.</text>
+  <circle cx="324" cy="284" r="16" fill="#ff623f"/>
+  <path d="M320 278v12m8-12v12" stroke="#141416" fill="none" stroke-width="4" stroke-linecap="round"/>
+  <text x="316" y="252" fill="#f5f4f2" font-size="23" font-weight="600">You approve the spec</text>
+  <text x="316" y="332" fill="#b5b4b8" font-size="22" font-weight="400">You also authorize edits.</text>
+  <circle cx="596" cy="284" r="6" fill="#f5f4f2"/>
+  <text x="588" y="252" fill="#f5f4f2" font-size="23" font-weight="600">Mirage edits</text>
+  <text x="588" y="332" fill="#b5b4b8" font-size="22" font-weight="400">It runs tests.</text>
 </svg>

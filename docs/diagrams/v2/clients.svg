@@ -1,59 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 292" role="img" aria-label="Four Native Clients, One Plugin Tree">
-  <defs>
-    <style>
-      text { font-family: 'Public Sans', Arial, sans-serif; fill: #fff6e8; font-size: 13px }
-      .title { font-size: 21px; font-weight: 700; letter-spacing: -0.5px }
-      .note { fill: #e2c9bc }
-      .heading { font-size: 15px; font-weight: 700; fill: #ffb452 }
-      .step { fill: #302426; stroke: #765950 }
-      .focus { fill: #46241e; stroke: #ff542c }
-    </style>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#ffb452"/>
-    </marker>
-  </defs>
-  <rect width="880" height="292" rx="14" fill="#201819"/>
-  <g transform="translate(813 23) scale(1.2)" fill="#ff542c">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380" role="img" aria-labelledby="clients-title clients-desc" font-family="'Public Sans', Arial, sans-serif">
+  <title id="clients-title">One plugin, four clients</title>
+  <desc id="clients-desc">The same plugin ships native manifests for all four clients without a generator. Codex uses a dollar sign and the other clients use a slash.</desc>
+  <rect width="800" height="380" fill="#141416"/>
+  <text x="36" y="56" fill="#f5f4f2" font-size="32" font-weight="700" letter-spacing="-1">One plugin, four clients</text>
+  <path d="M196 184H228 M276 116H236Q228 116 228 124V224Q228 232 236 232H276 M476 116H568 M476 232H568 M568 176H528Q520 176 520 184V280Q520 288 528 288H568" stroke="#858488" fill="none" stroke-width="2" stroke-linecap="round"/>
+  <g transform="translate(36 160) scale(1.5)" fill="#ff623f">
     <path d="M1 17V12A9 9 0 0 1 16 5.29A9 9 0 0 1 31 12V17H25V12A3 3 0 0 0 19 12V17H13V12A3 3 0 0 0 7 12V17Z"/>
     <path d="M1 21H7Q7 24 10 24T13 21H19Q19 24 22 24T25 21H31C31 29 21 31 16 26C11 31 1 29 1 21Z"/>
   </g>
-  <text x="28" y="36" class="title">Four Native Clients, One Plugin Tree</text>
-  <text x="28" y="58" class="note">Direct installation from one plugin root with native manifests and zero generator</text>
-
-  <rect x="28" y="82" width="189" height="148" rx="10" class="focus" stroke-width="1.5"/>
-  <text x="42" y="108" class="heading">Codex</text>
-  <text x="42" y="132">$mirage:mode</text>
-  <text x="42" y="150">$mirage:shape</text>
-  <text x="42" y="168">$mirage:setup</text>
-  <text x="42" y="186">$mirage:retro</text>
-  <text x="42" y="204">$mirage:help</text>
-  <line x1="221" y1="156" x2="233" y2="156" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)"/>
-
-  <rect x="239" y="82" width="189" height="148" rx="10" class="step" stroke-width="1.5"/>
-  <text x="253" y="108" class="heading">Claude Code</text>
-  <text x="253" y="132">/mirage:mode</text>
-  <text x="253" y="150">/mirage:shape</text>
-  <text x="253" y="168">/mirage:setup</text>
-  <text x="253" y="186">/mirage:retro</text>
-  <text x="253" y="204">/mirage:help</text>
-  <line x1="432" y1="156" x2="444" y2="156" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)"/>
-
-  <rect x="450" y="82" width="189" height="148" rx="10" class="step" stroke-width="1.5"/>
-  <text x="464" y="108" class="heading">Cursor</text>
-  <text x="464" y="132">/mirage:mode</text>
-  <text x="464" y="150">/mirage:shape</text>
-  <text x="464" y="168">/mirage:setup</text>
-  <text x="464" y="186">/mirage:retro</text>
-  <text x="464" y="204">/mirage:help</text>
-  <line x1="643" y1="156" x2="655" y2="156" stroke="#ffb452" stroke-width="2" marker-end="url(#arrow)"/>
-
-  <rect x="661" y="82" width="189" height="148" rx="10" class="focus" stroke-width="1.5"/>
-  <text x="675" y="108" class="heading">Antigravity</text>
-  <text x="675" y="132">/mirage:mode</text>
-  <text x="675" y="150">/mirage:shape</text>
-  <text x="675" y="168">/mirage:setup</text>
-  <text x="675" y="186">/mirage:retro</text>
-  <text x="675" y="204">/mirage:help</text>
-
-  <text x="28" y="264" class="note">All four clients load the same versioned plugin content; client-specific syntax differences are handled natively.</text>
+  <text x="96" y="194" fill="#f5f4f2" font-size="28" font-weight="650" letter-spacing="-1">Mirage</text>
+  <text x="296" y="124" fill="#f5f4f2" font-size="22" font-weight="500" font-family="Menlo, Consolas, monospace">$mirage:mode</text>
+  <text x="296" y="240" fill="#f5f4f2" font-size="22" font-weight="500" font-family="Menlo, Consolas, monospace">/mirage:mode</text>
+  <circle cx="568" cy="116" r="5" fill="#f5f4f2"/>
+  <text x="588" y="124" fill="#f5f4f2" font-size="23" font-weight="600">Codex</text>
+  <circle cx="568" cy="176" r="5" fill="#f5f4f2"/>
+  <text x="588" y="184" fill="#f5f4f2" font-size="23" font-weight="600">Claude Code</text>
+  <circle cx="568" cy="232" r="5" fill="#f5f4f2"/>
+  <text x="588" y="240" fill="#f5f4f2" font-size="23" font-weight="600">Cursor</text>
+  <circle cx="568" cy="288" r="5" fill="#f5f4f2"/>
+  <text x="588" y="296" fill="#f5f4f2" font-size="23" font-weight="600">Antigravity</text>
+  <text x="36" y="348" fill="#b5b4b8" font-size="22" font-weight="400">Use this prefix for mode, shape, setup, retro and help.</text>
 </svg>
