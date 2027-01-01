@@ -11,11 +11,12 @@
     "check:yaml": "node scripts/check-github-yaml.ts",
     "check:envs": "bun scripts/check-bun-envs.ts --scope all",
     "check:types": "bun check --no-script && bun check --no-script -p tsconfig.mirage.json",
+    "check:fallow": "fallow dead-code --no-cache",
     "dagger:develop": "bun scripts/check-bun-envs.ts --guard-dagger-develop",
     "hooks:install": "git config core.hooksPath .githooks",
     "check": "bun scripts/check.ts",
     "test": "bun scripts/check.ts",
-    "check:repo": "bun scripts/check-bun-envs.ts --scope root && bun run check:types && node scripts/validate-plugins.ts && bun scripts/check-mirage-docs.ts --dagger-projection && node scripts/check-github-yaml.ts && bun scripts/check-matrix.ts --profile repo",
+    "check:repo": "bun scripts/check-bun-envs.ts --scope root && bun run check:types && bun run check:fallow && node scripts/validate-plugins.ts && bun scripts/check-mirage-docs.ts --dagger-projection && node scripts/check-github-yaml.ts && bun scripts/check-matrix.ts --profile repo",
     "changelog": "git-cliff -o CHANGELOG.md",
     "check:matrix": "bun scripts/check-matrix.ts",
     "check:evidence": "bun scripts/check-verification-evidence.ts",
@@ -27,6 +28,7 @@
     "@types/node": "26.6.12",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
+    "fallow": "4.2.0",
     "github-slugger": "2.0.0",
     "yaml": "2.9.1"
   }

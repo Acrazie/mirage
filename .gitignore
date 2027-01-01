@@ -32,5 +32,8 @@ venv/
 dist/
 build/
 
+# Tool caches
+.fallow/
+
 # Logs
 *.log

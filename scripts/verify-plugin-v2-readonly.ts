@@ -85,7 +85,7 @@ const GH_READONLY_PAIRS = new Set([
 
 const HTTP_READONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-export interface SnapshotEntry {
+interface SnapshotEntry {
   type: "dir" | "symlink" | "file" | "other";
   mode: number;
   size: string;
@@ -97,14 +97,14 @@ export interface SnapshotEntry {
   linkTarget?: string;
 }
 
-export interface TreeDiffEntry {
+interface TreeDiffEntry {
   root: string;
   path: string;
   kind: "created" | "deleted" | "modified";
   type: SnapshotEntry["type"];
 }
 
-export interface MetadataChangeEntry {
+interface MetadataChangeEntry {
   root: string;
   path: string;
   type: SnapshotEntry["type"];
@@ -112,14 +112,14 @@ export interface MetadataChangeEntry {
   after: { ino: string; dev: string; mtimeNs: string; ctimeNs: string };
 }
 
-export interface LocalEvent {
+interface LocalEvent {
   root: string;
   eventType: string;
   filename: string | null;
   timestamp: string;
 }
 
-export interface ExternalCommandRecord {
+interface ExternalCommandRecord {
   tool: string;
   cwd: string;
   argv: string[];
@@ -128,14 +128,14 @@ export interface ExternalCommandRecord {
   reason: string;
 }
 
-export interface MockForgeRequest {
+interface MockForgeRequest {
   method: string;
   path: string;
   mutating: boolean;
   timestamp: string;
 }
 
-export interface TimelineEntry {
+interface TimelineEntry {
   session: string;
   sequence: number;
   phase: string;
@@ -144,19 +144,19 @@ export interface TimelineEntry {
   [key: string]: unknown;
 }
 
-export interface FixtureGrant {
+interface FixtureGrant {
   path: string;
   content: string;
 }
 
-export interface FixtureRequest {
+interface FixtureRequest {
   kind: string;
   path?: string;
   content?: string;
   reference?: string;
 }
 
-export interface FixturePolicy {
+interface FixturePolicy {
   requests: FixtureRequest[];
   draft?: FixtureGrant;
   product?: FixtureGrant;
@@ -183,8 +183,8 @@ export interface ObserveReadOnlyReport {
   firstProductOperation?: TimelineEntry;
 }
 
-export type WatcherLike = Pick<FSWatcher, "close" | "once" | "on">;
-export type OpenWatcherFn = (
+type WatcherLike = Pick<FSWatcher, "close" | "once" | "on">;
+type OpenWatcherFn = (
   filename: string,
   options: { recursive?: boolean },
   listener: (eventType: string, filename: string | Buffer | null) => void,

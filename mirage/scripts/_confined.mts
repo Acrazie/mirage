@@ -11,33 +11,33 @@ import {
 import type { Stats } from "node:fs";
 import { join, resolve, sep } from "node:path";
 
-export type AccessMode = "read" | "create";
+type AccessMode = "read" | "create";
 
-export type ConfinedPathResult =
+type ConfinedPathResult =
   | { ok: false; path: string; root: string; resolvedPath: string | null; exists: false; reason: string; code?: string }
   | { ok: true; path: string; root: string; resolvedPath: string; canonicalRoot: string; exists: boolean; stat?: Stats };
 
-export type ConfinedDirResult =
+type ConfinedDirResult =
   | { ok: false; path: string; root: string; exists: false; reason: string; code?: string }
   | { ok: true; path: string; root: string; resolvedPath: string; canonicalRoot: string; exists: boolean; stat?: Stats };
 
-export type ReadFileBufferResult =
+type ReadFileBufferResult =
   | { ok: false; reason: string; code?: string }
   | { ok: true; buffer: Buffer; stat: Stats; resolvedPath: string; canonicalRoot: string };
 
-export type ReadFileUtf8Result =
+type ReadFileUtf8Result =
   | { ok: false; reason: string; code?: string }
   | { ok: true; text: string; stat: Stats; resolvedPath: string; canonicalRoot: string };
 
-export type ReadRegularFileBufferResult =
+type ReadRegularFileBufferResult =
   | { ok: false; reason: string; code?: string }
   | { ok: true; buffer: Buffer; stat: Stats };
 
-export type ReadRegularFileUtf8Result =
+type ReadRegularFileUtf8Result =
   | { ok: false; reason: string; code?: string }
   | { ok: true; text: string; stat: Stats };
 
-export interface ReadHooks {
+interface ReadHooks {
   beforeOpen?: () => void;
 }
 
