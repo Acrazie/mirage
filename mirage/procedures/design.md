@@ -18,9 +18,15 @@ Require independent review on request, uncertain risk, structural decisions, pub
 
 Present path, body and manifest hashes, conclusions, coverage, exemption if any, reservations, accepted risks and scope. Preserve the exact presentation and human response for [Development](development.md).
 
-Use a two-block layout for clarifications, scope choices, or design arbitrations: analysis above a horizontal rule, then one numbered decision list below. Do not force questions on clear goals.
-
 Read docs/domain.md under path confinement when present. When .mirage/config.toml exists, consult its specs settings (dir, pattern, and language) via [Mirage Config](../scripts/mirage-config.mts) or a confined read (defaults: docs/specs, YYYY/MM/YYYY-MM-DD-subject.md, and en). If language is non-English without an explicit per-spec override, confirm the language with the user before drafting. Specifications authored by [Shape](../skills/shape/SKILL.md) follow this exact contract and hand off to [Development](development.md).
+
+## Questions and overlooked cases
+
+Before asking or drafting, silently consider relevant states and owners, other entry points (jobs, bulk actions), limits and ordering, retries, concurrency, partial failure, reported outcomes, behavior to preserve and unrequested additions. Revisit affected cases as answers change. Fold material cases into decisions, constraints or distinguishing criteria without publishing the checklist.
+
+Resolve facts from evidence. Choose conservative, reversible details within scope. Ask only for unresolved material choices or required permissions. Group independent choices and defer dependent ones. Use a two-block layout for clarifications, scope choices, or design arbitrations: analysis with consequences and a recommendation above a horizontal rule, then one numbered decision list below. Do not force questions on clear goals.
+
+Before review or exempt presentation and after edits, silently compare the draft with the request, answers and corrections. Restore missing decisions, remove invented scope and keep assumptions separate from grants. Show observable defaults and concrete examples in the existing proposal and summary without an extra confirmation turn.
 
 ## Prior decisions
 

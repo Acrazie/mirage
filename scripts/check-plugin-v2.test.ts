@@ -428,7 +428,14 @@ export function validatePluginV2(packageRoot: string): string[] {
     }
   }
 
-  const pdRules: Array<readonly [string, string, RegExp]> = [
+  const contractRules: Array<readonly [string, string, RegExp]> = [
+    ["skills/shape/SKILL.md", "Focused interview", /design\.md#questions-and-overlooked-cases/],
+    ["procedures/design.md", "Decision fidelity", /group independent choices[^]*defer dependent[^]*compare the draft[^]*corrections/i],
+    ["procedures/design.md", "Overlooked cases", /bulk actions[^]*concurrency[^]*partial failure[^]*preserve/i],
+    ["procedures/verification.md", "Independent inspection", /same Verifier[^]*risk-based diff inspection/i],
+    ["roles/verifier.md", "Review order", /expected outcomes before[^]*inspect the full diff[^]*before behavioral checks/i],
+    ["roles/verifier.md", "Path coverage", /independently verify[^]*complete changed-path inventory[^]*uncertain/i],
+    ["roles/verifier.md", "Late risk", /pause[^]*reassess[^]*repeat only affected[^]*including the revealing check[^]*repeat all attempted/i],
     ["skills/mode/SKILL.md", "PD-01", /new versioned specifications in plain English/i],
     ["skills/mode/SKILL.md", "PD-02", /retired workflow[^]*?prior decisions[^]*?material ambiguity/i],
     ["procedures/design.md", "PD-02", /Main Agent[^.]*read-only search[^.]*brainstorming/i],
@@ -442,7 +449,7 @@ export function validatePluginV2(packageRoot: string): string[] {
     ["procedures/design.md", "PD-08", /before listing[^.]*reading/i],
     ["roles/reviewer.md", "PD-09", /independently hash the original body/i],
   ];
-  for (const [file, criterion, rule] of pdRules) {
+  for (const [file, criterion, rule] of contractRules) {
     if (!rule.test(docsByRel.get(file) ?? "")) errors.push(`${file}: missing ${criterion} contract`);
   }
 
@@ -1035,6 +1042,13 @@ test("AC-02: relocated package rejects incomplete procedures and registry substi
   const mode = "skills/mode/SKILL.md";
   const design = "procedures/design.md";
   const relocatedCases: Array<readonly [string, (text: string) => string, RegExp]> = [
+    ["skills/shape/SKILL.md", text => text.replace("#questions-and-overlooked-cases", ""), /Focused interview/],
+    [design, text => text.replace("defer dependent", "ask all"), /Decision fidelity/],
+    [design, text => text.replace("partial failure", "success"), /Overlooked cases/],
+    ["procedures/verification.md", text => text.replace("same Verifier", "another agent"), /Independent inspection/],
+    ["roles/verifier.md", text => text.replace("before behavioral checks", "after behavioral checks"), /Review order/],
+    ["roles/verifier.md", text => text.replace("complete changed-path inventory", "supplied file list"), /Path coverage/],
+    ["roles/verifier.md", text => text.replace("including the revealing check", "except the revealing check"), /Late risk/],
     [mode, text => text.replace("new versioned specifications in plain English", "specifications in the user's language"), /PD-01/],
     [mode, text => text.replace("before listing or searching the project", "after searching"), /PD-08/],
     [design, text => text.replace("read-only search", "optional lookup"), /PD-02/],

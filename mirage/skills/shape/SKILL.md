@@ -27,7 +27,7 @@ Guide large, complex, or high-stakes designs from a raw idea to an independently
 Keep the workspace strictly read-only.
 
 - **Critical posture.** Stress-test ideas first. Challenge weak assumptions, hidden trade-offs, and vague terminology with concrete counter-arguments before agreeing. Avoid flattery.
-- **Facts versus decisions.** Look up every repository fact directly. Never spawn delegated explorer subagents during questioning. Put only genuine decisions and trade-offs to the human.
+- **Facts versus decisions.** Apply [Questions and overlooked cases](../../procedures/design.md#questions-and-overlooked-cases) before asking or drafting and check fidelity after edits and before review. Look up repository facts directly. Never spawn delegated explorer subagents during questioning.
 - **Stage 1: Open framing.** For vague problems, run 1–2 turns of open-ended plain-text questions without pre-canned multiple-choice options to anchor problem, actors, constraints, and non-goals. Skip when concrete.
 - **Stage 2: Decision-tree frontier rounds.** Ask only settled-prerequisite frontier decisions in the **two-block layout**:
   1. **Analysis block (top):** facts, options, counter-arguments, edge cases, terminology conflicts, and recommendation.
