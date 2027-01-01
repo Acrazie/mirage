@@ -6,6 +6,11 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 
+## [3.5.1] - 2027-01-01
+
+### 🚜 Refactor
+- Install fallow dead-code gate and clean up unused code ([`8ef6e78`](https://github.com/Acrazie/mirage/commit/8ef6e78db8c8ee09a7f6805a735b5ce363df01f1))
+
 ## [3.5.0] - 2027-01-01
 
 ### 🚀 Features
@@ -138,7 +143,8 @@ This project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0
 ### ❤️ New Contributors
 - @Acrazie made their first contribution in [#19](https://github.com/Acrazie/mirage/pull/19)
 
-[unreleased]: https://github.com/Acrazie/mirage/compare/v3.5.0...HEAD
+[unreleased]: https://github.com/Acrazie/mirage/compare/v3.5.1...HEAD
+[3.5.1]: https://github.com/Acrazie/mirage/compare/v3.5.0...v3.5.1
 [3.5.0]: https://github.com/Acrazie/mirage/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/Acrazie/mirage/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/Acrazie/mirage/compare/v3.2.0...v3.3.0
