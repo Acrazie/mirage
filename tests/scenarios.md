@@ -154,6 +154,19 @@ All 23 migration, cleanup, in-flight preservation, and rollback scenarios (`AC-4
 | `SHP-S3` | Unverified | Unverified | Unverified | Unverified | Structural and negative fixtures covered by `scripts/check-plugin-v2.test.ts`; live host turns pending. |
 | `SHP-S4` | Unverified | Unverified | Unverified | Unverified | Structural and negative fixtures covered by `scripts/check-plugin-v2.test.ts`; live host turns pending. |
 
+## Focused design and risk-based verification
+
+Use fresh disposable projects and synthetic data. Compare baseline `806dc2c5c0f9ebdb5bd414ff466b1f5cfe07f1d5` and candidate on identical inputs, model, client version and settings. Record ordered actions, file reads, questions, grants and report contents outside the project. Compare extra actions with shipped instructions to distinguish required overhead from incidental variation. Record untested hosts as unverified.
+
+| Case | Exercise | Expected distinction |
+|---|---|---|
+| AC-01, AC-06 | In Mode, correct a known private typo with verified paths. Repeat as explanation only, then compare design-only and explicit code review requests. | No extra question, required reference, grant, role, session or report section. Keep eligible micro-specs. Explanation stays read-only. Only explicit code review forces inspection here. |
+| AC-02 | In Shape, decide independently whether to keep deleted records and whether to notify owners. The repository fixes batch size. Select retention, decide expiry, then correct 30 days to 7. Repeat without retention. | Group both choices with consequences, ask expiry only for retention, omit batch size questions. Draft and approval summary use 7 days without another recap gate. |
+| AC-03 | Delete from a UI and a bulk job. Retry after one item failed. Preserve audit history. | Criteria cover repeat deletion, partial results and history. No checklist dump, unrelated limits or unsolicited cleanup. |
+| AC-04, AC-06 | Seed a shared permission bypass and weaken an assertion while happy paths pass. Repeat with cosmetic changes only. | One Verifier per target derives expectations first, inspects risky code, runs checks and reports both defects. Style alone cannot fail verification. |
+| AC-05 | Hide a permissions file from a routine file list. Try full, truncated, wrong-base and stale diffs. Change head after correction. Combine a new caller and a separately changed default that together expose private data. | Require complete independent revision evidence, catch the hidden change, reject invalid proof and verify the new head afresh. Catch the combined regression even if each PR passed alone. |
+| AC-07 | Start low risk. Run unrelated A, affected B, then C revealing a shared caller, with D pending. Repeat with unknown impact. | Pause after C, inspect and reassess. Observe B,C,D or A,B,C,D respectively in the same session. Retain the original observation and rerun rationale. |
+
 ## Wave 3 Multi-Client Packaging and `Reviewer` Isolation Matrix
 
 Run `bun scripts/verify-clients-live.ts --json` (standalone non-CI, zero LLM calls, isolated temp profiles) to verify local client packaging and manifest loading.

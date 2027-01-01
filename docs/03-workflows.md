@@ -36,6 +36,8 @@ For large, complex, or high-stakes designs, invoke `$mirage:shape` (Codex) or `/
 - **Optional `docs/domain.md`:** Captures concise canonical domain vocabulary and cross-cutting invariants only after exact diff preview and explicit approval, applied before hashing and review.
 - **Direct draft and single `Reviewer`:** Authors the specification under `docs/specs/` (or `[specs].dir` in `.mirage/config.toml`) and runs one fresh read-only `Reviewer` before handing off to `mode` for implementation after explicit approval and authorization.
 
+In both Mode and Shape, Mirage checks for overlooked cases before asking questions. It groups independent decisions and waits for earlier answers when needed. For example, a deletion request may also affect a bulk job. Mirage includes relevant cases in the existing criteria and checks the draft against your corrections before review.
+
 ## Building and Debugging (Development & Debugging)
 
 After both grants, Mirage checks for new or changed decisions before editing and on resumption. A material change reopens only the affected scope for reassessment, review and fresh authorization. Unrelated grants stand.
@@ -49,6 +51,7 @@ After both grants, Mirage checks for new or changed decisions before editing and
 ## Verifying and Catching Up (Verification & Catch Up)
 
 - **Verification:** Before delivery, a fresh `Verifier` checks every acceptance criterion against the clean commit and explicitly declares any `Unverified` host or external limit.
+  The same Verifier [inspects the diff](../mirage/roles/verifier.md#risk-based-diff-inspection) for risky or uncertain changes and explicit code review requests. A low-risk change can skip inspection with independently verified file coverage. If a check exposes unexpected risk, the Verifier inspects the diff and repeats affected checks, or all attempted checks if the impact remains unclear.
 - **Catch Up:** When resuming a branch or PR after an interruption, ask `$mirage:mode Catch up on this branch and its open PRs.` Mirage inspects git state, open PRs, and active checks without mutating files or arming merges.
 
 ---

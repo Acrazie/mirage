@@ -8,6 +8,8 @@ Use the criteria, expected behavior, tested inputs, revision, environment, actor
 
 Map expectations to actual results. When asked only to assess an existing report, decide from the supplied evidence and stop. No role or project check is needed to reject stale proof. For project checks load [Project Verification](../references/project-verification.md) and for visual checks load [Visual Verification](../references/visual-verification.md). For independent proof require [Verifier](../roles/verifier.md) and a separate Verifier producing their own evidence on each PR and the integrated result.
 
+For each target, the same Verifier handles risk-based diff inspection and behavioral checks under the existing mandate. Keep both in one session and report. Never add a design review or a new approval step for inspection alone.
+
 ## Stop conditions
 
 Reject stale revisions, partial reports and the author acting as Verifier. Only a genuinely unavailable optional observation may receive a human waiver naming criterion, exact revision, limitation, risk and expiry. It expires on revision change. Never waive failures or required checks or count a waiver as a pass.
